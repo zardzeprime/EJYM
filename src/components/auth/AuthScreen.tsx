@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowRight,
+  Loader2,
   Lock,
   Mail,
   Phone,
@@ -16,6 +17,7 @@ import {
   normalizeBrazilianPhoneDigits,
 } from '../../config/contact.ts';
 import { backendLogin, backendRegister } from '../../lib/api.ts';
+import { signInWithGooglePopup } from '../../lib/firebase.ts';
 import { getSupabaseClient } from '../../lib/supabaseClient.ts';
 import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
 import type { AuthSession } from '../../types/app.ts';
@@ -23,7 +25,12 @@ import type { AuthSession } from '../../types/app.ts';
 interface AuthScreenProps {
   onAuthenticated: (
     session: AuthSession,
-    extra?: { displayName?: string; email?: string; whatsapp?: string }
+    extra?: {
+      displayName?: string;
+      email?: string;
+      whatsapp?: string;
+      photoUrl?: string;
+    }
   ) => void;
 }
 
@@ -36,11 +43,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  // Modal rápido para Google em ambiente sem chave OAuth configurada ainda
-  const [showGoogleFallback, setShowGoogleFallback] = useState(false);
-  const [googleName, setGoogleName] = useState('');
-  const [googleEmail, setGoogleEmail] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -72,7 +75,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     try {
       const supabase = getSupabaseClient();
 
-      // 1. Tenta Supabase Auth nativo quando VITE_SUPABASE_URL + ANON_KEY estão configurados
+      // 1. Supabase Auth nativo quando configurado
       if (supabase) {
         if (flow === 'signup') {
           const authPayload =
@@ -150,7 +153,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         }
       }
 
-      // 2. Autenticação híbrida via Express + tabela `alunos` no Supabase (com fallback offline)
+      // 2. Autenticação híbrida via tabela `alunos` no Supabase + fallback local
       if (flow === 'signup') {
         const res = await backendRegister({
           nome: cleanName,
@@ -210,7 +213,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           return;
         }
 
-        // Fallback offline/primeira entrada local
         const fallbackName =
           method === 'email'
             ? cleanEmail.split('@')[0]?.replace(/[._-]/g, ' ') || 'Atleta EGYM'
@@ -239,47 +241,54 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     }
   };
 
+  /**
+   * Abre o pop-up real do Google (Firebase Auth signInWithPopup com prompt select_account).
+   * Após autenticar, o App intercepta se o aluno ainda não tiver WhatsApp cadastrado!
+   */
   const handleGoogleSignIn = async () => {
     setError(null);
-    triggerHaptic(12);
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      setLoading(true);
-      const { error: oauthErr } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.origin },
-      });
-      setLoading(false);
-      if (oauthErr) {
-        setError(`Não foi possível iniciar o Google OAuth: ${oauthErr.message}`);
+    triggerHaptic(14);
+    setGoogleLoading(true);
+    try {
+      const result = await signInWithGooglePopup();
+      if (result.redirected) {
+        return;
       }
-      return;
-    }
-    // Quando VITE_SUPABASE_ANON_KEY ainda não foi adicionada, permite simular conta Google e dispara tela obrigatória de WhatsApp!
-    setShowGoogleFallback(true);
-  };
+      if (result.user) {
+        const gUser = result.user;
+        const displayName =
+          gUser.displayName?.trim() ||
+          gUser.email?.split('@')[0] ||
+          'Atleta EGYM';
+        const phoneDigits = (gUser.phoneNumber || '').replace(/\D/g, '');
 
-  const handleConfirmGoogleFallback = (e: React.FormEvent) => {
-    e.preventDefault();
-    const gEmail = googleEmail.trim().toLowerCase();
-    const gName = googleName.trim() || gEmail.split('@')[0] || 'Atleta EGYM';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gEmail)) {
-      setError('Informe um e-mail Google válido.');
-      return;
+        onAuthenticated(
+          {
+            userId: gUser.uid,
+            provider: 'google',
+            email: gUser.email ?? undefined,
+            whatsapp: phoneDigits || undefined,
+            displayName,
+            photoUrl: gUser.photoURL ?? undefined,
+            authenticatedAt: new Date().toISOString(),
+            isSupabaseAuth: false,
+          },
+          {
+            displayName,
+            email: gUser.email ?? '',
+            whatsapp: phoneDigits,
+            photoUrl: gUser.photoURL ?? undefined,
+          }
+        );
+        return;
+      }
+
+      if (result.errorMessage) {
+        setError(result.errorMessage);
+      }
+    } finally {
+      setGoogleLoading(false);
     }
-    setShowGoogleFallback(false);
-    onAuthenticated(
-      {
-        userId: `google-${gEmail.replace(/[^a-z0-9]/g, '').slice(0, 14)}`,
-        provider: 'google',
-        email: gEmail,
-        whatsapp: undefined,
-        displayName: gName,
-        authenticatedAt: new Date().toISOString(),
-        isSupabaseAuth: false,
-      },
-      { displayName: gName, email: gEmail, whatsapp: '' }
-    );
   };
 
   return (
@@ -290,7 +299,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)',
       }}
     >
-      {/* Aura obsidiana + carmesim sutil */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
@@ -306,7 +314,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
         transition={SPRING_NATIVE}
         className="relative z-10 w-full max-w-sm space-y-5"
       >
-        {/* Identidade EGYM */}
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
           <h1 className="silver-text mt-3 font-[family-name:var(--font-display)] text-2xl font-extrabold tracking-[0.22em]">
@@ -320,14 +327,59 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
           </p>
         </div>
 
-        {/* Card de Autenticação */}
         <div className="glass-surface relative overflow-hidden rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 top-0 h-px crimson-hairline"
           />
 
-          {/* Tabs Entrar / Criar Conta com layoutId */}
+          {/* Botão Principal Google Pop-up no topo para acesso instantâneo */}
+          <button
+            type="button"
+            disabled={loading || googleLoading}
+            onClick={() => void handleGoogleSignIn()}
+            className="btn-metallic-primary flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-xs font-bold disabled:opacity-60"
+          >
+            {googleLoading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin text-[#09090B]" />
+                <span>Abrindo pop-up do Google...</span>
+              </>
+            ) : (
+              <>
+                <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.58-5.17 3.58-8.83z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.28 14.3A7.22 7.22 0 0 1 4.9 12c0-.8.14-1.57.38-2.3V6.6H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.4l4-3.1z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
+                  />
+                </svg>
+                <span>Continuar com Google</span>
+              </>
+            )}
+          </button>
+
+          {/* Divisor */}
+          <div className="my-4 flex items-center gap-3">
+            <span className="h-px flex-1 bg-white/[0.08]" />
+            <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+              ou acesse com senha
+            </span>
+            <span className="h-px flex-1 bg-white/[0.08]" />
+          </div>
+
+          {/* Tabs Entrar / Criar Conta */}
           <div className="relative grid grid-cols-2 rounded-2xl border border-white/[0.08] bg-[#09090B] p-1">
             {(['login', 'signup'] as const).map((tab) => {
               const active = flow === tab;
@@ -357,8 +409,8 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             })}
           </div>
 
-          {/* Seletor Telefone (WhatsApp) vs E-mail */}
-          <div className="mt-3.5 grid grid-cols-2 gap-2">
+          {/* Seletor WhatsApp vs E-mail */}
+          <div className="mt-3 grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => {
@@ -391,7 +443,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+          <form onSubmit={handleSubmit} className="mt-3.5 space-y-3">
             <AnimatePresence initial={false}>
               {flow === 'signup' && (
                 <motion.div
@@ -482,7 +534,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || googleLoading}
               className="btn-crimson-accent mt-1 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-50"
             >
               <span>
@@ -496,98 +548,12 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             </button>
           </form>
 
-          {/* Divisor */}
-          <div className="my-4 flex items-center gap-3">
-            <span className="h-px flex-1 bg-white/[0.08]" />
-            <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-              ou continue com
-            </span>
-            <span className="h-px flex-1 bg-white/[0.08]" />
-          </div>
-
-          {/* Botão Google OAuth */}
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => void handleGoogleSignIn()}
-            className="btn-metallic-secondary flex w-full items-center justify-center gap-2.5 rounded-xl py-2.5 text-xs font-semibold"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.4c-.2 1.3-1.5 3.9-5.4 3.9-3.2 0-5.9-2.7-5.9-6s2.7-6 5.9-6c1.9 0 3.1.8 3.8 1.5l2.6-2.5C16.7 3.4 14.6 2.5 12 2.5 6.8 2.5 2.5 6.8 2.5 12s4.3 9.5 9.5 9.5c5.5 0 9.1-3.9 9.1-9.3 0-.6-.1-1.1-.2-1.6H12z"
-              />
-            </svg>
-            Continuar com Google
-          </button>
-
           <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-[10px] text-[#A1A1AA]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
-            Acesso protegido via Supabase Auth · WhatsApp vinculado à consultoria
+            Google Pop-up ativo · WhatsApp obrigatório vinculado à consultoria
           </p>
         </div>
       </motion.div>
-
-      {/* Modal rápido Google (quando OAuth externo não estiver configurado no .env) */}
-      <AnimatePresence>
-        {showGoogleFallback && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-4 backdrop-blur-sm sm:items-center"
-            onClick={() => setShowGoogleFallback(false)}
-          >
-            <motion.form
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
-              transition={SPRING_NATIVE}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={handleConfirmGoogleFallback}
-              className="glass-surface w-full max-w-sm space-y-3 rounded-3xl p-5"
-            >
-              <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-white">
-                Entrar com Conta Google
-              </h2>
-              <p className="text-xs text-[#A1A1AA]">
-                Confirme seu nome e e-mail Google. Na próxima etapa você vinculará seu
-                WhatsApp obrigatório para receber feedbacks da EJ Consultoria.
-              </p>
-              <input
-                type="text"
-                value={googleName}
-                onChange={(e) => setGoogleName(e.target.value)}
-                placeholder="Seu nome"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white focus:border-[#DC2626]/70 focus:outline-none"
-              />
-              <input
-                type="email"
-                value={googleEmail}
-                onChange={(e) => setGoogleEmail(e.target.value)}
-                placeholder="seuemail@gmail.com"
-                required
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white focus:border-[#DC2626]/70 focus:outline-none"
-              />
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowGoogleFallback(false)}
-                  className="btn-metallic-secondary rounded-xl py-2.5 text-xs font-semibold"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="btn-crimson-accent rounded-xl py-2.5 text-xs font-bold"
-                >
-                  Continuar
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

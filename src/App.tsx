@@ -37,6 +37,10 @@ import {
   triggerHaptic,
 } from './lib/integrations.ts';
 import { localStore } from './lib/storage.ts';
+import {
+  consumeGoogleRedirectResult,
+  signOutFirebase,
+} from './lib/firebase.ts';
 import { getSupabaseClient } from './lib/supabaseClient.ts';
 import type {
   ActivityLevel,
@@ -152,6 +156,37 @@ export function App() {
   useEffect(() => localStore.saveWorkoutRequests(workoutRequests), [workoutRequests]);
   useEffect(() => localStore.saveLeads(leads), [leads]);
   useEffect(() => localStore.saveRoteiros(roteiros), [roteiros]);
+
+  // Consome eventual retorno de Google Redirect (fallback caso pop-up tenha sido bloqueado)
+  useEffect(() => {
+    void consumeGoogleRedirectResult().then((gUser) => {
+      if (!gUser) return;
+      const displayName =
+        gUser.displayName?.trim() ||
+        gUser.email?.split('@')[0] ||
+        'Atleta EGYM';
+      const phoneDigits = (gUser.phoneNumber || '').replace(/\D/g, '');
+      setAuthSession({
+        userId: gUser.uid,
+        provider: 'google',
+        email: gUser.email ?? undefined,
+        whatsapp: phoneDigits || undefined,
+        displayName,
+        photoUrl: gUser.photoURL ?? undefined,
+        authenticatedAt: new Date().toISOString(),
+        isSupabaseAuth: false,
+      });
+      setProfile((prev) => ({
+        ...prev,
+        id: gUser.uid,
+        displayName,
+        email: gUser.email ?? prev.email,
+        whatsapp: prev.whatsapp || phoneDigits,
+        photoUrl: gUser.photoURL ?? prev.photoUrl,
+        updatedAt: new Date().toISOString(),
+      }));
+    });
+  }, []);
 
   // Escuta Supabase Auth (ex.: retorno do OAuth Google) quando configurado
   useEffect(() => {
@@ -784,6 +819,7 @@ export function App() {
   );
 
   const handleSignOut = useCallback(async () => {
+    await signOutFirebase();
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut().catch(() => {});
@@ -807,6 +843,7 @@ export function App() {
                 displayName: extra?.displayName || session.displayName || prev.displayName,
                 email: extra?.email ?? session.email ?? prev.email,
                 whatsapp: extra?.whatsapp ?? session.whatsapp ?? prev.whatsapp,
+                photoUrl: extra?.photoUrl ?? session.photoUrl ?? prev.photoUrl,
                 updatedAt: new Date().toISOString(),
               };
               void syncOrQueue('/api/alunos', { ...next });

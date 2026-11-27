@@ -76,12 +76,21 @@ export function AppHeader({
             type="button"
             onClick={onProfileClick}
             aria-label="Abrir perfil e consultoria"
-            className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/[0.1] bg-[#18181E] text-xs font-bold tracking-wider text-[#FAFAFA] transition-all hover:border-[#DC2626]/70 active:scale-[0.95]"
+            className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-[#18181E] text-xs font-bold tracking-wider text-[#FAFAFA] transition-all hover:border-[#DC2626]/70 active:scale-[0.95]"
           >
-            <span>{initials}</span>
+            {profile.photoUrl ? (
+              <img
+                src={profile.photoUrl}
+                alt={profile.displayName}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span>{initials}</span>
+            )}
             <span
               aria-hidden="true"
-              className="absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#111115] bg-[#DC2626]"
+              className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-[#111115] bg-[#DC2626]"
             />
           </button>
         </div>

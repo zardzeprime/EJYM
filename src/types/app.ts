@@ -33,6 +33,7 @@ export interface AuthSession {
   email?: string;
   whatsapp?: string;
   displayName: string;
+  photoUrl?: string;
   authenticatedAt: string;
   isSupabaseAuth: boolean;
 }
@@ -42,6 +43,7 @@ export interface UserProfile {
   displayName: string;
   email: string;
   whatsapp: string;
+  photoUrl?: string;
   role: UserRole;
   goal: string;
   sex: SexOption;
