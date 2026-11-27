@@ -38,10 +38,13 @@ import {
 } from './lib/integrations.ts';
 import { localStore } from './lib/storage.ts';
 import {
-  consumeGoogleRedirectResult,
-  signOutFirebase,
-} from './lib/firebase.ts';
-import { getSupabaseClient } from './lib/supabaseClient.ts';
+  cleanOAuthUrlParams,
+  completeOAuthPopupCallback,
+  getSupabaseClient,
+  isOAuthPopupWindow,
+  mapSupabaseSessionToApp,
+  parseOAuthUrlError,
+} from './lib/supabaseClient.ts';
 import type {
   ActivityLevel,
   AuthSession,
@@ -66,6 +69,7 @@ function isValidWhatsApp(phone?: string): boolean {
 }
 
 export function App() {
+  const [isOAuthPopup] = useState<boolean>(() => isOAuthPopupWindow());
   const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
     localStore.loadAuthSession()
   );
@@ -157,79 +161,69 @@ export function App() {
   useEffect(() => localStore.saveLeads(leads), [leads]);
   useEffect(() => localStore.saveRoteiros(roteiros), [roteiros]);
 
-  // Consome eventual retorno de Google Redirect (fallback caso pop-up tenha sido bloqueado)
+  // Se esta janela for o pop-up de retorno do OAuth Supabase, conclui a troca PKCE e fecha
   useEffect(() => {
-    void consumeGoogleRedirectResult().then((gUser) => {
-      if (!gUser) return;
-      const displayName =
-        gUser.displayName?.trim() ||
-        gUser.email?.split('@')[0] ||
-        'Atleta EGYM';
-      const phoneDigits = (gUser.phoneNumber || '').replace(/\D/g, '');
-      setAuthSession({
-        userId: gUser.uid,
-        provider: 'google',
-        email: gUser.email ?? undefined,
-        whatsapp: phoneDigits || undefined,
-        displayName,
-        photoUrl: gUser.photoURL ?? undefined,
-        authenticatedAt: new Date().toISOString(),
-        isSupabaseAuth: false,
-      });
-      setProfile((prev) => ({
-        ...prev,
-        id: gUser.uid,
-        displayName,
-        email: gUser.email ?? prev.email,
-        whatsapp: prev.whatsapp || phoneDigits,
-        photoUrl: gUser.photoURL ?? prev.photoUrl,
-        updatedAt: new Date().toISOString(),
-      }));
-    });
-  }, []);
+    if (!isOAuthPopup) return;
+    void completeOAuthPopupCallback();
+  }, [isOAuthPopup]);
 
-  // Escuta Supabase Auth (ex.: retorno do OAuth Google) quando configurado
+  // Escuta Supabase Auth (retorno do OAuth Google por pop-up ou redirect + sessão ativa)
   useEffect(() => {
+    if (isOAuthPopup) return;
+
+    const urlErr = parseOAuthUrlError();
+    if (urlErr) {
+      showToast(urlErr);
+      cleanOAuthUrlParams();
+    }
+
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const meta = (session.user.user_metadata ?? {}) as Record<string, string>;
-        const provider =
-          session.user.app_metadata?.provider === 'google'
-            ? 'google'
-            : session.user.phone
-              ? 'phone'
-              : 'email';
-        const phoneVal = meta.whatsapp || session.user.phone || '';
-        const nameVal =
-          meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Atleta EGYM';
-
-        setAuthSession({
-          userId: session.user.id,
-          provider,
-          email: session.user.email ?? undefined,
-          whatsapp: phoneVal || undefined,
-          displayName: nameVal,
-          authenticatedAt: new Date().toISOString(),
-          isSupabaseAuth: true,
-        });
-
-        setProfile((prev) => ({
+    const applySupabaseSession = (
+      supaSession: NonNullable<Parameters<typeof mapSupabaseSessionToApp>[0]>
+    ) => {
+      const mapped = mapSupabaseSessionToApp(supaSession);
+      cleanOAuthUrlParams();
+      setAuthSession(mapped.session);
+      setProfile((prev) => {
+        const isSameUser = prev.id === mapped.session.userId;
+        const next: UserProfile = {
           ...prev,
-          id: session.user.id,
-          displayName: prev.displayName === 'Atleta EGYM' ? nameVal : prev.displayName,
-          email: session.user.email ?? prev.email,
-          whatsapp: prev.whatsapp || phoneVal,
-        }));
+          id: mapped.session.userId,
+          displayName:
+            isSameUser && prev.displayName && prev.displayName !== 'Atleta EGYM'
+              ? prev.displayName
+              : mapped.extra.displayName,
+          email: mapped.extra.email || (isSameUser ? prev.email : ''),
+          whatsapp: (isSameUser ? prev.whatsapp : '') || mapped.extra.whatsapp,
+          photoUrl:
+            mapped.extra.photoUrl ?? (isSameUser ? prev.photoUrl : undefined),
+          updatedAt: new Date().toISOString(),
+        };
+        void syncOrQueue('/api/alunos', { ...next });
+        return next;
+      });
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) {
+        applySupabaseSession(data.session);
       }
     });
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (session) {
+          applySupabaseSession(session);
+        }
+      }
+    );
 
     return () => {
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [isOAuthPopup, showToast]);
 
   // Sincronização híbrida com Supabase + cache local
   const refreshHealthAndSync = useCallback(
@@ -819,7 +813,6 @@ export function App() {
   );
 
   const handleSignOut = useCallback(async () => {
-    await signOutFirebase();
     const supabase = getSupabaseClient();
     if (supabase) {
       await supabase.auth.signOut().catch(() => {});
@@ -827,6 +820,21 @@ export function App() {
     setAuthSession(null);
     setActiveTab('home');
   }, []);
+
+  // ===================== CALLBACK POP-UP OAUTH SUPABASE =====================
+  if (isOAuthPopup) {
+    return (
+      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#09090B] px-6 text-center text-[#FAFAFA]">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-[#DC2626]" />
+        <p className="mt-4 font-[family-name:var(--font-display)] text-base font-bold tracking-[0.18em]">
+          EGYM
+        </p>
+        <p className="mt-1.5 text-xs text-[#A1A1AA]">
+          Concluindo login com o Google via Supabase...
+        </p>
+      </div>
+    );
+  }
 
   // ===================== GATE 1: AUTENTICAÇÃO =====================
   if (!authSession) {
@@ -837,13 +845,24 @@ export function App() {
           onAuthenticated={(session, extra) => {
             setAuthSession(session);
             setProfile((prev) => {
+              const isSameUser = prev.id === session.userId;
               const next: UserProfile = {
                 ...prev,
                 id: session.userId,
-                displayName: extra?.displayName || session.displayName || prev.displayName,
-                email: extra?.email ?? session.email ?? prev.email,
-                whatsapp: extra?.whatsapp ?? session.whatsapp ?? prev.whatsapp,
-                photoUrl: extra?.photoUrl ?? session.photoUrl ?? prev.photoUrl,
+                displayName:
+                  extra?.displayName ||
+                  session.displayName ||
+                  (isSameUser ? prev.displayName : 'Atleta EGYM'),
+                email:
+                  extra?.email ?? session.email ?? (isSameUser ? prev.email : ''),
+                whatsapp:
+                  extra?.whatsapp ||
+                  session.whatsapp ||
+                  (isSameUser ? prev.whatsapp : ''),
+                photoUrl:
+                  extra?.photoUrl ??
+                  session.photoUrl ??
+                  (isSameUser ? prev.photoUrl : undefined),
                 updatedAt: new Date().toISOString(),
               };
               void syncOrQueue('/api/alunos', { ...next });

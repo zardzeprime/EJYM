@@ -17,8 +17,11 @@ import {
   normalizeBrazilianPhoneDigits,
 } from '../../config/contact.ts';
 import { backendLogin, backendRegister } from '../../lib/api.ts';
-import { signInWithGooglePopup } from '../../lib/firebase.ts';
-import { getSupabaseClient } from '../../lib/supabaseClient.ts';
+import {
+  getSupabaseClient,
+  isSupabaseAuthConfigured,
+  signInWithGoogleSupabasePopup,
+} from '../../lib/supabaseClient.ts';
 import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
 import type { AuthSession } from '../../types/app.ts';
 
@@ -242,7 +245,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   };
 
   /**
-   * Abre o pop-up real do Google (Firebase Auth signInWithPopup com prompt select_account).
+   * Abre o pop-up real do Google via Supabase Auth (PKCE + select_account).
    * Após autenticar, o App intercepta se o aluno ainda não tiver WhatsApp cadastrado!
    */
   const handleGoogleSignIn = async () => {
@@ -250,39 +253,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
     triggerHaptic(14);
     setGoogleLoading(true);
     try {
-      const result = await signInWithGooglePopup();
+      const result = await signInWithGoogleSupabasePopup();
       if (result.redirected) {
         return;
       }
-      if (result.user) {
-        const gUser = result.user;
-        const displayName =
-          gUser.displayName?.trim() ||
-          gUser.email?.split('@')[0] ||
-          'Atleta EGYM';
-        const phoneDigits = (gUser.phoneNumber || '').replace(/\D/g, '');
-
-        onAuthenticated(
-          {
-            userId: gUser.uid,
-            provider: 'google',
-            email: gUser.email ?? undefined,
-            whatsapp: phoneDigits || undefined,
-            displayName,
-            photoUrl: gUser.photoURL ?? undefined,
-            authenticatedAt: new Date().toISOString(),
-            isSupabaseAuth: false,
-          },
-          {
-            displayName,
-            email: gUser.email ?? '',
-            whatsapp: phoneDigits,
-            photoUrl: gUser.photoURL ?? undefined,
-          }
-        );
+      if (result.mappedUser) {
+        onAuthenticated(result.mappedUser.session, result.mappedUser.extra);
         return;
       }
-
       if (result.errorMessage) {
         setError(result.errorMessage);
       }
@@ -290,6 +268,8 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       setGoogleLoading(false);
     }
   };
+
+  const supabaseReady = isSupabaseAuthConfigured();
 
   return (
     <div
@@ -550,7 +530,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
           <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-[10px] text-[#A1A1AA]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
-            Google Pop-up ativo · WhatsApp obrigatório vinculado à consultoria
+            {supabaseReady
+              ? 'Supabase Auth ativo · WhatsApp obrigatório vinculado à consultoria'
+              : 'Supabase Auth · adicione VITE_SUPABASE_ANON_KEY no .env para o Google'}
           </p>
         </div>
       </motion.div>
