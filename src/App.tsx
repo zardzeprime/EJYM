@@ -4,38 +4,70 @@ import { AppHeader } from './components/AppHeader.tsx';
 import { AppSplash } from './components/AppSplash.tsx';
 import { BottomTabBar } from './components/BottomTabBar.tsx';
 import { RestTimerPill } from './components/RestTimerPill.tsx';
+import { AuthScreen } from './components/auth/AuthScreen.tsx';
+import { CompleteWhatsAppScreen } from './components/auth/CompleteWhatsAppScreen.tsx';
+import { ExerciseDetailSheet } from './components/ExerciseDetailSheet.tsx';
+import {
+  WorkoutManagerModal,
+  type WorkoutManagerInitialMode,
+} from './components/WorkoutManagerModal.tsx';
+import { WorkoutCompleteModal } from './components/WorkoutCompleteModal.tsx';
 import { HomeDashboardTab } from './components/tabs/HomeDashboardTab.tsx';
 import { TrainingTab } from './components/tabs/TrainingTab.tsx';
-import { AiHubTab } from './components/tabs/AiHubTab.tsx';
-import { ConsultancyTab } from './components/tabs/ConsultancyTab.tsx';
+import { ExploreTab, type ExploreSubTab } from './components/tabs/ExploreTab.tsx';
+import { ProfileTab } from './components/tabs/ProfileTab.tsx';
 import type { ConsultationCategoryId } from './config/contact.ts';
 import { getTodayIso } from './data/defaultData.ts';
 import {
   checkBackendHealth,
+  fetchCuriositiesFromServer,
   fetchLeadsFromServer,
   fetchRoteirosFromServer,
+  fetchTrainerNotifications,
+  fetchWorkoutRequests,
   flushSyncQueue,
-  sendAiChatMessage,
+  forceGenerateCuriosities,
+  publishManualCuriosity,
   syncOrQueue,
   type HealthStatus,
 } from './lib/api.ts';
-import { playTimerChime, triggerHaptic } from './lib/integrations.ts';
+import {
+  SPRING_NATIVE,
+  playRestCompleteBeep,
+  triggerHaptic,
+} from './lib/integrations.ts';
 import { localStore } from './lib/storage.ts';
+import { getSupabaseClient } from './lib/supabaseClient.ts';
 import type {
-  AiAssistantMode,
-  AiChatMessage,
+  ActivityLevel,
+  AuthSession,
   BodyWeightEntry,
   ConsultationLead,
+  ExerciseLibraryItem,
   RestTimerState,
   SavedRoteiro,
+  SexOption,
   TabId,
+  TrainerNotification,
+  TrainingCuriosity,
   UserProfile,
   WorkoutDivision,
-  WorkoutSessionLog,
+  WorkoutHistoryEntry,
+  WorkoutRequestPayload,
 } from './types/app.ts';
 
+function isValidWhatsApp(phone?: string): boolean {
+  const digits = (phone || '').replace(/\D/g, '');
+  return digits.length >= 10;
+}
+
 export function App() {
+  const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
+    localStore.loadAuthSession()
+  );
   const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [exploreSubTab, setExploreSubTab] = useState<ExploreSubTab>('curiosities');
+
   const [profile, setProfile] = useState<UserProfile>(() => localStore.loadProfile());
   const [divisions, setDivisions] = useState<WorkoutDivision[]>(() =>
     localStore.loadDivisions()
@@ -43,14 +75,20 @@ export function App() {
   const [activeDivisionId, setActiveDivisionId] = useState<string>(
     () => localStore.loadDivisions()[0]?.id ?? 'div-a'
   );
-  const [workoutLogs, setWorkoutLogs] = useState<WorkoutSessionLog[]>(() =>
-    localStore.loadWorkoutLogs()
+  const [history, setHistory] = useState<WorkoutHistoryEntry[]>(() =>
+    localStore.loadHistory()
   );
   const [weightEntries, setWeightEntries] = useState<BodyWeightEntry[]>(() =>
     localStore.loadWeightEntries()
   );
-  const [aiMessages, setAiMessages] = useState<AiChatMessage[]>(() =>
-    localStore.loadAiMessages()
+  const [curiosities, setCuriosities] = useState<TrainingCuriosity[]>(() =>
+    localStore.loadCuriosities()
+  );
+  const [notifications, setNotifications] = useState<TrainerNotification[]>(() =>
+    localStore.loadNotifications()
+  );
+  const [workoutRequests, setWorkoutRequests] = useState<WorkoutRequestPayload[]>(
+    () => localStore.loadWorkoutRequests()
   );
   const [leads, setLeads] = useState<ConsultationLead[]>(() =>
     localStore.loadLeads()
@@ -58,9 +96,17 @@ export function App() {
   const [roteiros, setRoteiros] = useState<SavedRoteiro[]>(() =>
     localStore.loadRoteiros()
   );
-  const [aiMode, setAiMode] = useState<AiAssistantMode>('treino');
-  const [isSendingAi, setIsSendingAi] = useState(false);
 
+  // Modais & Sheets globais
+  const [inspectedExercise, setInspectedExercise] =
+    useState<ExerciseLibraryItem | null>(null);
+  const [workoutManagerOpen, setWorkoutManagerOpen] = useState(false);
+  const [workoutManagerMode, setWorkoutManagerMode] =
+    useState<WorkoutManagerInitialMode>('menu');
+  const [completedModalEntry, setCompletedModalEntry] =
+    useState<WorkoutHistoryEntry | null>(null);
+
+  // Estados de carregamento e sincronização
   const [health, setHealth] = useState<HealthStatus>({
     online: typeof navigator !== 'undefined' ? navigator.onLine : true,
     database: 'local-fallback',
@@ -70,8 +116,15 @@ export function App() {
     () => localStore.loadSyncQueue().length
   );
   const [isSyncing, setIsSyncing] = useState(false);
+  const [loadingCuriosities, setLoadingCuriosities] = useState(false);
+  const [generatingCuriosities, setGeneratingCuriosities] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Cronômetro geral da sessão de treino (00:00:00)
+  const [sessionElapsedSeconds, setSessionElapsedSeconds] = useState(0);
+  const [isSessionTimerRunning, setIsSessionTimerRunning] = useState(false);
+
+  // Cronômetro de descanso entre séries (com Web Audio API)
   const [restTimer, setRestTimer] = useState<RestTimerState>({
     isOpen: false,
     isRunning: false,
@@ -85,47 +138,102 @@ export function App() {
   const showToast = useCallback((message: string) => {
     setToast(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
 
   // Persistência local offline-first
+  useEffect(() => localStore.saveAuthSession(authSession), [authSession]);
   useEffect(() => localStore.saveProfile(profile), [profile]);
   useEffect(() => localStore.saveDivisions(divisions), [divisions]);
-  useEffect(() => localStore.saveWorkoutLogs(workoutLogs), [workoutLogs]);
+  useEffect(() => localStore.saveHistory(history), [history]);
   useEffect(() => localStore.saveWeightEntries(weightEntries), [weightEntries]);
-  useEffect(() => localStore.saveAiMessages(aiMessages), [aiMessages]);
+  useEffect(() => localStore.saveCuriosities(curiosities), [curiosities]);
+  useEffect(() => localStore.saveNotifications(notifications), [notifications]);
+  useEffect(() => localStore.saveWorkoutRequests(workoutRequests), [workoutRequests]);
   useEffect(() => localStore.saveLeads(leads), [leads]);
   useEffect(() => localStore.saveRoteiros(roteiros), [roteiros]);
 
-  // Verifica status Supabase/Gemini, busca leads & roteiros e reenvia fila offline
+  // Escuta Supabase Auth (ex.: retorno do OAuth Google) quando configurado
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) {
+        const meta = (session.user.user_metadata ?? {}) as Record<string, string>;
+        const provider =
+          session.user.app_metadata?.provider === 'google'
+            ? 'google'
+            : session.user.phone
+              ? 'phone'
+              : 'email';
+        const phoneVal = meta.whatsapp || session.user.phone || '';
+        const nameVal =
+          meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Atleta EGYM';
+
+        setAuthSession({
+          userId: session.user.id,
+          provider,
+          email: session.user.email ?? undefined,
+          whatsapp: phoneVal || undefined,
+          displayName: nameVal,
+          authenticatedAt: new Date().toISOString(),
+          isSupabaseAuth: true,
+        });
+
+        setProfile((prev) => ({
+          ...prev,
+          id: session.user.id,
+          displayName: prev.displayName === 'Atleta EGYM' ? nameVal : prev.displayName,
+          email: session.user.email ?? prev.email,
+          whatsapp: prev.whatsapp || phoneVal,
+        }));
+      }
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Sincronização híbrida com Supabase + cache local
   const refreshHealthAndSync = useCallback(
     async (notify = false) => {
       setIsSyncing(true);
       try {
-        const [status, result, remoteLeads, remoteRoteiros] = await Promise.all([
+        const [
+          status,
+          queueResult,
+          remoteLeads,
+          remoteRoteiros,
+          remoteNotifs,
+          remoteRequests,
+        ] = await Promise.all([
           checkBackendHealth(),
           flushSyncQueue(),
           fetchLeadsFromServer(),
           fetchRoteirosFromServer(),
+          fetchTrainerNotifications(),
+          fetchWorkoutRequests(),
         ]);
 
         setHealth(status);
-        setPendingSyncCount(result.remaining);
+        setPendingSyncCount(queueResult.remaining);
 
-        if (remoteLeads && remoteLeads.length > 0) {
-          setLeads(remoteLeads);
-        }
-        if (remoteRoteiros && remoteRoteiros.length > 0) {
-          setRoteiros(remoteRoteiros);
+        if (remoteLeads && remoteLeads.length > 0) setLeads(remoteLeads);
+        if (remoteRoteiros && remoteRoteiros.length > 0) setRoteiros(remoteRoteiros);
+        if (remoteNotifs && remoteNotifs.length > 0) setNotifications(remoteNotifs);
+        if (remoteRequests && remoteRequests.length > 0) {
+          setWorkoutRequests(remoteRequests);
         }
 
         if (notify) {
-          if (result.flushed > 0) {
-            showToast(`${result.flushed} registro(s) sincronizado(s) com o Supabase.`);
+          if (queueResult.flushed > 0) {
+            showToast(`${queueResult.flushed} registro(s) sincronizado(s) com o Supabase.`);
           } else if (status.database === 'supabase-connected') {
-            showToast('Conectado ao Supabase PostgreSQL. Tudo atualizado.');
+            showToast('Supabase PostgreSQL sincronizado.');
           } else {
-            showToast('Modo local ativo. Dados salvos no dispositivo.');
+            showToast('Cache local atualizado — sincronização automática ao conectar.');
           }
         }
       } finally {
@@ -135,12 +243,27 @@ export function App() {
     [showToast]
   );
 
+  // Carrega Curiosidades e dispara verificação de 3 dias no backend ao abrir aba Explorar
+  const loadCuriosities = useCallback(async () => {
+    setLoadingCuriosities(true);
+    try {
+      const res = await fetchCuriositiesFromServer();
+      if (res && res.curiosidades.length > 0) {
+        setCuriosities(res.curiosidades);
+        if (res.autoGenerated) {
+          showToast('3 novas curiosidades científicas atualizadas!');
+        }
+      }
+    } finally {
+      setLoadingCuriosities(false);
+    }
+  }, [showToast]);
+
   useEffect(() => {
     void refreshHealthAndSync(false);
     const onOnline = () => void refreshHealthAndSync(true);
     const onOffline = () =>
       setHealth({ online: false, database: 'offline', gemini: false });
-
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
     return () => {
@@ -149,16 +272,31 @@ export function App() {
     };
   }, [refreshHealthAndSync]);
 
-  // Cronômetro de descanso integrado
+  useEffect(() => {
+    if (activeTab === 'explore' && exploreSubTab === 'curiosities') {
+      void loadCuriosities();
+    }
+  }, [activeTab, exploreSubTab, loadCuriosities]);
+
+  // Loop do cronômetro geral de duração do treino
+  useEffect(() => {
+    if (!isSessionTimerRunning) return;
+    const id = window.setInterval(() => {
+      setSessionElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isSessionTimerRunning]);
+
+  // Loop do cronômetro de descanso com bipe esportivo Web Audio API + vibração
   useEffect(() => {
     if (!restTimer.isOpen || !restTimer.isRunning) return;
     const interval = window.setInterval(() => {
       setRestTimer((prev) => {
         if (!prev.isRunning) return prev;
         if (prev.remainingSeconds <= 1) {
-          triggerHaptic(45);
+          triggerHaptic([60, 80, 90]);
           if (profile.timerSoundEnabled) {
-            playTimerChime();
+            playRestCompleteBeep();
           }
           return { ...prev, remainingSeconds: 0, isRunning: false };
         }
@@ -168,21 +306,47 @@ export function App() {
     return () => window.clearInterval(interval);
   }, [restTimer.isOpen, restTimer.isRunning, profile.timerSoundEnabled]);
 
-  const activeDivision = useMemo(
-    () => divisions.find((d) => d.id === activeDivisionId) ?? divisions[0],
-    [divisions, activeDivisionId]
+  const completedSetsToday = useMemo(
+    () =>
+      divisions.reduce(
+        (total, div) =>
+          total +
+          div.exercises.reduce(
+            (exAcc, ex) => exAcc + ex.sets.filter((s) => s.completed).length,
+            0
+          ),
+        0
+      ),
+    [divisions]
   );
 
-  const completedSetsToday = useMemo(() => {
-    return divisions.reduce(
-      (total, div) =>
-        total +
-        div.exercises.reduce(
-          (exAcc, ex) => exAcc + ex.sets.filter((s) => s.completed).length,
-          0
-        ),
-      0
+  const unreadNotificationsCount = useMemo(
+    () =>
+      profile.role === 'PROFISSIONAL'
+        ? notifications.filter((n) => !n.lida).length
+        : 0,
+    [notifications, profile.role]
+  );
+
+  const weeklySessionsCount = useMemo(() => {
+    const now = new Date();
+    const day = now.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() + diff);
+    monday.setHours(0, 0, 0, 0);
+    const uniqueDays = new Set(
+      history
+        .filter((h) => new Date(`${h.dateIso}T12:00:00`).getTime() >= monday.getTime())
+        .map((h) => h.dateIso)
     );
+    return uniqueDays.size;
+  }, [history]);
+
+  const nextDivisionCode = useMemo(() => {
+    const alphabet = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+    const used = new Set(divisions.map((d) => d.code.toUpperCase()));
+    return alphabet.find((letter) => !used.has(letter)) ?? 'D';
   }, [divisions]);
 
   const startRestTimer = useCallback((seconds: number, label: string) => {
@@ -222,17 +386,25 @@ export function App() {
         })
       );
 
+      // Inicia o cronômetro geral da sessão automaticamente ao marcar a primeira série
+      if (!isSessionTimerRunning) {
+        setIsSessionTimerRunning(true);
+      }
+
       triggerHaptic(15);
       if (triggeredRest && profile.autoStartRestTimer) {
         const rest = triggeredRest as { seconds: number; name: string };
         startRestTimer(rest.seconds, rest.name);
       }
     },
-    [profile.autoStartRestTimer, startRestTimer]
+    [isSessionTimerRunning, profile.autoStartRestTimer, startRestTimer]
   );
 
   const handleUpdateSetLoad = useCallback(
     (divisionId: string, exerciseId: string, setNumber: number, loadKg: number) => {
+      if (!isSessionTimerRunning && sessionElapsedSeconds === 0) {
+        setIsSessionTimerRunning(true);
+      }
       setDivisions((prev) =>
         prev.map((div) => {
           if (div.id !== divisionId) return div;
@@ -251,7 +423,7 @@ export function App() {
         })
       );
     },
-    []
+    [isSessionTimerRunning, sessionElapsedSeconds]
   );
 
   const handleAddSet = useCallback((divisionId: string, exerciseId: string) => {
@@ -296,12 +468,12 @@ export function App() {
               }
         )
       );
-      showToast('Séries reiniciadas para nova sessão.');
+      showToast('Séries desmarcadas para nova execução.');
     },
     [showToast]
   );
 
-  const handleCompleteSession = useCallback(
+  const handleFinishWorkout = useCallback(
     async (division: WorkoutDivision, notes: string) => {
       let completedSets = 0;
       let totalSets = 0;
@@ -311,32 +483,59 @@ export function App() {
         .map((ex) => {
           let exDone = 0;
           let maxLoad = 0;
+          const setsDetail: Array<{
+            setNumber: number;
+            targetReps: string;
+            loadKg: number;
+          }> = [];
+
           for (const s of ex.sets) {
             totalSets += 1;
             if (s.completed) {
               completedSets += 1;
               exDone += 1;
               maxLoad = Math.max(maxLoad, s.loadKg);
+              setsDetail.push({
+                setNumber: s.setNumber,
+                targetReps: s.targetReps,
+                loadKg: s.loadKg,
+              });
               const repsNum = parseInt(s.targetReps, 10) || 10;
               totalVolumeKg += s.loadKg * repsNum;
             }
           }
+
           return {
             exerciseId: ex.id,
+            libraryId: ex.libraryId,
             exerciseName: ex.name,
+            muscleGroup: String(ex.muscleGroup),
             maxLoadKg: maxLoad,
             completedSets: exDone,
+            totalSets: ex.sets.length,
+            setsDetail,
           };
         })
         .filter((snap) => snap.completedSets > 0);
 
+      const finalDurationSec = Math.max(
+        60,
+        sessionElapsedSeconds > 0
+          ? sessionElapsedSeconds
+          : division.estimatedMinutes * 60
+      );
+      const durationMinutes = Math.max(1, Math.round(finalDurationSec / 60));
       const dateIso = getTodayIso();
+
       const payload = {
         clientKey: profile.id,
+        alunoNome: profile.displayName,
+        alunoWhatsapp: profile.whatsapp,
         divisionCode: division.code,
         divisionTitle: division.title,
         dateIso,
-        durationMinutes: division.estimatedMinutes,
+        durationSeconds: finalDurationSec,
+        durationMinutes,
         completedSets,
         totalSets,
         totalVolumeKg: Math.round(totalVolumeKg),
@@ -344,27 +543,53 @@ export function App() {
         exerciseSnapshots,
       };
 
-      const syncResult = await syncOrQueue('/api/workouts/logs', payload);
-      setPendingSyncCount(syncResult.pendingCount);
+      const syncRes = await syncOrQueue('/api/historico', payload);
+      setPendingSyncCount(syncRes.pendingCount);
 
-      const newLog: WorkoutSessionLog = {
-        id: `log-${Date.now()}`,
+      const newEntry: WorkoutHistoryEntry = {
+        id: `hist-${Date.now()}`,
         divisionId: division.id,
         divisionCode: division.code,
         divisionTitle: division.title,
         dateIso,
         completedAt: new Date().toISOString(),
-        durationMinutes: division.estimatedMinutes,
+        durationSeconds: finalDurationSec,
+        durationMinutes,
         completedSets,
         totalSets,
         totalVolumeKg: Math.round(totalVolumeKg),
         notes: notes || undefined,
         exerciseSnapshots,
-        synced: syncResult.synced,
+        synced: syncRes.synced,
       };
 
-      setWorkoutLogs((prev) => [newLog, ...prev]);
+      setHistory((prev) => [newEntry, ...prev]);
 
+      // Cria notificação local imediata para o Painel do Treinador
+      const topSummary = exerciseSnapshots
+        .slice(0, 2)
+        .map(
+          (s) =>
+            `${s.exerciseName.split(' ').slice(0, 2).join(' ')}: ${s.maxLoadKg}kg`
+        )
+        .join(' · ');
+
+      const newNotif: TrainerNotification = {
+        id: `notif-${Date.now()}`,
+        alunoNome: profile.displayName,
+        alunoWhatsapp: profile.whatsapp,
+        fichaCodigo: division.code,
+        fichaTitulo: division.title,
+        duracaoMin: durationMinutes,
+        volumeTotalKg: Math.round(totalVolumeKg),
+        resumoCargas: topSummary,
+        mensagem: `${profile.displayName} finalizou o Treino ${division.code} em ${durationMinutes} min${topSummary ? ` — ${topSummary}` : ''}`,
+        lida: false,
+        createdAt: new Date().toISOString(),
+      };
+      setNotifications((prev) => [newNotif, ...prev]);
+
+      // Limpa checkboxes mantendo as cargas atualizadas e para cronômetros
       setDivisions((prev) =>
         prev.map((div) =>
           div.id !== division.id
@@ -379,20 +604,19 @@ export function App() {
         )
       );
 
+      setIsSessionTimerRunning(false);
+      setSessionElapsedSeconds(0);
       setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }));
-      showToast(
-        syncResult.synced
-          ? `Treino ${division.code} concluído e salvo no Supabase!`
-          : `Treino ${division.code} salvo localmente (offline-first).`
-      );
+      setCompletedModalEntry(newEntry);
     },
-    [profile.id, showToast]
+    [profile.displayName, profile.id, profile.whatsapp, sessionElapsedSeconds]
   );
 
   const handleCreateDivision = useCallback(
     (created: WorkoutDivision) => {
       setDivisions((prev) => [...prev, created]);
       setActiveDivisionId(created.id);
+      setActiveTab('training');
       void syncOrQueue('/api/fichas', {
         clientKey: profile.id,
         code: created.code,
@@ -400,134 +624,146 @@ export function App() {
         focus: created.focus,
         estimatedMinutes: created.estimatedMinutes,
         prescribedBy: created.prescribedBy,
+        origin: created.origin,
         exercises: created.exercises,
       }).then((res) => setPendingSyncCount(res.pendingCount));
-      showToast(`Treino ${created.code} adicionado às suas fichas EGYM.`);
+      showToast(`Treino ${created.code} adicionado com sucesso!`);
     },
     [profile.id, showToast]
   );
 
-  const handleAddWeightEntry = useCallback(
-    (weightKg: number, note: string) => {
-      const entry: BodyWeightEntry = {
-        id: `weight-${Date.now()}`,
-        dateIso: getTodayIso(),
-        weightKg,
-        note,
-      };
-      setWeightEntries((prev) => [...prev, entry]);
-      setProfile((prev) => ({
-        ...prev,
-        currentWeightKg: weightKg,
-        updatedAt: new Date().toISOString(),
-      }));
-      showToast(`Peso atualizado para ${weightKg.toFixed(1)} kg.`);
-    },
-    [showToast]
-  );
-
-  const handleSendAiMessage = useCallback(
-    async (prompt: string, mode: AiAssistantMode) => {
-      const userMsg: AiChatMessage = {
-        id: `u-${Date.now()}`,
-        role: 'user',
-        mode,
-        content: prompt,
-        timestamp: new Date().toISOString(),
-      };
-      setAiMessages((prev) => [...prev, userMsg]);
-      setIsSendingAi(true);
-
-      const workoutContext = activeDivision
-        ? `Treino ${activeDivision.code} (${activeDivision.title}): ${activeDivision.exercises
-            .map((e) => e.name)
-            .join(', ')}`
-        : '';
-
-      try {
-        const result = await sendAiChatMessage({
-          clientKey: profile.id,
-          clientName: profile.displayName,
-          mode,
-          prompt,
-          workoutContext,
-        });
-
-        const assistantMsg: AiChatMessage = {
-          id: `a-${Date.now()}`,
-          role: 'assistant',
-          mode,
-          content: result.reply,
-          provider: result.provider,
-          timestamp: new Date().toISOString(),
-        };
-        setAiMessages((prev) => [...prev, assistantMsg]);
-      } finally {
-        setIsSendingAi(false);
-      }
-    },
-    [activeDivision, profile.displayName, profile.id]
-  );
-
-  const handleSaveRoteiro = useCallback(
-    async (titulo: string, categoria: string, conteudo: string) => {
-      const res = await syncOrQueue('/api/roteiros', {
+  const handleSubmitWorkoutRequest = useCallback(
+    async (reqData: {
+      objetivo: string;
+      nivel: string;
+      diasSemana: number;
+      localTreino: string;
+      lesoes: string;
+      observacoes: string;
+    }) => {
+      const syncRes = await syncOrQueue('/api/solicitacoes', {
         clientKey: profile.id,
-        titulo,
-        categoria,
-        conteudo,
-        origem: 'egym_hub_ia',
+        alunoNome: profile.displayName,
+        whatsapp: profile.whatsapp,
+        ...reqData,
       });
-      setPendingSyncCount(res.pendingCount);
+      setPendingSyncCount(syncRes.pendingCount);
 
-      const created: SavedRoteiro = {
-        id: `rot-${Date.now()}`,
-        titulo,
-        categoria,
-        conteudo,
-        origem: 'egym_hub_ia',
+      const created: WorkoutRequestPayload = {
+        id: `req-${Date.now()}`,
+        clientKey: profile.id,
+        alunoNome: profile.displayName,
+        whatsapp: profile.whatsapp,
+        ...reqData,
+        status: 'Pendente',
         createdAt: new Date().toISOString(),
-        synced: res.synced,
+        synced: syncRes.synced,
       };
-      setRoteiros((prev) => [created, ...prev]);
-      showToast(
-        res.synced
-          ? 'Roteiro salvo no Supabase (roteiros_salvos)!'
-          : 'Roteiro salvo localmente na aba Consultoria.'
-      );
+      setWorkoutRequests((prev) => [created, ...prev]);
+
+      setLeads((prev) => [
+        {
+          id: `lead-req-${Date.now()}`,
+          nome: profile.displayName,
+          whatsapp: profile.whatsapp,
+          categoria: 'consultoria_treino',
+          origem: 'egym_solicitacao_treino',
+          mensagem: `${reqData.objetivo} · ${reqData.nivel} · ${reqData.diasSemana}x/sem (${reqData.localTreino})`,
+          status: 'novo',
+          createdAt: new Date().toISOString(),
+          synced: syncRes.synced,
+        },
+        ...prev,
+      ]);
+      showToast('Solicitação enviada à EJ Consultoria!');
     },
-    [profile.id, showToast]
+    [profile.displayName, profile.id, profile.whatsapp, showToast]
   );
 
   const handleSaveProfile = useCallback(
     async (updated: UserProfile) => {
       setProfile(updated);
-      const res = await syncOrQueue('/api/alunos', {
-        id: updated.id,
-        displayName: updated.displayName,
-        role: updated.role,
-        goal: updated.goal,
-        heightCm: updated.heightCm,
-        currentWeightKg: updated.currentWeightKg,
-        targetWeightKg: updated.targetWeightKg,
-        weeklyGoalDays: updated.weeklyGoalDays,
-        activePlanName: updated.activePlanName,
-      });
+      const res = await syncOrQueue('/api/alunos', { ...updated });
       setPendingSyncCount(res.pendingCount);
       showToast(
         res.synced
-          ? 'Perfil sincronizado no Supabase (alunos)!'
+          ? 'Perfil sincronizado no Supabase!'
           : 'Perfil salvo no dispositivo.'
       );
     },
     [showToast]
   );
 
-  const handleTrackConsultationLead = useCallback(
+  const handleSaveCalculatorTargets = useCallback(
+    async (targets: {
+      sex: SexOption;
+      age: number;
+      heightCm: number;
+      currentWeightKg: number;
+      activityLevel: ActivityLevel;
+      dailyProteinMinG: number;
+      dailyProteinMaxG: number;
+      dailyCreatineG: number;
+      dailyWaterMl: number;
+      dailyCaloriesTarget: number;
+      tmbCalories: number;
+      tdeeCalories: number;
+    }) => {
+      const updated: UserProfile = {
+        ...profile,
+        ...targets,
+        updatedAt: new Date().toISOString(),
+      };
+      setProfile(updated);
+      const res = await syncOrQueue('/api/alunos', { ...updated });
+      setPendingSyncCount(res.pendingCount);
+      showToast('Metas de proteína, creatina, água e calorias salvas no perfil!');
+    },
+    [profile, showToast]
+  );
+
+  const handleForceGenerateCuriosities = useCallback(async () => {
+    setGeneratingCuriosities(true);
+    try {
+      const generated = await forceGenerateCuriosities();
+      if (generated && generated.length > 0) {
+        setCuriosities((prev) => [...generated, ...prev].slice(0, 40));
+        showToast('3 novas curiosidades científicas geradas com Gemini!');
+      } else {
+        showToast('Não foi possível gerar novas curiosidades agora.');
+      }
+    } finally {
+      setGeneratingCuriosities(false);
+    }
+  }, [showToast]);
+
+  const handlePublishManualCuriosity = useCallback(
+    async (input: {
+      titulo: string;
+      categoria: string;
+      resumo: string;
+      conteudoCompleto: string;
+      fonteCientifica: string;
+    }) => {
+      const published = await publishManualCuriosity(input);
+      const item: TrainingCuriosity = published ?? {
+        ...input,
+        id: `cur-man-${Date.now()}`,
+        criadoEm: new Date().toISOString(),
+        geradoPor: 'treinador',
+      };
+      setCuriosities((prev) => [item, ...prev]);
+      showToast('Dica publicada no Feed Científico!');
+    },
+    [showToast]
+  );
+
+  const handleTrackWhatsAppClick = useCallback(
     (category: ConsultationCategoryId, summary: string) => {
       const localLead: ConsultationLead = {
         id: `lead-${Date.now()}`,
         nome: profile.displayName,
+        whatsapp: profile.whatsapp,
         categoria: category,
         origem: 'app_egym',
         mensagem: summary,
@@ -536,50 +772,111 @@ export function App() {
         synced: false,
       };
       setLeads((prev) => [localLead, ...prev]);
-
       void syncOrQueue('/api/leads', {
         serviceCategory: category,
         clientName: profile.displayName,
+        whatsapp: profile.whatsapp,
         goalSummary: summary,
         source: 'app_egym',
       }).then((res) => setPendingSyncCount(res.pendingCount));
     },
-    [profile.displayName]
+    [profile.displayName, profile.whatsapp]
   );
 
+  const handleSignOut = useCallback(async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut().catch(() => {});
+    }
+    setAuthSession(null);
+    setActiveTab('home');
+  }, []);
+
+  // ===================== GATE 1: AUTENTICAÇÃO =====================
+  if (!authSession) {
+    return (
+      <>
+        <AppSplash />
+        <AuthScreen
+          onAuthenticated={(session, extra) => {
+            setAuthSession(session);
+            setProfile((prev) => {
+              const next: UserProfile = {
+                ...prev,
+                id: session.userId,
+                displayName: extra?.displayName || session.displayName || prev.displayName,
+                email: extra?.email ?? session.email ?? prev.email,
+                whatsapp: extra?.whatsapp ?? session.whatsapp ?? prev.whatsapp,
+                updatedAt: new Date().toISOString(),
+              };
+              void syncOrQueue('/api/alunos', { ...next });
+              return next;
+            });
+          }}
+        />
+      </>
+    );
+  }
+
+  // ===================== GATE 2: WHATSAPP OBRIGATÓRIO =====================
+  if (!isValidWhatsApp(profile.whatsapp)) {
+    return (
+      <CompleteWhatsAppScreen
+        displayName={profile.displayName}
+        initialGoal={profile.goal}
+        onComplete={async ({ displayName, whatsapp, goal }) => {
+          const updated: UserProfile = {
+            ...profile,
+            displayName,
+            whatsapp,
+            goal,
+            updatedAt: new Date().toISOString(),
+          };
+          setProfile(updated);
+          setAuthSession((prev) => (prev ? { ...prev, whatsapp, displayName } : prev));
+          await syncOrQueue('/api/alunos', { ...updated });
+          showToast('WhatsApp vinculado! Bem-vindo ao EGYM.');
+        }}
+      />
+    );
+  }
+
+  // ===================== APP PRINCIPAL (4 ABAS NATIVAS) =====================
   return (
-    <div className="relative min-h-dvh w-full bg-[#0A0A0C] text-white">
+    <div className="relative min-h-dvh w-full bg-[#09090B] text-[#FAFAFA]">
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
-            'radial-gradient(60% 35% at 50% 0%, rgba(153, 27, 27, 0.12) 0%, rgba(18, 18, 22, 0.35) 45%, #0A0A0C 100%)',
+            'radial-gradient(62% 36% at 50% 0%, rgba(153, 27, 27, 0.13) 0%, rgba(17, 17, 21, 0.32) 46%, #09090B 100%)',
         }}
       />
 
       <AppSplash />
 
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col border-x border-white/[0.04] bg-[#0A0A0C]/40 shadow-[0_0_60px_rgba(0,0,0,0.9)]">
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
         <AppHeader
           profile={profile}
           health={health}
           pendingSyncCount={pendingSyncCount}
           isSyncing={isSyncing}
           onSyncClick={() => void refreshHealthAndSync(true)}
-          onProfileClick={() => setActiveTab('consultancy')}
+          onProfileClick={() => setActiveTab('profile')}
         />
 
+        {/* Toast flutuante */}
         <AnimatePresence>
           {toast && (
             <motion.div
               initial={{ opacity: 0, y: -14 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -14 }}
+              transition={SPRING_NATIVE}
               className="fixed inset-x-0 z-50 mx-auto w-full max-w-md px-4"
-              style={{ top: 'calc(max(var(--sat), 0.55rem) + 4rem)' }}
+              style={{ top: 'calc(max(var(--sat), 0.5rem) + 4rem)' }}
             >
-              <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/60 px-3.5 py-2.5 text-xs font-medium text-white shadow-[0_10px_30px_rgba(0,0,0,0.65)]">
+              <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/60 px-3.5 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
                   {toast}
@@ -587,7 +884,7 @@ export function App() {
                 <button
                   type="button"
                   onClick={() => setToast(null)}
-                  className="font-[family-name:var(--font-mono)] text-[10px] text-[#9CA3AF]"
+                  className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]"
                 >
                   OK
                 </button>
@@ -596,8 +893,9 @@ export function App() {
           )}
         </AnimatePresence>
 
+        {/* Conteúdo Principal com Física de Mola Calibrada */}
         <main
-          className="flex-1 px-4 pt-3"
+          className="native-scroll flex-1 px-4 pt-3"
           style={{
             paddingBottom: restTimer.isOpen
               ? 'calc(max(var(--sab), 0.35rem) + 9.2rem)'
@@ -607,82 +905,134 @@ export function App() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={activeTab}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={SPRING_NATIVE}
             >
               {activeTab === 'home' && (
                 <HomeDashboardTab
                   profile={profile}
                   divisions={divisions}
                   activeDivisionId={activeDivisionId}
-                  workoutLogs={workoutLogs}
+                  history={history}
                   weightEntries={weightEntries}
                   onOpenDivision={(divId) => {
                     setActiveDivisionId(divId);
                     setActiveTab('training');
                   }}
-                  onNavigateTab={(tab, mode) => {
-                    if (mode) setAiMode(mode);
+                  onNavigateTab={(tab, sub) => {
+                    if (sub) setExploreSubTab(sub);
                     setActiveTab(tab);
                   }}
+                  onOpenRequestWorkout={() => {
+                    setWorkoutManagerMode('request_ej');
+                    setWorkoutManagerOpen(true);
+                  }}
+                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
                 />
               )}
 
               {activeTab === 'training' && (
                 <TrainingTab
+                  profile={profile}
                   divisions={divisions}
                   activeDivisionId={activeDivisionId}
-                  workoutLogs={workoutLogs}
+                  history={history}
                   weightEntries={weightEntries}
-                  currentWeightKg={profile.currentWeightKg}
+                  sessionElapsedSeconds={sessionElapsedSeconds}
+                  isSessionTimerRunning={isSessionTimerRunning}
+                  onToggleSessionTimer={() =>
+                    setIsSessionTimerRunning((prev) => !prev)
+                  }
+                  onResetSessionTimer={() => {
+                    setIsSessionTimerRunning(false);
+                    setSessionElapsedSeconds(0);
+                  }}
+                  onToggleTimerSound={() =>
+                    setProfile((prev) => ({
+                      ...prev,
+                      timerSoundEnabled: !prev.timerSoundEnabled,
+                    }))
+                  }
                   onSelectDivision={setActiveDivisionId}
                   onToggleSet={handleToggleSet}
                   onUpdateSetLoad={handleUpdateSetLoad}
                   onAddSet={handleAddSet}
                   onResetDivisionSets={handleResetDivisionSets}
-                  onCompleteSession={handleCompleteSession}
-                  onCreateDivision={handleCreateDivision}
-                  onAddWeightEntry={handleAddWeightEntry}
+                  onFinishWorkout={handleFinishWorkout}
+                  onOpenWorkoutManager={(mode = 'menu') => {
+                    setWorkoutManagerMode(mode);
+                    setWorkoutManagerOpen(true);
+                  }}
+                  onInspectExercise={setInspectedExercise}
+                  onAddWeightEntry={(weightKg, note) => {
+                    setWeightEntries((prev) => [
+                      ...prev,
+                      {
+                        id: `w-${Date.now()}`,
+                        dateIso: getTodayIso(),
+                        weightKg,
+                        note,
+                      },
+                    ]);
+                    setProfile((prev) => ({
+                      ...prev,
+                      currentWeightKg: weightKg,
+                      updatedAt: new Date().toISOString(),
+                    }));
+                    showToast(`Peso atualizado para ${weightKg.toFixed(1)} kg.`);
+                  }}
                   onStartRestTimer={startRestTimer}
+                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
                 />
               )}
 
-              {activeTab === 'ai' && (
-                <AiHubTab
+              {activeTab === 'explore' && (
+                <ExploreTab
                   profile={profile}
-                  activeDivision={activeDivision}
-                  messages={aiMessages}
-                  activeMode={aiMode}
-                  isSending={isSendingAi}
-                  geminiOnline={health.gemini}
-                  onModeChange={setAiMode}
-                  onSendMessage={handleSendAiMessage}
-                  onSaveRoteiro={handleSaveRoteiro}
-                  onClearChat={() => setAiMessages((prev) => prev.slice(0, 1))}
-                  onTrackWhatsAppLead={handleTrackConsultationLead}
+                  subTab={exploreSubTab}
+                  curiosities={curiosities}
+                  loadingCuriosities={loadingCuriosities}
+                  generatingCuriosities={generatingCuriosities}
+                  onChangeSubTab={setExploreSubTab}
+                  onForceGenerateCuriosities={handleForceGenerateCuriosities}
+                  onPublishManualCuriosity={handlePublishManualCuriosity}
+                  onSaveCalculatorTargets={handleSaveCalculatorTargets}
+                  onInspectExercise={setInspectedExercise}
                 />
               )}
 
-              {activeTab === 'consultancy' && (
-                <ConsultancyTab
+              {activeTab === 'profile' && (
+                <ProfileTab
                   profile={profile}
                   health={health}
+                  notifications={notifications}
+                  workoutRequests={workoutRequests}
                   leads={leads}
                   roteiros={roteiros}
                   pendingSyncCount={pendingSyncCount}
                   isSyncing={isSyncing}
                   onSaveProfile={handleSaveProfile}
-                  onSaveRoteiro={handleSaveRoteiro}
+                  onMarkNotificationRead={(id) =>
+                    setNotifications((prev) =>
+                      prev.map((n) => (n.id === id ? { ...n, lida: true } : n))
+                    )
+                  }
                   onManualSync={() => refreshHealthAndSync(true)}
-                  onContactWhatsApp={handleTrackConsultationLead}
+                  onOpenRequestWorkout={() => {
+                    setWorkoutManagerMode('request_ej');
+                    setWorkoutManagerOpen(true);
+                  }}
+                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
+                  onSignOut={() => void handleSignOut()}
                 />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
 
+        {/* Cronômetro Flutuante de Descanso */}
         <RestTimerPill
           timer={restTimer}
           onToggleRun={() =>
@@ -699,7 +1049,10 @@ export function App() {
             setRestTimer((prev) => ({
               ...prev,
               remainingSeconds: Math.max(0, prev.remainingSeconds + delta),
-              totalSeconds: Math.max(prev.totalSeconds, prev.remainingSeconds + delta),
+              totalSeconds: Math.max(
+                prev.totalSeconds,
+                prev.remainingSeconds + delta
+              ),
             }))
           }
           onSetPreset={(seconds) =>
@@ -722,13 +1075,43 @@ export function App() {
           }
         />
 
+        {/* Barra Inferior Nativa (4 Abas: Início, Treinos, Explorar, Perfil) */}
         <BottomTabBar
           activeTab={activeTab}
           onSelectTab={setActiveTab}
           completedSetsToday={completedSetsToday}
+          unreadNotificationsCount={unreadNotificationsCount}
         />
       </div>
+
+      {/* Pop-up Técnico do Exercício com GIF Anatômico em Loop */}
+      <ExerciseDetailSheet
+        exercise={inspectedExercise}
+        onClose={() => setInspectedExercise(null)}
+      />
+
+      {/* Modal "+ Adicionar / Gerenciar Treino" (3 caminhos completos) */}
+      <WorkoutManagerModal
+        isOpen={workoutManagerOpen}
+        initialMode={workoutManagerMode}
+        profile={profile}
+        nextCodeSuggestion={nextDivisionCode}
+        onClose={() => setWorkoutManagerOpen(false)}
+        onInspectExercise={setInspectedExercise}
+        onCreateDivision={handleCreateDivision}
+        onSubmitWorkoutRequest={handleSubmitWorkoutRequest}
+      />
+
+      {/* Pop-up de Conquista ao Finalizar Treino */}
+      <WorkoutCompleteModal
+        entry={completedModalEntry}
+        weeklyCount={weeklySessionsCount}
+        weeklyGoal={profile.weeklyGoalDays}
+        studentName={profile.displayName}
+        onClose={() => setCompletedModalEntry(null)}
+      />
     </div>
   );
 }
+
 export default App;

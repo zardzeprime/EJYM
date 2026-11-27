@@ -1,32 +1,40 @@
 import type {
-  AiChatMessage,
+  AuthSession,
   BodyWeightEntry,
   ConsultationLead,
   SavedRoteiro,
   SyncQueueItem,
+  TrainerNotification,
+  TrainingCuriosity,
   UserProfile,
   WorkoutDivision,
-  WorkoutSessionLog,
+  WorkoutHistoryEntry,
+  WorkoutRequestPayload,
 } from '../types/app.ts';
 import {
-  DEFAULT_AI_MESSAGES,
+  DEFAULT_CURIOSITIES,
   DEFAULT_LEADS,
   DEFAULT_ROTEIROS,
+  DEFAULT_TRAINER_NOTIFICATIONS,
   DEFAULT_USER_PROFILE,
   DEFAULT_WEIGHT_ENTRIES,
   DEFAULT_WORKOUT_DIVISIONS,
-  DEFAULT_WORKOUT_LOGS,
+  DEFAULT_WORKOUT_HISTORY,
+  DEFAULT_WORKOUT_REQUESTS,
 } from '../data/defaultData.ts';
 
 const KEYS = {
-  profile: 'egym_profile_v1',
-  divisions: 'egym_divisions_v1',
-  workoutLogs: 'egym_workout_logs_v1',
-  weightEntries: 'egym_weight_entries_v1',
-  aiMessages: 'egym_ai_messages_v1',
-  leads: 'egym_leads_v1',
-  roteiros: 'egym_roteiros_v1',
-  syncQueue: 'egym_sync_queue_v1',
+  authSession: 'egym_v2_auth_session',
+  profile: 'egym_v2_profile',
+  divisions: 'egym_v2_divisions',
+  history: 'egym_v2_history',
+  weightEntries: 'egym_v2_weight_entries',
+  curiosities: 'egym_v2_curiosities',
+  notifications: 'egym_v2_trainer_notifications',
+  workoutRequests: 'egym_v2_workout_requests',
+  leads: 'egym_v2_leads',
+  roteiros: 'egym_v2_roteiros',
+  syncQueue: 'egym_v2_sync_queue',
 } as const;
 
 function readJson<T>(key: string, fallback: T): T {
@@ -45,11 +53,22 @@ function writeJson<T>(key: string, value: T): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore quota / private mode failures
+    // Ignore storage quota errors
   }
 }
 
 export const localStore = {
+  loadAuthSession: (): AuthSession | null =>
+    readJson<AuthSession | null>(KEYS.authSession, null),
+  saveAuthSession: (session: AuthSession | null) => {
+    if (typeof window === 'undefined') return;
+    if (!session) {
+      window.localStorage.removeItem(KEYS.authSession);
+    } else {
+      writeJson(KEYS.authSession, session);
+    }
+  },
+
   loadProfile: (): UserProfile => readJson(KEYS.profile, DEFAULT_USER_PROFILE),
   saveProfile: (profile: UserProfile) => writeJson(KEYS.profile, profile),
 
@@ -58,28 +77,38 @@ export const localStore = {
   saveDivisions: (divisions: WorkoutDivision[]) =>
     writeJson(KEYS.divisions, divisions),
 
-  loadWorkoutLogs: (): WorkoutSessionLog[] =>
-    readJson(KEYS.workoutLogs, DEFAULT_WORKOUT_LOGS),
-  saveWorkoutLogs: (logs: WorkoutSessionLog[]) =>
-    writeJson(KEYS.workoutLogs, logs),
+  loadHistory: (): WorkoutHistoryEntry[] =>
+    readJson(KEYS.history, DEFAULT_WORKOUT_HISTORY),
+  saveHistory: (entries: WorkoutHistoryEntry[]) =>
+    writeJson(KEYS.history, entries.slice(0, 120)),
 
   loadWeightEntries: (): BodyWeightEntry[] =>
     readJson(KEYS.weightEntries, DEFAULT_WEIGHT_ENTRIES),
   saveWeightEntries: (entries: BodyWeightEntry[]) =>
-    writeJson(KEYS.weightEntries, entries),
+    writeJson(KEYS.weightEntries, entries.slice(-60)),
 
-  loadAiMessages: (): AiChatMessage[] =>
-    readJson(KEYS.aiMessages, DEFAULT_AI_MESSAGES),
-  saveAiMessages: (messages: AiChatMessage[]) =>
-    writeJson(KEYS.aiMessages, messages.slice(-40)),
+  loadCuriosities: (): TrainingCuriosity[] =>
+    readJson(KEYS.curiosities, DEFAULT_CURIOSITIES),
+  saveCuriosities: (items: TrainingCuriosity[]) =>
+    writeJson(KEYS.curiosities, items.slice(0, 40)),
+
+  loadNotifications: (): TrainerNotification[] =>
+    readJson(KEYS.notifications, DEFAULT_TRAINER_NOTIFICATIONS),
+  saveNotifications: (items: TrainerNotification[]) =>
+    writeJson(KEYS.notifications, items.slice(0, 60)),
+
+  loadWorkoutRequests: (): WorkoutRequestPayload[] =>
+    readJson(KEYS.workoutRequests, DEFAULT_WORKOUT_REQUESTS),
+  saveWorkoutRequests: (items: WorkoutRequestPayload[]) =>
+    writeJson(KEYS.workoutRequests, items.slice(0, 50)),
 
   loadLeads: (): ConsultationLead[] => readJson(KEYS.leads, DEFAULT_LEADS),
-  saveLeads: (leads: ConsultationLead[]) =>
-    writeJson(KEYS.leads, leads.slice(0, 60)),
+  saveLeads: (items: ConsultationLead[]) =>
+    writeJson(KEYS.leads, items.slice(0, 60)),
 
   loadRoteiros: (): SavedRoteiro[] => readJson(KEYS.roteiros, DEFAULT_ROTEIROS),
-  saveRoteiros: (roteiros: SavedRoteiro[]) =>
-    writeJson(KEYS.roteiros, roteiros.slice(0, 60)),
+  saveRoteiros: (items: SavedRoteiro[]) =>
+    writeJson(KEYS.roteiros, items.slice(0, 60)),
 
   loadSyncQueue: (): SyncQueueItem[] => readJson(KEYS.syncQueue, []),
   saveSyncQueue: (items: SyncQueueItem[]) => writeJson(KEYS.syncQueue, items),

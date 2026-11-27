@@ -1,17 +1,27 @@
 /**
- * Utilitários nativos mobile: feedback tátil, som sutil do timer e lembrete de agenda (.ics).
+ * Utilitários nativos mobile: feedback háptico, bipe esportivo metálico via Web Audio API e agenda (.ics).
  */
-export function triggerHaptic(durationMs = 14): void {
+export const SPRING_NATIVE = {
+  type: 'spring' as const,
+  stiffness: 380,
+  damping: 32,
+};
+
+export function triggerHaptic(pattern: number | number[] = 14): void {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(durationMs);
+      navigator.vibrate(pattern);
     }
   } catch {
     // Dispositivo sem suporte a vibração
   }
 }
 
-export function playTimerChime(): void {
+/**
+ * Bipe duplo metálico/esportivo via Web Audio API ao zerar o cronômetro de descanso.
+ * Funciona 100% offline sem nenhum arquivo MP3 externo.
+ */
+export function playRestCompleteBeep(): void {
   try {
     const AudioCtx =
       window.AudioContext ||
@@ -22,21 +32,41 @@ export function playTimerChime(): void {
     const ctx = new AudioCtx();
     const now = ctx.currentTime;
 
-    [523.25, 659.25, 783.99].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
+    const pulses = [
+      { start: 0, freq: 1046.5, harmonic: 2093, dur: 0.14 },
+      { start: 0.19, freq: 1318.5, harmonic: 2637, dur: 0.22 },
+    ];
+
+    for (const p of pulses) {
+      const oscMain = ctx.createOscillator();
+      const oscMetal = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.11);
-      gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
-      gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.11 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.24);
-      osc.connect(gain);
+
+      oscMain.type = 'triangle';
+      oscMain.frequency.setValueAtTime(p.freq, now + p.start);
+
+      oscMetal.type = 'sine';
+      oscMetal.frequency.setValueAtTime(p.harmonic, now + p.start);
+
+      gain.gain.setValueAtTime(0.0001, now + p.start);
+      gain.gain.exponentialRampToValueAtTime(0.22, now + p.start + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.start + p.dur);
+
+      oscMain.connect(gain);
+      oscMetal.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + idx * 0.11);
-      osc.stop(now + idx * 0.11 + 0.25);
-    });
+
+      oscMain.start(now + p.start);
+      oscMetal.start(now + p.start);
+      oscMain.stop(now + p.start + p.dur + 0.02);
+      oscMetal.stop(now + p.start + p.dur + 0.02);
+    }
+
+    window.setTimeout(() => {
+      void ctx.close().catch(() => {});
+    }, 600);
   } catch {
-    // Bloqueado pelo autoplay ou sem áudio
+    // Áudio bloqueado antes de interação do usuário
   }
 }
 
@@ -72,12 +102,12 @@ export function downloadCalendarReminder(params: {
   start.setHours(9, 0, 0, 0);
 
   const end = new Date(start.getTime() + (params.durationMinutes ?? 45) * 60_000);
-  const uid = `ej-consultoria-${Date.now()}@ejconsultoria.app`;
+  const uid = `egym-ej-${Date.now()}@ejconsultoria.app`;
 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//EJ Consultoria//App//PT-BR',
+    'PRODID:-//EGYM by EJ Consultoria//PT-BR',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -86,7 +116,7 @@ export function downloadCalendarReminder(params: {
     `DTEND:${formatIcsUtc(end)}`,
     `SUMMARY:${escapeIcsText(params.title)}`,
     `DESCRIPTION:${escapeIcsText(params.description)}`,
-    'LOCATION:EJ Consultoria · App Mobile',
+    'LOCATION:EGYM by EJ Consultoria',
     'END:VEVENT',
     'END:VCALENDAR',
   ];
@@ -97,7 +127,7 @@ export function downloadCalendarReminder(params: {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'ej-consultoria-lembrete.ics';
+  anchor.download = 'egym-ej-consultoria.ics';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

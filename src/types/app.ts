@@ -1,25 +1,82 @@
 import type { ConsultationCategoryId } from '../config/contact.ts';
 
-export type TabId = 'home' | 'training' | 'ai' | 'consultancy';
+export type TabId = 'home' | 'training' | 'explore' | 'profile';
 
 export type UserRole = 'ALUNO' | 'PROFISSIONAL';
+
+export type AuthProviderType = 'phone' | 'email' | 'google';
+
+export type MuscleGroup =
+  | 'Peito'
+  | 'Costas'
+  | 'Ombros'
+  | 'Bíceps'
+  | 'Tríceps'
+  | 'Quadríceps'
+  | 'Posteriores'
+  | 'Glúteos'
+  | 'Panturrilhas'
+  | 'Abdômen';
+
+export type SexOption = 'masculino' | 'feminino';
+
+export type ActivityLevel =
+  | 'sedentario'
+  | 'leve'
+  | 'moderado'
+  | 'intenso'
+  | 'atleta';
+
+export interface AuthSession {
+  userId: string;
+  provider: AuthProviderType;
+  email?: string;
+  whatsapp?: string;
+  displayName: string;
+  authenticatedAt: string;
+  isSupabaseAuth: boolean;
+}
 
 export interface UserProfile {
   id: string;
   displayName: string;
+  email: string;
+  whatsapp: string;
   role: UserRole;
   goal: string;
+  sex: SexOption;
+  age: number;
   heightCm: number;
   currentWeightKg: number;
   targetWeightKg: number;
+  activityLevel: ActivityLevel;
   weeklyGoalDays: number;
   activePlanName: string;
-  activeProjectName: string;
-  activeProjectStage: string;
-  activeProjectProgress: number;
+  // Metas salvas das calculadoras fitness
+  dailyProteinMinG?: number;
+  dailyProteinMaxG?: number;
+  dailyCreatineG?: number;
+  dailyWaterMl?: number;
+  dailyCaloriesTarget?: number;
+  tmbCalories?: number;
+  tdeeCalories?: number;
+  // Preferências do treino
   autoStartRestTimer: boolean;
   timerSoundEnabled: boolean;
   updatedAt: string;
+}
+
+export interface ExerciseLibraryItem {
+  id: string;
+  nomePt: string;
+  grupoMuscular: MuscleGroup;
+  musculoPrimario: string;
+  musculosSecundarios: string[];
+  equipamento: string;
+  gifUrl: string;
+  instrucoesExecucao: string[];
+  dicasPostura: string[];
+  errosComuns: string[];
 }
 
 export interface ExerciseSetState {
@@ -31,42 +88,53 @@ export interface ExerciseSetState {
 
 export interface ExerciseItem {
   id: string;
+  libraryId?: string;
   name: string;
-  muscleGroup: string;
+  muscleGroup: MuscleGroup | string;
   sets: ExerciseSetState[];
   restSeconds: number;
   tempo: string;
   biomechanicsCue: string;
 }
 
+export type WorkoutOrigin = 'ej_consultoria' | 'proprio' | 'terceiros';
+
 export interface WorkoutDivision {
   id: string;
-  code: string; // 'A', 'B', 'C', 'D'...
+  code: string;
   title: string;
   focus: string;
   estimatedMinutes: number;
   prescribedBy: string;
+  origin: WorkoutOrigin;
   exercises: ExerciseItem[];
 }
 
-export interface WorkoutSessionLog {
+export interface ExerciseHistorySnapshot {
+  exerciseId: string;
+  libraryId?: string;
+  exerciseName: string;
+  muscleGroup: string;
+  maxLoadKg: number;
+  completedSets: number;
+  totalSets: number;
+  setsDetail: Array<{ setNumber: number; targetReps: string; loadKg: number }>;
+}
+
+export interface WorkoutHistoryEntry {
   id: string;
   divisionId: string;
   divisionCode: string;
   divisionTitle: string;
   dateIso: string; // YYYY-MM-DD
   completedAt: string;
+  durationSeconds: number;
   durationMinutes: number;
   completedSets: number;
   totalSets: number;
   totalVolumeKg: number;
   notes?: string;
-  exerciseSnapshots: Array<{
-    exerciseId: string;
-    exerciseName: string;
-    maxLoadKg: number;
-    completedSets: number;
-  }>;
+  exerciseSnapshots: ExerciseHistorySnapshot[];
   synced: boolean;
 }
 
@@ -77,15 +145,52 @@ export interface BodyWeightEntry {
   note?: string;
 }
 
-export type AiAssistantMode = 'treino' | 'engenharia_ia' | 'escopo';
-
-export interface AiChatMessage {
+export interface WorkoutRequestPayload {
   id: string;
-  role: 'user' | 'assistant';
-  mode: AiAssistantMode;
-  content: string;
-  timestamp: string;
-  provider?: 'gemini' | 'offline-advisor';
+  clientKey: string;
+  alunoNome: string;
+  whatsapp: string;
+  objetivo: string;
+  nivel: string;
+  diasSemana: number;
+  localTreino: string;
+  lesoes: string;
+  observacoes: string;
+  status: 'Pendente' | 'Em Análise' | 'Entregue';
+  createdAt: string;
+  synced: boolean;
+}
+
+export interface TrainerNotification {
+  id: string;
+  alunoNome: string;
+  alunoWhatsapp: string;
+  fichaCodigo: string;
+  fichaTitulo: string;
+  duracaoMin: number;
+  volumeTotalKg: number;
+  resumoCargas: string;
+  mensagem: string;
+  lida: boolean;
+  createdAt: string;
+}
+
+export type CuriosityCategory =
+  | 'Hipertrofia'
+  | 'Nutrição'
+  | 'Biomecânica'
+  | 'Recuperação'
+  | 'Suplementação';
+
+export interface TrainingCuriosity {
+  id: string;
+  titulo: string;
+  categoria: CuriosityCategory | string;
+  resumo: string;
+  conteudoCompleto: string;
+  fonteCientifica: string;
+  criadoEm: string;
+  geradoPor: 'gemini' | 'treinador' | 'curadoria_ej';
 }
 
 export interface ConsultationLead {
@@ -114,12 +219,12 @@ export interface SavedRoteiro {
 export interface SyncQueueItem {
   id: string;
   endpoint:
-    | '/api/workouts/logs'
-    | '/api/profile'
     | '/api/alunos'
     | '/api/fichas'
+    | '/api/historico'
+    | '/api/solicitacoes'
+    | '/api/notificacoes'
     | '/api/leads'
-    | '/api/consultations'
     | '/api/roteiros';
   payload: Record<string, unknown>;
   createdAt: string;

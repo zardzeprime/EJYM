@@ -1,15 +1,15 @@
 {
   "name": "EGYM — by EJ Consultoria",
   "short_name": "EGYM",
-  "description": "Aplicativo mobile-first EGYM (by EJ Consultoria) — Periodização, Treinamento, Gestão de Alunos, Leads & Hub IA.",
+  "description": "Plataforma mobile de Educação Física, Prescrição de Treinamento Personalizado, Biblioteca Anatômica e Consultoria Esportiva — by EJ Consultoria.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0A0A0C",
-  "theme_color": "#0A0A0C",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
   "lang": "pt-BR",
-  "categories": ["fitness", "health", "productivity", "business"],
+  "categories": ["fitness", "health", "sports"],
   "icons": [
     {
       "src": "./favicon.svg",

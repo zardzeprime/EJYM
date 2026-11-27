@@ -311,8 +311,8 @@ export function LogoEJ({
           <span className="silver-text font-[family-name:var(--font-display)] text-[15px] font-extrabold tracking-[0.2em]">
             EGYM
           </span>
-          <span className="rounded border border-[#991B1B]/50 bg-[#991B1B]/20 px-1 py-0.5 font-[family-name:var(--font-mono)] text-[8px] font-semibold uppercase tracking-wider text-[#D1D5DB]">
-            V1
+          <span className="rounded border border-[#DC2626]/50 bg-[#991B1B]/25 px-1 py-0.5 font-[family-name:var(--font-mono)] text-[8px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
+            V2
           </span>
         </span>
         <span className="mt-1 flex items-center gap-1.5">

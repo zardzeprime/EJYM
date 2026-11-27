@@ -4,35 +4,38 @@ import {
   Activity,
   ArrowUpRight,
   Award,
+  BookOpen,
+  Calculator,
   Check,
-  Code2,
-  Cpu,
+  Droplets,
   Dumbbell,
   Flame,
-  MessageCircle,
+  PlayCircle,
   Scale,
-  Sparkles,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
+import { ConsultancyCtaCard } from '../ConsultancyCtaCard.tsx';
+import { EJ_MANIFESTO, type ConsultationCategoryId } from '../../config/contact.ts';
 import type {
-  AiAssistantMode,
   BodyWeightEntry,
   TabId,
   UserProfile,
   WorkoutDivision,
-  WorkoutSessionLog,
+  WorkoutHistoryEntry,
 } from '../../types/app.ts';
 import { getTodayIso } from '../../data/defaultData.ts';
-import { triggerHaptic } from '../../lib/integrations.ts';
+import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
 
 interface HomeDashboardTabProps {
   profile: UserProfile;
   divisions: WorkoutDivision[];
   activeDivisionId: string;
-  workoutLogs: WorkoutSessionLog[];
+  history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
   onOpenDivision: (divisionId: string) => void;
-  onNavigateTab: (tab: TabId, aiMode?: AiAssistantMode) => void;
+  onNavigateTab: (tab: TabId, exploreSubTab?: 'curiosities' | 'calculators' | 'library') => void;
+  onOpenRequestWorkout: () => void;
+  onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
 }
 
 function getGreeting(): string {
@@ -44,7 +47,7 @@ function getGreeting(): string {
 
 function getCurrentWeekDates(): Array<{ iso: string; shortLabel: string; dayNum: string }> {
   const now = new Date();
-  const day = now.getDay(); // 0=Sun, 1=Mon
+  const day = now.getDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(now);
   monday.setDate(now.getDate() + diffToMonday);
@@ -56,11 +59,7 @@ function getCurrentWeekDates(): Array<{ iso: string; shortLabel: string; dayNum:
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const dayStr = String(d.getDate()).padStart(2, '0');
-    return {
-      iso: `${y}-${m}-${dayStr}`,
-      shortLabel,
-      dayNum: dayStr,
-    };
+    return { iso: `${y}-${m}-${dayStr}`, shortLabel, dayNum: dayStr };
   });
 }
 
@@ -68,10 +67,12 @@ export function HomeDashboardTab({
   profile,
   divisions,
   activeDivisionId,
-  workoutLogs,
+  history,
   weightEntries,
   onOpenDivision,
   onNavigateTab,
+  onOpenRequestWorkout,
+  onTrackWhatsAppClick,
 }: HomeDashboardTabProps) {
   const todayIso = getTodayIso();
   const weekDays = useMemo(() => getCurrentWeekDates(), []);
@@ -93,8 +94,8 @@ export function HomeDashboardTab({
   }, [activeDivision]);
 
   const trainedDateSet = useMemo(
-    () => new Set(workoutLogs.map((l) => l.dateIso)),
-    [workoutLogs]
+    () => new Set(history.map((l) => l.dateIso)),
+    [history]
   );
 
   const weeklySessionsCount = useMemo(
@@ -104,15 +105,14 @@ export function HomeDashboardTab({
 
   const weeklyVolumeKg = useMemo(() => {
     const weekSet = new Set(weekDays.map((d) => d.iso));
-    return workoutLogs
+    return history
       .filter((log) => weekSet.has(log.dateIso))
       .reduce((acc, item) => acc + item.totalVolumeKg, 0);
-  }, [workoutLogs, weekDays]);
+  }, [history, weekDays]);
 
   const heightMeters = Math.max(1.2, profile.heightCm / 100);
   const bmi = profile.currentWeightKg / (heightMeters * heightMeters);
 
-  // Sparkline points for body weight evolution
   const sparkline = useMemo(() => {
     const sorted = [...weightEntries]
       .sort((a, b) => a.dateIso.localeCompare(b.dateIso))
@@ -124,12 +124,12 @@ export function HomeDashboardTab({
     const max = Math.max(...vals) + 0.8;
     const range = Math.max(0.5, max - min);
     const width = 260;
-    const height = 56;
+    const height = 52;
 
     const pts = sorted.map((p, idx) => {
       const x = (idx / (sorted.length - 1)) * width;
       const y = height - ((p.weightKg - min) / range) * (height - 12) - 6;
-      return { x, y, weight: p.weightKg, label: p.dateIso.slice(5) };
+      return { x, y, weight: p.weightKg };
     });
 
     const linePath = pts
@@ -143,19 +143,22 @@ export function HomeDashboardTab({
 
   return (
     <div className="space-y-4 pb-6">
-      {/* Saudação personalizada + Status */}
+      {/* Saudação personalizada */}
       <section className="flex items-start justify-between gap-3 pt-1">
         <div className="min-w-0">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#9CA3AF]">
-            {getGreeting()} · {profile.role === 'PROFISSIONAL' ? 'Modo Profissional' : 'Painel do Aluno'}
+          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
+            {getGreeting()} ·{' '}
+            {profile.role === 'PROFISSIONAL'
+              ? 'Modo Treinador EJ'
+              : 'Mente & Corpo'}
           </p>
-          <h1 className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-white">
+          <h1 className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#FAFAFA]">
             {firstName}
           </h1>
-          <p className="mt-0.5 truncate text-xs text-[#9CA3AF]">{profile.goal}</p>
+          <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">{profile.goal}</p>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#991B1B]/45 bg-[#991B1B]/15 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-medium text-[#D1D5DB]">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#FAFAFA]">
           <Flame className="h-3 w-3 text-[#DC2626]" />
           {weeklySessionsCount}/{profile.weeklyGoalDays} sem
         </span>
@@ -174,111 +177,111 @@ export function HomeDashboardTab({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="inline-flex h-6 items-center rounded-md border border-[#DC2626]/50 bg-[#991B1B]/25 px-2 font-[family-name:var(--font-mono)] text-[10px] font-semibold tracking-wider text-white">
+                <span className="inline-flex h-6 items-center rounded-md border border-[#DC2626]/55 bg-[#991B1B]/30 px-2 font-[family-name:var(--font-mono)] text-[10px] font-bold tracking-wider text-white">
                   TREINO {activeDivision.code}
                 </span>
-                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#9CA3AF]">
+                <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
                   ~{activeDivision.estimatedMinutes} min
                 </span>
               </div>
-              <h2 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-white">
+              <h2 className="mt-2 font-[family-name:var(--font-display)] text-lg font-bold text-[#FAFAFA]">
                 {activeDivision.title}
               </h2>
-              <p className="mt-0.5 text-xs text-[#9CA3AF]">{activeDivision.focus}</p>
+              <p className="mt-0.5 text-xs text-[#A1A1AA]">{activeDivision.focus}</p>
             </div>
 
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#0A0A0C]/80 text-[#D1D5DB]">
-              <Dumbbell className="h-5 w-5 text-white" />
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
+              <Dumbbell className="h-5 w-5" />
             </span>
           </div>
 
-          {/* Barra de Progresso em Tempo Real */}
           <div className="mt-4">
             <div className="flex items-center justify-between text-[11px]">
-              <span className="text-[#9CA3AF]">Progresso da sessão</span>
-              <span className="font-[family-name:var(--font-mono)] font-semibold tabular-nums text-white">
-                {todaySetStats.completed}/{todaySetStats.total} séries ({todaySetStats.pct}%)
+              <span className="text-[#A1A1AA]">Progresso de hoje</span>
+              <span className="font-[family-name:var(--font-mono)] font-semibold tabular-nums text-[#FAFAFA]">
+                {todaySetStats.completed}/{todaySetStats.total} séries (
+                {todaySetStats.pct}%)
               </span>
             </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#26262E]">
+            <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-[#18181E]">
               <motion.div
                 initial={false}
                 animate={{ width: `${Math.max(4, todaySetStats.pct)}%` }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                className="h-full rounded-full bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#FFFFFF]/90"
+                transition={SPRING_NATIVE}
+                className="h-full rounded-full bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#FAFAFA]/90"
               />
             </div>
           </div>
 
           <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="text-[11px] text-[#9CA3AF]">
-              {activeDivision.exercises.length} exercícios prescritos
+            <span className="text-[11px] text-[#A1A1AA]">
+              {activeDivision.exercises.length} exercícios com GIF anatômico
             </span>
             <span className="btn-metallic-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold">
-              {todaySetStats.completed > 0 ? 'Continuar Treino' : 'Iniciar Treino'}
+              {todaySetStats.completed > 0 ? 'Continuar' : 'Iniciar Treino'}
               <ArrowUpRight className="h-3.5 w-3.5" />
             </span>
           </div>
         </SpotlightCard>
       )}
 
-      {/* KPIs Compactos (3 colunas sem overflow em 360px) */}
+      {/* KPIs Compactos */}
       <section className="grid grid-cols-3 gap-2.5">
         <div className="glass-surface rounded-2xl p-3">
           <div className="flex items-center justify-between">
-            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#9CA3AF]">
+            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#A1A1AA]">
               Volume
             </span>
             <Activity className="h-3.5 w-3.5 text-[#DC2626]" />
           </div>
-          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-white">
+          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-[#FAFAFA]">
             {weeklyVolumeKg >= 1000
               ? `${(weeklyVolumeKg / 1000).toFixed(1)}t`
               : `${weeklyVolumeKg}kg`}
           </p>
-          <p className="text-[10px] text-[#9CA3AF]">na semana</p>
+          <p className="text-[10px] text-[#A1A1AA]">na semana</p>
         </div>
 
         <div className="glass-surface rounded-2xl p-3">
           <div className="flex items-center justify-between">
-            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#9CA3AF]">
+            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#A1A1AA]">
               Peso
             </span>
-            <Scale className="h-3.5 w-3.5 text-[#D1D5DB]" />
+            <Scale className="h-3.5 w-3.5 text-[#FAFAFA]" />
           </div>
-          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-white">
+          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-[#FAFAFA]">
             {profile.currentWeightKg.toFixed(1)}
-            <span className="ml-0.5 text-[10px] font-normal text-[#9CA3AF]">kg</span>
+            <span className="ml-0.5 text-[10px] font-normal text-[#A1A1AA]">kg</span>
           </p>
-          <p className="text-[10px] text-[#9CA3AF]">IMC {bmi.toFixed(1)}</p>
+          <p className="text-[10px] text-[#A1A1AA]">IMC {bmi.toFixed(1)}</p>
         </div>
 
         <div className="glass-surface rounded-2xl p-3">
           <div className="flex items-center justify-between">
-            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#9CA3AF]">
+            <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#A1A1AA]">
               Sessões
             </span>
-            <Award className="h-3.5 w-3.5 text-[#D1D5DB]" />
+            <Award className="h-3.5 w-3.5 text-[#FAFAFA]" />
           </div>
-          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-white">
-            {workoutLogs.length}
+          <p className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold tabular-nums text-[#FAFAFA]">
+            {history.length}
           </p>
-          <p className="text-[10px] text-[#9CA3AF]">registradas</p>
+          <p className="text-[10px] text-[#A1A1AA]">finalizadas</p>
         </div>
       </section>
 
-      {/* Constância Semanal (Seg-Dom) */}
+      {/* Calendário Semanal de Constância */}
       <SpotlightCard className="p-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#9CA3AF]">
-              Frequência Semanal
+            <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
+              Constância Semanal
             </p>
-            <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-sm font-semibold text-white">
-              Calendário de Constância
+            <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-sm font-semibold text-[#FAFAFA]">
+              Dias Treinados
             </h3>
           </div>
-          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#D1D5DB]">
+          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#FAFAFA]">
             Meta {profile.weeklyGoalDays}x
           </span>
         </div>
@@ -288,20 +291,17 @@ export function HomeDashboardTab({
             const done = trainedDateSet.has(day.iso);
             const isToday = day.iso === todayIso;
             return (
-              <div
-                key={day.iso}
-                className="flex flex-col items-center gap-1.5"
-              >
-                <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#9CA3AF]">
+              <div key={day.iso} className="flex flex-col items-center gap-1.5">
+                <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
                   {day.shortLabel}
                 </span>
                 <div
                   className={`flex h-9 w-9 items-center justify-center rounded-xl border font-[family-name:var(--font-mono)] text-xs font-semibold transition-all ${
                     done
-                      ? 'border-[#DC2626]/70 bg-[#991B1B]/30 text-white shadow-[0_0_12px_rgba(153,27,27,0.28)]'
+                      ? 'border-[#DC2626]/75 bg-[#991B1B]/30 text-white shadow-[0_0_12px_rgba(220,38,38,0.28)]'
                       : isToday
                         ? 'border-white/40 bg-[#18181E] text-white'
-                        : 'border-[#26262E] bg-[#0A0A0C] text-[#9CA3AF]'
+                        : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
                   }`}
                 >
                   {done ? <Check className="h-4 w-4 text-white" /> : day.dayNum}
@@ -312,77 +312,84 @@ export function HomeDashboardTab({
         </div>
       </SpotlightCard>
 
-      {/* Card Projeto Web / IA em Andamento */}
-      <SpotlightCard
-        onClick={() => {
-          triggerHaptic(10);
-          onNavigateTab('ai', 'engenharia_ia');
-        }}
-        className="p-4"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#DC2626]">
-              Vertente Tech · Engenharia IA &amp; Web
+      {/* Metas Diárias Salvas das Calculadoras */}
+      {(profile.dailyProteinMinG || profile.dailyWaterMl || profile.dailyCreatineG) && (
+        <SpotlightCard
+          onClick={() => onNavigateTab('explore', 'calculators')}
+          className="p-4"
+        >
+          <div className="flex items-center justify-between">
+            <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
+              Suas Metas Fisiológicas Diárias
             </span>
-            <h3 className="mt-1 truncate font-[family-name:var(--font-display)] text-sm font-bold text-white">
-              {profile.activeProjectName}
-            </h3>
-            <p className="mt-0.5 text-xs text-[#9CA3AF]">
-              Etapa: {profile.activeProjectStage}
-            </p>
-          </div>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#26262E] bg-[#0A0A0C]">
-            <Cpu className="h-4 w-4 text-[#D1D5DB]" />
-          </span>
-        </div>
-
-        <div className="mt-3">
-          <div className="flex items-center justify-between text-[11px]">
-            <span className="text-[#9CA3AF]">Evolução do escopo</span>
-            <span className="font-[family-name:var(--font-mono)] tabular-nums text-[#D1D5DB]">
-              {profile.activeProjectProgress}%
+            <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#DC2626]">
+              Recalcular →
             </span>
           </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#26262E]">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-[#991B1B] to-[#DC2626]"
-              style={{ width: `${profile.activeProjectProgress}%` }}
-            />
+          <div className="mt-2.5 grid grid-cols-3 gap-2">
+            <div className="rounded-xl border border-white/[0.06] bg-[#09090B] px-2.5 py-2">
+              <span className="text-[9px] uppercase text-[#A1A1AA]">Proteína</span>
+              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-white">
+                {profile.dailyProteinMinG ?? 140}–{profile.dailyProteinMaxG ?? 172}g
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-[#09090B] px-2.5 py-2">
+              <span className="text-[9px] uppercase text-[#A1A1AA]">Creatina</span>
+              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-white">
+                {(profile.dailyCreatineG ?? 5.5).toFixed(1)} g/dia
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/[0.06] bg-[#09090B] px-2.5 py-2">
+              <span className="flex items-center gap-1 text-[9px] uppercase text-[#A1A1AA]">
+                <Droplets className="h-2.5 w-2.5 text-[#DC2626]" />
+                Água
+              </span>
+              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-xs font-bold text-white">
+                {((profile.dailyWaterMl ?? 3500) / 1000).toFixed(1)} L
+              </p>
+            </div>
           </div>
-        </div>
-      </SpotlightCard>
+        </SpotlightCard>
+      )}
 
-      {/* Atalhos Rápidos das Vertentes EJ Consultoria */}
+      {/* CTA Reutilizável — EJ Consultoria */}
+      <ConsultancyCtaCard
+        studentName={profile.displayName}
+        studentGoal={profile.goal}
+        onRequestPersonalizedWorkout={onOpenRequestWorkout}
+        onTrackWhatsAppClick={onTrackWhatsAppClick}
+      />
+
+      {/* Atalhos Rápidos 100% Educação Física */}
       <section>
-        <p className="mb-2.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#9CA3AF]">
-          Atalhos Rápidos · EJ Consultoria
+        <p className="mb-2.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
+          Explorar no EGYM
         </p>
         <div className="grid grid-cols-2 gap-2.5">
           {[
             {
               title: 'Fichas A / B / C',
-              sub: 'Marcar séries & cargas',
+              sub: 'Séries, cargas e timer',
               icon: Dumbbell,
               action: () => onNavigateTab('training'),
             },
             {
-              title: 'Biomecânica IA',
-              sub: 'Dúvidas de execução',
-              icon: Sparkles,
-              action: () => onNavigateTab('ai', 'treino'),
+              title: 'Biblioteca de GIFs',
+              sub: 'Anatomia e biomecânica',
+              icon: PlayCircle,
+              action: () => onNavigateTab('explore', 'library'),
             },
             {
-              title: 'Escopo Web & IA',
-              sub: 'Simulador técnico',
-              icon: Code2,
-              action: () => onNavigateTab('ai', 'escopo'),
+              title: 'Calculadoras Fitness',
+              sub: 'Proteína, creatina, TDEE',
+              icon: Calculator,
+              action: () => onNavigateTab('explore', 'calculators'),
             },
             {
-              title: 'Suporte Direto',
-              sub: 'WhatsApp & Planos',
-              icon: MessageCircle,
-              action: () => onNavigateTab('consultancy'),
+              title: 'Ciência do Treino',
+              sub: 'Curiosidades atualizadas',
+              icon: BookOpen,
+              action: () => onNavigateTab('explore', 'curiosities'),
             },
           ].map((item) => {
             const Icon = item.icon;
@@ -394,15 +401,15 @@ export function HomeDashboardTab({
                   triggerHaptic(10);
                   item.action();
                 }}
-                className="glass-surface group flex flex-col items-start rounded-2xl p-3.5 text-left transition-all hover:border-[#DC2626]/55 active:scale-[0.97]"
+                className="glass-surface group flex flex-col items-start rounded-2xl p-3.5 text-left transition-all hover:border-[#DC2626]/50 active:scale-[0.98]"
               >
-                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#26262E] bg-[#0A0A0C] text-[#D1D5DB] group-hover:border-[#DC2626]/60 group-hover:text-white">
-                  <Icon className="h-4 w-4" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA] group-hover:border-[#DC2626]/60">
+                  <Icon className="h-4 w-4 text-[#DC2626]" />
                 </span>
-                <span className="mt-2.5 font-[family-name:var(--font-display)] text-xs font-bold text-white">
+                <span className="mt-2.5 font-[family-name:var(--font-display)] text-xs font-bold text-[#FAFAFA]">
                   {item.title}
                 </span>
-                <span className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                <span className="mt-0.5 text-[11px] text-[#A1A1AA]">
                   {item.sub}
                 </span>
               </button>
@@ -416,39 +423,35 @@ export function HomeDashboardTab({
         <SpotlightCard className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#9CA3AF]">
-                Tendência Corporal
+              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
+                Evolução Corporal
               </p>
-              <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-sm font-semibold text-white">
+              <h3 className="mt-0.5 font-[family-name:var(--font-display)] text-sm font-semibold text-[#FAFAFA]">
                 Meta: {profile.targetWeightKg.toFixed(1)} kg
               </h3>
             </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('training')}
-              className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#D1D5DB] underline-offset-4 hover:underline"
-            >
-              Ver evolução
-            </button>
+            <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
+              {EJ_MANIFESTO.slice(0, 26)}...
+            </span>
           </div>
 
-          <div className="mt-3 overflow-hidden rounded-xl border border-[#26262E] bg-[#0A0A0C]/90 px-3 py-2.5">
+          <div className="mt-3 overflow-hidden rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5">
             <svg
               viewBox={`0 0 ${sparkline.width} ${sparkline.height}`}
-              className="h-14 w-full overflow-visible"
-              aria-label="Gráfico de evolução de peso corporal"
+              className="h-12 w-full overflow-visible"
+              aria-label="Evolução de peso corporal"
             >
               <defs>
-                <linearGradient id="ej-weight-line" x1="0" y1="0" x2="1" y2="0">
-                  <stop offset="0%" stopColor="#9CA3AF" />
-                  <stop offset="65%" stopColor="#FFFFFF" />
+                <linearGradient id="egym-weight-line" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#A1A1AA" />
+                  <stop offset="65%" stopColor="#FAFAFA" />
                   <stop offset="100%" stopColor="#DC2626" />
                 </linearGradient>
               </defs>
               <path
                 d={sparkline.linePath}
                 fill="none"
-                stroke="url(#ej-weight-line)"
+                stroke="url(#egym-weight-line)"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -459,13 +462,13 @@ export function HomeDashboardTab({
                   cx={pt.x}
                   cy={pt.y}
                   r={idx === sparkline.pts.length - 1 ? 3.8 : 2.5}
-                  fill={idx === sparkline.pts.length - 1 ? '#DC2626' : '#E5E7EB'}
-                  stroke="#0A0A0C"
+                  fill={idx === sparkline.pts.length - 1 ? '#DC2626' : '#FAFAFA'}
+                  stroke="#09090B"
                   strokeWidth="1.2"
                 />
               ))}
             </svg>
-            <div className="mt-1 flex items-center justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#9CA3AF]">
+            <div className="mt-1 flex items-center justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
               {sparkline.pts.map((pt, idx) => (
                 <span key={idx} className="tabular-nums">
                   {pt.weight.toFixed(1)}

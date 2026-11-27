@@ -9,36 +9,66 @@ import {
 } from 'drizzle-orm/pg-core';
 
 /**
- * 1. alunos — Perfil biométrico, plano e metas dos alunos/clientes do EGYM
+ * 1. alunos — Perfil, autenticação híbrida, WhatsApp obrigatório e metas biométricas
  */
 export const alunos = pgTable('alunos', {
   id: serial('id').primaryKey(),
   clientKey: text('client_key').notNull().unique(),
   nome: text('nome').notNull().default('Atleta EGYM'),
+  email: text('email').notNull().default(''),
+  whatsapp: text('whatsapp').notNull().default(''),
+  passwordHash: text('password_hash').notNull().default(''),
+  authProvider: text('auth_provider').notNull().default('phone'),
   role: text('role').notNull().default('ALUNO'),
   objetivo: text('objetivo').notNull().default('Hipertrofia & Recomposição Corporal'),
+  sexo: text('sexo').notNull().default('masculino'),
+  idade: integer('idade').notNull().default(26),
   alturaCm: doublePrecision('altura_cm').notNull().default(176),
   pesoAtualKg: doublePrecision('peso_atual_kg').notNull().default(78.4),
   pesoMetaKg: doublePrecision('peso_meta_kg').notNull().default(75.5),
+  nivelAtividade: text('nivel_atividade').notNull().default('moderado'),
   metaSemanalDias: integer('meta_semanal_dias').notNull().default(5),
   planoAtivo: text('plano_ativo')
     .notNull()
-    .default('Consultoria Performance & Periodização'),
+    .default('Consultoria de Treino & Periodização EJ'),
+  metaProteinaMinG: integer('meta_proteina_min_g').default(140),
+  metaProteinaMaxG: integer('meta_proteina_max_g').default(172),
+  metaCreatinaG: doublePrecision('meta_creatina_g').default(5.5),
+  metaAguaMl: integer('meta_agua_ml').default(3500),
+  metaCalorias: integer('meta_calorias').default(2650),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 /**
- * 2. fichas_treino — Divisões de treino (A, B, C...) e exercícios prescritos
+ * 2. biblioteca_exercicios — Catálogo anatômico com GIFs (modelo branco + músculo vermelho)
+ */
+export const bibliotecaExercicios = pgTable('biblioteca_exercicios', {
+  id: text('id').primaryKey(),
+  nomePt: text('nome_pt').notNull(),
+  grupoMuscular: text('grupo_muscular').notNull(),
+  musculoPrimario: text('musculo_primario').notNull(),
+  musculosSecundarios: text('musculos_secundarios').notNull().default('[]'),
+  equipamento: text('equipamento').notNull().default('Livre'),
+  gifUrl: text('gif_url').notNull(),
+  instrucoesExecucao: text('instrucoes_execucao').notNull().default('[]'),
+  dicasPostura: text('dicas_postura').notNull().default('[]'),
+  errosComuns: text('erros_comuns').notNull().default('[]'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/**
+ * 3. fichas_treino — Fichas de treino (EJ Consultoria, Próprio ou Terceiros)
  */
 export const fichasTreino = pgTable('fichas_treino', {
   id: serial('id').primaryKey(),
-  clientKey: text('client_key').notNull().default('egym-client-local'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
   codigo: text('codigo').notNull(),
   titulo: text('titulo').notNull(),
   foco: text('foco').notNull().default('Hipertrofia'),
   duracaoMin: integer('duracao_min').notNull().default(55),
   prescritoPor: text('prescrito_por').notNull().default('Esdras Oliveira · EJ Consultoria'),
+  origem: text('origem').notNull().default('ej_consultoria'),
   exerciciosJson: text('exercicios_json').notNull().default('[]'),
   ativa: boolean('ativa').notNull().default(true),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
@@ -46,14 +76,15 @@ export const fichasTreino = pgTable('fichas_treino', {
 });
 
 /**
- * 3. logs_treino — Histórico de treinos concluídos, séries e evolução de carga
+ * 4. historico_treinos — Registro completo de cada sessão finalizada
  */
-export const logsTreino = pgTable('logs_treino', {
+export const historicoTreinos = pgTable('historico_treinos', {
   id: serial('id').primaryKey(),
-  clientKey: text('client_key').notNull().default('egym-client-local'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
   fichaCodigo: text('ficha_codigo').notNull(),
   fichaTitulo: text('ficha_titulo').notNull(),
   dataIso: text('data_iso').notNull(),
+  duracaoSegundos: integer('duracao_segundos').notNull().default(3300),
   duracaoMin: integer('duracao_min').notNull().default(55),
   seriesConcluidas: integer('series_concluidas').notNull().default(0),
   totalSeries: integer('total_series').notNull().default(0),
@@ -64,14 +95,63 @@ export const logsTreino = pgTable('logs_treino', {
 });
 
 /**
- * 4. leads — Contatos e intenções de consultoria vindos do site EJC e do app EGYM
+ * 5. solicitacoes_treino — Pedidos de treino personalizado enviados ao EJ Consultoria
+ */
+export const solicitacoesTreino = pgTable('solicitacoes_treino', {
+  id: serial('id').primaryKey(),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
+  alunoNome: text('aluno_nome').notNull(),
+  whatsapp: text('whatsapp').notNull().default(''),
+  objetivo: text('objetivo').notNull(),
+  nivel: text('nivel').notNull().default('Intermediário'),
+  diasSemana: integer('dias_semana').notNull().default(4),
+  localTreino: text('local_treino').notNull().default('Academia completa'),
+  lesoes: text('lesoes').notNull().default(''),
+  observacoes: text('observacoes').notNull().default(''),
+  status: text('status').notNull().default('Pendente'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/**
+ * 6. notificacoes_treinador — Alertas automáticos para o treinador ao finalizar treinos
+ */
+export const notificacoesTreinador = pgTable('notificacoes_treinador', {
+  id: serial('id').primaryKey(),
+  alunoNome: text('aluno_nome').notNull(),
+  alunoWhatsapp: text('aluno_whatsapp').notNull().default(''),
+  fichaCodigo: text('ficha_codigo').notNull().default('A'),
+  fichaTitulo: text('ficha_titulo').notNull(),
+  duracaoMin: integer('duracao_min').notNull().default(50),
+  volumeTotalKg: doublePrecision('volume_total_kg').notNull().default(0),
+  resumoCargas: text('resumo_cargas').notNull().default(''),
+  mensagem: text('mensagem').notNull(),
+  lida: boolean('lida').notNull().default(false),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/**
+ * 7. curiosidades_treino — Feed científico atualizado automaticamente via Gemini a cada 3 dias
+ */
+export const curiosidadesTreino = pgTable('curiosidades_treino', {
+  id: serial('id').primaryKey(),
+  titulo: text('titulo').notNull(),
+  categoria: text('categoria').notNull().default('Hipertrofia'),
+  resumo: text('resumo').notNull(),
+  conteudoCompleto: text('conteudo_completo').notNull(),
+  fonteCientifica: text('fonte_cientifica').notNull().default('Fisiologia do Exercício · EJ Consultoria'),
+  geradoPor: text('gerado_por').notNull().default('gemini'),
+  criadoEm: timestamp('criado_em').defaultNow().notNull(),
+});
+
+/**
+ * 8. leads — Compatibilidade total com captação do site institucional EJC
  */
 export const leads = pgTable('leads', {
   id: serial('id').primaryKey(),
   nome: text('nome').notNull().default('Visitante'),
   whatsapp: text('whatsapp').notNull().default(''),
   email: text('email').notNull().default(''),
-  categoria: text('categoria').notNull().default('geral'),
+  categoria: text('categoria').notNull().default('consultoria_treino'),
   origem: text('origem').notNull().default('site_ejc'),
   mensagem: text('mensagem').notNull().default(''),
   status: text('status').notNull().default('novo'),
@@ -79,20 +159,14 @@ export const leads = pgTable('leads', {
 });
 
 /**
- * 5. roteiros_salvos — Roteiros de treino, diagnósticos e planos IA salvos
+ * 9. roteiros_salvos — Compatibilidade total com roteiros/protocolos salvos do site EJC
  */
 export const roteirosSalvos = pgTable('roteiros_salvos', {
   id: serial('id').primaryKey(),
-  clientKey: text('client_key').notNull().default('egym-client-local'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
   titulo: text('titulo').notNull(),
-  categoria: text('categoria').notNull().default('treino'),
+  categoria: text('categoria').notNull().default('Periodização'),
   conteudo: text('conteudo').notNull(),
-  origem: text('origem').notNull().default('hub_ia'),
+  origem: text('origem').notNull().default('site_ejc'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
-
-export type AlunoRow = typeof alunos.$inferSelect;
-export type FichaTreinoRow = typeof fichasTreino.$inferSelect;
-export type LogTreinoRow = typeof logsTreino.$inferSelect;
-export type LeadRow = typeof leads.$inferSelect;
-export type RoteiroSalvoRow = typeof roteirosSalvos.$inferSelect;
