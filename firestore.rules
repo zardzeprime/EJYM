@@ -1,0 +1,222 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.role is string && (data.role == 'ALUNO' || data.role == 'PROFISSIONAL') &&
+             data.specialty is string && data.specialty.size() <= 120 &&
+             data.bio is string && data.bio.size() <= 300 &&
+             data.heightCm is number && data.heightCm >= 50 && data.heightCm <= 260 &&
+             data.currentWeightKg is number && data.currentWeightKg >= 20 && data.currentWeightKg <= 350 &&
+             data.targetWeightKg is number && data.targetWeightKg >= 20 && data.targetWeightKg <= 350 &&
+             data.weeklyGoalDays is int && data.weeklyGoalDays >= 1 && data.weeklyGoalDays <= 7 &&
+             data.themePalette is string && (data.themePalette == 'FUSION' || data.themePalette == 'CRIMSON_GOLD' || data.themePalette == 'PURPLE_GOLD') &&
+             data.peakNotificationsEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkoutPlan(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.targetStudentName is string && data.targetStudentName.size() <= 80 &&
+             data.authorRole is string && (data.authorRole == 'ALUNO' || data.authorRole == 'PROFISSIONAL') &&
+             data.exercisesSummary is string && data.exercisesSummary.size() >= 1 && data.exercisesSummary.size() <= 2000 &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 300 &&
+             data.caloriesBurned is int && data.caloriesBurned >= 0 && data.caloriesBurned <= 5000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProgressEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.entryType is string && (data.entryType == 'WEIGHT_LOG' || data.entryType == 'PHOTO_PROGRESS' || data.entryType == 'WORKOUT_CHECKIN') &&
+             data.dateIso is string && data.dateIso.size() == 10 &&
+             data.weightKg is number && data.weightKg >= 0 && data.weightKg <= 350 &&
+             data.heightCm is number && data.heightCm >= 0 && data.heightCm <= 260 &&
+             data.photoUri is string && data.photoUri.size() <= 2000 &&
+             data.caption is string && data.caption.size() <= 500 &&
+             data.isPrivate is bool &&
+             data.workoutFocus is string && data.workoutFocus.size() <= 100 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 360 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSocialPostShape(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.authorRole is string && (data.authorRole == 'ALUNO' || data.authorRole == 'PROFISSIONAL' || data.authorRole == 'GYMZ_OFICIAL') &&
+             data.authorSpecialty is string && data.authorSpecialty.size() <= 100 &&
+             data.postCategory is string && (data.postCategory == 'EVOLUCAO' || data.postCategory == 'TREINO' || data.postCategory == 'DICA_PRO' || data.postCategory == 'CURIOSIDADE_IA') &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.photoUri is string && data.photoUri.size() <= 2000 &&
+             data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40 &&
+             data.weightBadgeKg is number && data.weightBadgeKg >= 0 && data.weightBadgeKg <= 350 &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000 &&
+             data.visibility is string && data.visibility == 'PUBLIC' &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'role', 'specialty', 'bio',
+                         'heightCm', 'currentWeightKg', 'targetWeightKg', 'weeklyGoalDays',
+                         'themePalette', 'peakNotificationsEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'role', 'specialty', 'bio',
+                         'heightCm', 'currentWeightKg', 'targetWeightKg', 'weeklyGoalDays',
+                         'themePalette', 'peakNotificationsEnabled', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'role', 'specialty', 'bio',
+                         'heightCm', 'currentWeightKg', 'targetWeightKg', 'weeklyGoalDays',
+                         'themePalette', 'peakNotificationsEnabled', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    match /workouts/{workoutId} {
+      allow get: if isSignedIn() && isValidId(workoutId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(workoutId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'targetStudentName', 'authorRole',
+                         'exercisesSummary', 'estimatedMinutes', 'caloriesBurned', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'category', 'targetStudentName', 'authorRole',
+                         'exercisesSummary', 'estimatedMinutes', 'caloriesBurned', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidWorkoutPlan(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(workoutId) &&
+                       isValidWorkoutPlan(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'category', 'targetStudentName', 'authorRole',
+                         'exercisesSummary', 'estimatedMinutes', 'caloriesBurned', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(workoutId) && existing().userId == request.auth.uid;
+    }
+
+    match /progress_entries/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'entryType', 'dateIso', 'weightKg', 'heightCm',
+                         'photoUri', 'caption', 'isPrivate', 'workoutFocus', 'durationMinutes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'entryType', 'dateIso', 'weightKg', 'heightCm',
+                         'photoUri', 'caption', 'isPrivate', 'workoutFocus', 'durationMinutes',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProgressEntry(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isValidProgressEntry(incoming()) &&
+                       existing().userId == request.auth.uid &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'entryType', 'dateIso', 'weightKg', 'heightCm',
+                         'photoUri', 'caption', 'isPrivate', 'workoutFocus', 'durationMinutes', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(entryId) && existing().userId == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId) && (existing().visibility == 'PUBLIC' || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && existing().visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'authorName', 'authorRole', 'authorSpecialty', 'postCategory',
+                         'title', 'content', 'photoUri', 'dateLabel', 'weightBadgeKg',
+                         'likesCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'authorName', 'authorRole', 'authorSpecialty', 'postCategory',
+                         'title', 'content', 'photoUri', 'dateLabel', 'weightBadgeKg',
+                         'likesCount', 'visibility', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSocialPostShape(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidSocialPostShape(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Author updates post content
+                         (existing().userId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'title', 'content', 'photoUri', 'likesCount', 'updatedAt'
+                          ])) ||
+                         // Action 2: Community member likes public post (+1)
+                         (existing().visibility == 'PUBLIC' &&
+                          incoming().likesCount == existing().likesCount + 1 &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'likesCount', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().userId == request.auth.uid;
+    }
+  }
+}

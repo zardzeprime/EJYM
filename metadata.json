@@ -1,0 +1,6 @@
+{
+  "name": "GymZ",
+  "description": "Rede social fitness e plataforma completa de treinos, evolução corporal, fotos de progresso, calendário de frequência, insígnias e dicas automatizadas para alunos e profissionais.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

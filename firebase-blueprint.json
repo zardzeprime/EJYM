@@ -1,0 +1,318 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public fitness profile for a Student (ALUNO) or Professional (PROFISSIONAL) in GymZ.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the authenticated user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name of the user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ALUNO", "PROFISSIONAL"],
+          "description": "User role: Student or Fitness Professional."
+        },
+        "specialty": {
+          "type": "string",
+          "description": "Professional specialty or student training goal."
+        },
+        "bio": {
+          "type": "string",
+          "description": "Short biography or fitness motto."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "User height in centimeters."
+        },
+        "currentWeightKg": {
+          "type": "number",
+          "description": "Current body weight in kilograms."
+        },
+        "targetWeightKg": {
+          "type": "number",
+          "description": "Target body weight in kilograms."
+        },
+        "weeklyGoalDays": {
+          "type": "integer",
+          "description": "Target workout days per week (1 to 7)."
+        },
+        "themePalette": {
+          "type": "string",
+          "enum": ["FUSION", "CRIMSON_GOLD", "PURPLE_GOLD"],
+          "description": "Selected visual color theme."
+        },
+        "peakNotificationsEnabled": {
+          "type": "boolean",
+          "description": "Whether peak-hour workout reminders (6h, 12h, 15h, 17h, 19h) are enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "role",
+        "specialty",
+        "bio",
+        "heightCm",
+        "currentWeightKg",
+        "targetWeightKg",
+        "weeklyGoalDays",
+        "themePalette",
+        "peakNotificationsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutPlan": {
+      "title": "WorkoutPlan",
+      "description": "Personal workout routine or professional training prescription.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID of the workout plan."
+        },
+        "title": {
+          "type": "string",
+          "description": "Workout title (e.g., Treino A - Peito e Tríceps)."
+        },
+        "category": {
+          "type": "string",
+          "description": "Training focus category."
+        },
+        "targetStudentName": {
+          "type": "string",
+          "description": "Student name if prescribed by a professional, or Personal."
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["ALUNO", "PROFISSIONAL"],
+          "description": "Role of the creator."
+        },
+        "exercisesSummary": {
+          "type": "string",
+          "description": "Structured list of exercises, sets, reps, and load."
+        },
+        "estimatedMinutes": {
+          "type": "integer",
+          "description": "Estimated workout duration in minutes."
+        },
+        "caloriesBurned": {
+          "type": "integer",
+          "description": "Estimated calories burned."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "targetStudentName",
+        "authorRole",
+        "exercisesSummary",
+        "estimatedMinutes",
+        "caloriesBurned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProgressEntry": {
+      "title": "ProgressEntry",
+      "description": "Body weight log, progress photo with date, or calendar workout check-in.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID of the progress entry."
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["WEIGHT_LOG", "PHOTO_PROGRESS", "WORKOUT_CHECKIN"],
+          "description": "Type of progress entry."
+        },
+        "dateIso": {
+          "type": "string",
+          "description": "ISO date string YYYY-MM-DD."
+        },
+        "weightKg": {
+          "type": "number",
+          "description": "Recorded weight in kilograms."
+        },
+        "heightCm": {
+          "type": "number",
+          "description": "Recorded height in centimeters."
+        },
+        "photoUri": {
+          "type": "string",
+          "description": "Local URI or identifier for recent progress photo."
+        },
+        "caption": {
+          "type": "string",
+          "description": "Notes or photo progress description."
+        },
+        "isPrivate": {
+          "type": "boolean",
+          "description": "True if visible only to the owner, false if shared to social feed."
+        },
+        "workoutFocus": {
+          "type": "string",
+          "description": "Muscle group or workout completed on this date."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Duration of the session in minutes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "entryType",
+        "dateIso",
+        "weightKg",
+        "heightCm",
+        "photoUri",
+        "caption",
+        "isPrivate",
+        "workoutFocus",
+        "durationMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SocialPost": {
+      "title": "SocialPost",
+      "description": "Public post in the GymZ social feed, including student progress, professional advice, and automated GymZ Official tips.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Author UID."
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Author display name."
+        },
+        "authorRole": {
+          "type": "string",
+          "enum": ["ALUNO", "PROFISSIONAL", "GYMZ_OFICIAL"],
+          "description": "Role badge displayed on the post."
+        },
+        "authorSpecialty": {
+          "type": "string",
+          "description": "Author specialty or badge subtitle."
+        },
+        "postCategory": {
+          "type": "string",
+          "enum": ["EVOLUCAO", "TREINO", "DICA_PRO", "CURIOSIDADE_IA"],
+          "description": "Category of the social post."
+        },
+        "title": {
+          "type": "string",
+          "description": "Post headline or tip title."
+        },
+        "content": {
+          "type": "string",
+          "description": "Main body text of the post or curiosity tip."
+        },
+        "photoUri": {
+          "type": "string",
+          "description": "Optional photo URI or empty string."
+        },
+        "dateLabel": {
+          "type": "string",
+          "description": "Formatted date string for display."
+        },
+        "weightBadgeKg": {
+          "type": "number",
+          "description": "Optional weight badge attached to progress post (0 if none)."
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Number of community likes/incentives."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["PUBLIC"],
+          "description": "Visibility scope for feed query alignment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "authorName",
+        "authorRole",
+        "authorSpecialty",
+        "postCategory",
+        "title",
+        "content",
+        "photoUri",
+        "dateLabel",
+        "weightBadgeKg",
+        "likesCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user fitness profile and preferences."
+    },
+    "/workouts/{workoutId}": {
+      "schema": { "$ref": "#/entities/WorkoutPlan" },
+      "description": "Personal workout routines and professional training prescriptions."
+    },
+    "/progress_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/ProgressEntry" },
+      "description": "User-owned weight logs, dated progress photos (private or shared), and calendar workout check-ins."
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/SocialPost" },
+      "description": "Public social feed posts from Students, Professionals, and the GymZ Official automated tips engine."
+    }
+  }
+}
