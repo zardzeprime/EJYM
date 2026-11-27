@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
+  <defs>
+    <radialGradient id="bg-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="52%" stop-color="#0A0A0C"/>
+      <stop offset="76%" stop-color="#991B1B" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0A0A0C"/>
+    </radialGradient>
+    <linearGradient id="silver-ring" x1="22" y1="20" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="28%" stop-color="#E5E7EB"/>
+      <stop offset="56%" stop-color="#8B929F"/>
+      <stop offset="82%" stop-color="#F9FAFB"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+    <linearGradient id="crimson-bezel" x1="22" y1="22" x2="118" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EF4444"/>
+      <stop offset="50%" stop-color="#991B1B"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="140" height="140" rx="28" fill="#0A0A0C"/>
+  <circle cx="70" cy="70" r="64" fill="url(#bg-glow)"/>
+
+  <!-- Thin crimson bezel + cardinal & intercardinal radial precision ticks -->
+  <circle cx="70" cy="70" r="48.5" stroke="url(#crimson-bezel)" stroke-width="2.2"/>
+  <g stroke="#E5E7EB" stroke-opacity="0.72" stroke-width="1.6" stroke-linecap="round">
+    <line x1="70" y1="20" x2="70" y2="9"/>
+    <line x1="70" y1="120" x2="70" y2="131"/>
+    <line x1="20" y1="70" x2="9" y2="70"/>
+    <line x1="120" y1="70" x2="131" y2="70"/>
+  </g>
+  <g stroke="#DC2626" stroke-opacity="0.75" stroke-width="1.3" stroke-linecap="round">
+    <line x1="95" y1="26.7" x2="100" y2="18"/>
+    <line x1="113.3" y1="45" x2="122" y2="40"/>
+    <line x1="113.3" y1="95" x2="122" y2="100"/>
+    <line x1="95" y1="113.3" x2="100" y2="122"/>
+    <line x1="45" y1="113.3" x2="40" y2="122"/>
+    <line x1="26.7" y1="95" x2="18" y2="100"/>
+    <line x1="26.7" y1="45" x2="18" y2="40"/>
+    <line x1="45" y1="26.7" x2="40" y2="18"/>
+  </g>
+
+  <!-- Complete brushed-silver ring with asymmetric top-right and bottom-left horns -->
+  <path
+    d="M 112.3 57.9 A 44 44 0 0 1 49.3 108.8 C 40.5 103.8 32.8 103.6 26.0 107.0 C 32.5 98.8 31.6 90.6 27.7 82.1 A 44 44 0 0 1 90.7 31.2 C 99.5 36.2 107.2 36.4 114.0 33.0 C 107.5 41.2 108.4 49.4 112.3 57.9 Z M 70 36.5 A 33.5 33.5 0 1 0 70 103.5 A 33.5 33.5 0 1 0 70 36.5 Z"
+    fill="url(#silver-ring)"
+    fill-rule="evenodd"
+  />
+
+  <!-- Bold brushed-silver EJ monogram -->
+  <path
+    d="M 45.8 53.5 H 68.2 V 59.8 H 53.2 V 66.6 H 66.5 V 72.7 H 53.2 V 80.2 H 68.8 V 86.5 H 45.8 Z"
+    fill="url(#silver-ring)"
+  />
+  <path
+    d="M 74.0 53.5 H 92.8 V 73.2 C 92.8 82.5 87.2 87.4 78.8 87.4 C 74.5 87.4 70.9 85.7 68.8 82.9 L 73.5 77.9 C 74.9 79.6 76.6 80.7 79.0 80.7 C 83.2 80.7 85.4 78.2 85.4 73.2 V 59.8 H 74.0 Z"
+    fill="url(#silver-ring)"
+  />
+</svg>

@@ -1,6 +1,6 @@
 {
-  "name": "GymZ",
-  "description": "Rede social fitness e plataforma completa de treinos, evolução corporal, fotos de progresso, calendário de frequência, insígnias e dicas automatizadas para alunos e profissionais.",
+  "name": "EGYM — by EJ Consultoria",
+  "description": "Aplicativo mobile-first e instalável (Web + Android Capacitor) EGYM by EJ Consultoria: fichas de periodização interativas, cronômetro de descanso, evolução de cargas, Hub IA Gemini e gestão de leads/roteiros via Supabase.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

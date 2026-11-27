@@ -1,0 +1,27 @@
+{
+  "name": "EGYM — by EJ Consultoria",
+  "short_name": "EGYM",
+  "description": "Aplicativo mobile-first EGYM (by EJ Consultoria) — Periodização, Treinamento, Gestão de Alunos, Leads & Hub IA.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0A0A0C",
+  "theme_color": "#0A0A0C",
+  "lang": "pt-BR",
+  "categories": ["fitness", "health", "productivity", "business"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./logo-ej.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
