@@ -34,8 +34,22 @@ export interface AuthSession {
   whatsapp?: string;
   displayName: string;
   photoUrl?: string;
+  role: UserRole;
   authenticatedAt: string;
   isSupabaseAuth: boolean;
+}
+
+export type ConsultancyStatus = 'ativo_ej' | 'plano_livre';
+
+export interface DiagnosticOnboarding {
+  frequenciaSemanal: number;
+  tempoPorSessao: string;
+  hidratacao: string;
+  alimentacao: string;
+  objetivoFisico: string;
+  conscienciaCorpoMente: string;
+  compromissoMudanca: string;
+  completedAt: string;
 }
 
 export interface UserProfile {
@@ -45,6 +59,7 @@ export interface UserProfile {
   whatsapp: string;
   photoUrl?: string;
   role: UserRole;
+  consultancyStatus: ConsultancyStatus;
   goal: string;
   sex: SexOption;
   age: number;
@@ -54,6 +69,9 @@ export interface UserProfile {
   activityLevel: ActivityLevel;
   weeklyGoalDays: number;
   activePlanName: string;
+  // Diagnóstico de 6 perguntas (Onboarding Corpo & Mente)
+  onboardingCompleted: boolean;
+  diagnostic?: DiagnosticOnboarding | null;
   // Metas salvas das calculadoras fitness
   dailyProteinMinG?: number;
   dailyProteinMaxG?: number;
@@ -76,6 +94,8 @@ export interface ExerciseLibraryItem {
   musculosSecundarios: string[];
   equipamento: string;
   gifUrl: string;
+  explicacaoPratica: string;
+  biomecanicaTecnica: string;
   instrucoesExecucao: string[];
   dicasPostura: string[];
   errosComuns: string[];

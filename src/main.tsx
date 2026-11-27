@@ -1,6 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { AuthProvider } from './contexts/AuthContext.tsx';
+import { RouterProvider } from './lib/router.tsx';
 import './index.css';
 
 // Registra o Service Worker PWA apenas em contexto web (não interfere no WebView nativo Capacitor)
@@ -24,6 +26,10 @@ if (
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <RouterProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </RouterProvider>
   </StrictMode>
 );

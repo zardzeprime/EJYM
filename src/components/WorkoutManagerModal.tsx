@@ -376,8 +376,8 @@ export function WorkoutManagerModal({
                         Montar Meu Próprio Treino
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-                        Pesquise na Biblioteca Anatômica com prévia dos GIFs, defina
-                        séries, repetições e descanso.
+                        Pesquise na Biblioteca de Exercícios com guia prático e biomecânica,
+                        defina séries, repetições e descanso.
                       </p>
                     </div>
                   </button>
@@ -401,8 +401,8 @@ export function WorkoutManagerModal({
                         Importar / Adicionar Treino de Terceiros
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-                        Cole sua ficha atual linha por linha e vincule automaticamente aos
-                        GIFs anatômicos e ao cronômetro do EGYM.
+                        Cole sua ficha atual linha por linha e vincule automaticamente à
+                        Biblioteca de Exercícios e ao cronômetro do EGYM.
                       </p>
                     </div>
                   </button>
@@ -836,10 +836,10 @@ export function WorkoutManagerModal({
                     />
                   </div>
 
-                  {/* Pré-visualização com vínculo automático aos GIFs */}
+                  {/* Pré-visualização com vínculo automático à Biblioteca de Exercícios */}
                   <div className="space-y-1.5 rounded-2xl border border-white/[0.08] bg-[#09090B] p-3">
                     <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                      Vínculo Automático com Biblioteca GIF ({parsedImportPreview.length})
+                      Vínculo Automático · Biblioteca de Exercícios ({parsedImportPreview.length})
                     </p>
                     {parsedImportPreview.map((row) => (
                       <div
@@ -860,7 +860,7 @@ export function WorkoutManagerModal({
                             onClick={() => onInspectExercise(row.matchedLib!)}
                             className="shrink-0 rounded-md border border-[#DC2626]/55 bg-[#991B1B]/25 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[9px] font-semibold text-white"
                           >
-                            GIF Vinculado
+                            Guia Vinculado
                           </button>
                         ) : (
                           <span className="shrink-0 rounded-md border border-white/[0.08] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[9px] text-[#A1A1AA]">

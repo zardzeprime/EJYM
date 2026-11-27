@@ -1,9 +1,10 @@
 import {
   createClient,
+  type EmailOtpType,
   type Session,
   type SupabaseClient,
 } from '@supabase/supabase-js';
-import type { AuthSession } from '../types/app.ts';
+import type { AuthSession, UserRole } from '../types/app.ts';
 
 const OAUTH_POPUP_NAME = 'egym_supabase_google_oauth';
 const OAUTH_CHANNEL_NAME = 'egym-supabase-oauth-channel';
@@ -12,13 +13,22 @@ const OAUTH_RESULT_STORAGE_KEY = 'egym_supabase_oauth_result_v1';
 let cachedSupabase: SupabaseClient | null = null;
 
 export function getSupabaseUrl(): string {
-  return (import.meta.env.VITE_SUPABASE_URL || '').trim();
+  return (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+}
+
+/**
+ * Prefere a Publishable Key (`sb_publishable_...`), mantendo compatibilidade com a antiga `anon` key.
+ */
+export function getSupabasePublishableKey(): string {
+  return (
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    import.meta.env.VITE_SUPABASE_ANON_KEY ||
+    ''
+  ).trim();
 }
 
 export function isSupabaseAuthConfigured(): boolean {
-  return Boolean(
-    getSupabaseUrl() && (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim()
-  );
+  return Boolean(getSupabaseUrl() && getSupabasePublishableKey());
 }
 
 export function getSupabaseClient(): SupabaseClient | null {
@@ -26,7 +36,7 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (!cachedSupabase) {
     cachedSupabase = createClient(
       getSupabaseUrl(),
-      import.meta.env.VITE_SUPABASE_ANON_KEY!.trim(),
+      getSupabasePublishableKey(),
       {
         auth: {
           flowType: 'pkce',
@@ -40,6 +50,29 @@ export function getSupabaseClient(): SupabaseClient | null {
   return cachedSupabase;
 }
 
+/**
+ * Lê o access_token JWT atual da sessão Supabase Auth (atualizado automaticamente pelo SDK).
+ */
+export async function getSupabaseAccessToken(): Promise<string | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
+}
+
+/**
+ * Extrai a role autoritativa apenas de `app_metadata` (nunca de `user_metadata`, que é editável pelo usuário).
+ */
+export function extractRoleFromAppMetadata(
+  appMetadata: Record<string, unknown> | undefined
+): UserRole {
+  const raw =
+    typeof appMetadata?.role === 'string'
+      ? appMetadata.role.toUpperCase()
+      : '';
+  return raw === 'PROFISSIONAL' ? 'PROFISSIONAL' : 'ALUNO';
+}
+
 export interface SupabaseMappedUser {
   session: AuthSession;
   extra: {
@@ -47,6 +80,7 @@ export interface SupabaseMappedUser {
     email: string;
     whatsapp: string;
     photoUrl?: string;
+    role: UserRole;
   };
 }
 
@@ -55,8 +89,11 @@ export function mapSupabaseSessionToApp(
 ): SupabaseMappedUser {
   const user = supaSession.user;
   const meta = (user.user_metadata ?? {}) as Record<string, string | undefined>;
+  const appMeta = (user.app_metadata ?? {}) as Record<string, unknown>;
+  const role = extractRoleFromAppMetadata(appMeta);
+
   const provider: AuthSession['provider'] =
-    user.app_metadata?.provider === 'google'
+    appMeta.provider === 'google'
       ? 'google'
       : user.phone
         ? 'phone'
@@ -80,6 +117,7 @@ export function mapSupabaseSessionToApp(
       whatsapp: whatsapp || undefined,
       displayName,
       photoUrl,
+      role,
       authenticatedAt: new Date().toISOString(),
       isSupabaseAuth: true,
     },
@@ -88,6 +126,7 @@ export function mapSupabaseSessionToApp(
       email,
       whatsapp,
       photoUrl,
+      role,
     },
   };
 }
@@ -115,7 +154,7 @@ export function parseOAuthUrlError(): string | null {
   if (/access_denied/i.test(decoded)) {
     return 'Login com Google cancelado pelo usuário.';
   }
-  return `Erro no retorno do Google: ${decoded}`;
+  return `Erro de autenticação: ${decoded}`;
 }
 
 export function cleanOAuthUrlParams(): void {
@@ -123,6 +162,8 @@ export function cleanOAuthUrlParams(): void {
   const url = new URL(window.location.href);
   const hadAuthParams =
     url.searchParams.has('code') ||
+    url.searchParams.has('token_hash') ||
+    url.searchParams.has('type') ||
     url.searchParams.has('error') ||
     url.searchParams.has('error_description') ||
     url.hash.includes('access_token') ||
@@ -131,10 +172,56 @@ export function cleanOAuthUrlParams(): void {
 
   url.searchParams.delete('code');
   url.searchParams.delete('state');
+  url.searchParams.delete('token_hash');
+  url.searchParams.delete('type');
   url.searchParams.delete('error');
   url.searchParams.delete('error_code');
   url.searchParams.delete('error_description');
   window.history.replaceState({}, document.title, `${url.pathname}${url.search}`);
+}
+
+/**
+ * Conclui links de confirmação de e-mail ou recuperação de senha com `token_hash` (fluxo PKCE/OTP).
+ */
+export async function verifyUrlTokenHashIfPresent(): Promise<{
+  verified: boolean;
+  type?: EmailOtpType;
+  error?: string;
+}> {
+  if (typeof window === 'undefined') return { verified: false };
+  const supabase = getSupabaseClient();
+  if (!supabase) return { verified: false };
+
+  const params = new URLSearchParams(window.location.search);
+  const tokenHash = params.get('token_hash');
+  const rawType = params.get('type') as EmailOtpType | null;
+  if (!tokenHash || !rawType) return { verified: false };
+
+  const allowedTypes: EmailOtpType[] = [
+    'signup',
+    'invite',
+    'magiclink',
+    'recovery',
+    'email_change',
+    'email',
+  ];
+  if (!allowedTypes.includes(rawType)) return { verified: false };
+
+  const { error } = await supabase.auth.verifyOtp({
+    token_hash: tokenHash,
+    type: rawType,
+  });
+
+  cleanOAuthUrlParams();
+
+  if (error) {
+    return {
+      verified: false,
+      type: rawType,
+      error: 'Link de verificação inválido ou expirado. Solicite um novo link.',
+    };
+  }
+  return { verified: true, type: rawType };
 }
 
 function broadcastPopupResult(payload: {
@@ -191,7 +278,6 @@ export async function completeOAuthPopupCallback(): Promise<void> {
     const url = new URL(window.location.href);
     const code = url.searchParams.get('code');
 
-    // Aguarda eventual troca automática (detectSessionInUrl) ou executa explicitamente
     let {
       data: { session },
     } = await supabase.auth.getSession();
@@ -199,7 +285,6 @@ export async function completeOAuthPopupCallback(): Promise<void> {
     if (!session && code) {
       const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) {
-        // Em alguns casos detectSessionInUrl já trocou o code em paralelo; re-checa getSession
         const retry = await supabase.auth.getSession();
         session = retry.data.session;
         if (!session) {
@@ -216,7 +301,6 @@ export async function completeOAuthPopupCallback(): Promise<void> {
     }
 
     if (!session) {
-      // Espera até 2.5s por onAuthStateChange caso a troca esteja em voo
       session = await new Promise<Session | null>((resolve) => {
         const timer = window.setTimeout(() => {
           sub.subscription.unsubscribe();
@@ -237,7 +321,8 @@ export async function completeOAuthPopupCallback(): Promise<void> {
     } else {
       broadcastPopupResult({
         type: 'error',
-        message: 'Sessão Google não retornada pelo Supabase. Verifique a URL de redirecionamento.',
+        message:
+          'Sessão Google não retornada pelo Supabase. Verifique a URL de redirecionamento em Authentication → URL Configuration.',
       });
     }
   } catch (err) {
@@ -296,11 +381,10 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     return {
       missingConfig: true,
       errorMessage:
-        'Falta adicionar a chave VITE_SUPABASE_ANON_KEY no arquivo .env (copie "anon public" em Supabase → Project Settings → API) e reiniciar o servidor.',
+        'Configure VITE_SUPABASE_PUBLISHABLE_KEY (ou VITE_SUPABASE_ANON_KEY) no arquivo .env e reinicie o servidor.',
     };
   }
 
-  // Abre o pop-up sincronamente dentro do clique para evitar bloqueio do navegador
   const width = 500;
   const height = 660;
   const left = Math.max(
@@ -321,7 +405,7 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     renderPopupLoadingShell(popup);
   }
 
-  const redirectTo = window.location.origin;
+  const redirectTo = `${window.location.origin}/auth-callback`;
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -347,7 +431,6 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     };
   }
 
-  // Fallback para redirecionamento na mesma aba se pop-up foi bloqueado
   if (!popup || popup.closed) {
     window.location.assign(data.url);
     return { redirected: true };
@@ -361,7 +444,6 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     return { redirected: true };
   }
 
-  // Aguarda a conclusão do pop-up via BroadcastChannel, postMessage, storage ou fechamento
   return new Promise<GoogleSupabasePopupResult>((resolve) => {
     let settled = false;
     let channel: BroadcastChannel | null = null;
@@ -473,7 +555,6 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     const pollId = window.setInterval(async () => {
       if (popup.closed) {
         window.clearInterval(pollId);
-        // Pequena tolerância para a gravação no localStorage concluir
         window.setTimeout(async () => {
           if (settled) return;
           const ok = await resolveFromCurrentSession();

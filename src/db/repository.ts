@@ -1,5 +1,6 @@
 import { desc, eq, or } from 'drizzle-orm';
 import { ensureDatabaseSchema, getDb, getSqlClient } from './index.ts';
+import type { ConsultancyStatus, DiagnosticOnboarding } from '../types/app.ts';
 import {
   alunos,
   bibliotecaExercicios,
@@ -12,6 +13,15 @@ import {
   solicitacoesTreino,
 } from './schema.ts';
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function toUuidOrNull(value?: string | null): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  return UUID_RE.test(trimmed) ? trimmed : null;
+}
+
 function pickStr(row: Record<string, unknown>, keys: string[], fallback = ''): string {
   for (const k of keys) {
     const v = row[k];
@@ -20,32 +30,24 @@ function pickStr(row: Record<string, unknown>, keys: string[], fallback = ''): s
   return fallback;
 }
 
-export async function findAlunoByCredential(email?: string, whatsapp?: string) {
-  const ready = await ensureDatabaseSchema();
-  const db = getDb();
-  if (!ready || !db) return null;
+type AlunoRow = typeof alunos.$inferSelect;
+export type PublicAlunoRow = Omit<AlunoRow, 'passwordHash'>;
 
-  const conditions = [];
-  if (email?.trim()) conditions.push(eq(alunos.email, email.trim().toLowerCase()));
-  if (whatsapp?.trim()) conditions.push(eq(alunos.whatsapp, whatsapp.replace(/\D/g, '')));
-  if (conditions.length === 0) return null;
-
-  const rows = await db
-    .select()
-    .from(alunos)
-    .where(conditions.length === 2 ? or(conditions[0], conditions[1]) : conditions[0])
-    .limit(1);
-  return rows[0] ?? null;
+function stripSensitiveAlunoFields(row: AlunoRow): PublicAlunoRow {
+  const { passwordHash: _ignored, ...safe } = row;
+  return safe;
 }
 
 export async function upsertAluno(input: {
   clientKey: string;
+  userId?: string | null;
   nome: string;
   email?: string;
   whatsapp?: string;
-  passwordHash?: string;
+  photoUrl?: string;
   authProvider?: string;
-  role: string;
+  role: 'ALUNO' | 'PROFISSIONAL';
+  statusConsultoria?: ConsultancyStatus;
   objetivo: string;
   sexo?: string;
   idade?: number;
@@ -55,63 +57,89 @@ export async function upsertAluno(input: {
   nivelAtividade?: string;
   metaSemanalDias: number;
   planoAtivo: string;
+  diagnosticoConcluido?: boolean;
+  diagnosticoOnboarding?: DiagnosticOnboarding | null;
   metaProteinaMinG?: number;
   metaProteinaMaxG?: number;
   metaCreatinaG?: number;
   metaAguaMl?: number;
   metaCalorias?: number;
-}) {
+}): Promise<PublicAlunoRow | null> {
   const ready = await ensureDatabaseSchema();
   const db = getDb();
   if (!ready || !db) return null;
 
+  const resolvedUuid = toUuidOrNull(input.userId ?? input.clientKey);
   const existing = await db
     .select()
     .from(alunos)
-    .where(eq(alunos.clientKey, input.clientKey))
+    .where(
+      resolvedUuid
+        ? or(eq(alunos.userId, resolvedUuid), eq(alunos.clientKey, input.clientKey))
+        : eq(alunos.clientKey, input.clientKey)
+    )
     .limit(1);
 
   if (existing.length > 0) {
+    const current = existing[0];
     const [updated] = await db
       .update(alunos)
       .set({
+        userId: current.userId ?? resolvedUuid,
         nome: input.nome,
-        email: input.email ?? existing[0].email,
-        whatsapp: input.whatsapp ?? existing[0].whatsapp,
-        passwordHash: input.passwordHash || existing[0].passwordHash,
-        authProvider: input.authProvider ?? existing[0].authProvider,
-        role: input.role,
+        email: input.email || current.email,
+        whatsapp: input.whatsapp ?? current.whatsapp,
+        photoUrl: input.photoUrl !== undefined ? input.photoUrl : current.photoUrl,
+        authProvider: input.authProvider ?? current.authProvider,
+        // Preserva role autoritativa existente no banco (evita escalação via API)
+        role: current.role === 'PROFISSIONAL' ? 'PROFISSIONAL' : input.role,
+        // Preserva status de consultoria ativo quando atribuído pelo treinador
+        statusConsultoria:
+          current.statusConsultoria === 'ativo_ej'
+            ? 'ativo_ej'
+            : input.statusConsultoria ?? current.statusConsultoria,
         objetivo: input.objetivo,
-        sexo: input.sexo ?? existing[0].sexo,
-        idade: input.idade ?? existing[0].idade,
+        sexo: input.sexo ?? current.sexo,
+        idade: input.idade ?? current.idade,
         alturaCm: input.alturaCm,
         pesoAtualKg: input.pesoAtualKg,
         pesoMetaKg: input.pesoMetaKg,
-        nivelAtividade: input.nivelAtividade ?? existing[0].nivelAtividade,
+        nivelAtividade: input.nivelAtividade ?? current.nivelAtividade,
         metaSemanalDias: input.metaSemanalDias,
         planoAtivo: input.planoAtivo,
-        metaProteinaMinG: input.metaProteinaMinG ?? existing[0].metaProteinaMinG,
-        metaProteinaMaxG: input.metaProteinaMaxG ?? existing[0].metaProteinaMaxG,
-        metaCreatinaG: input.metaCreatinaG ?? existing[0].metaCreatinaG,
-        metaAguaMl: input.metaAguaMl ?? existing[0].metaAguaMl,
-        metaCalorias: input.metaCalorias ?? existing[0].metaCalorias,
+        diagnosticoConcluido:
+          input.diagnosticoConcluido !== undefined
+            ? input.diagnosticoConcluido
+            : current.diagnosticoConcluido,
+        diagnosticoOnboarding:
+          input.diagnosticoOnboarding !== undefined
+            ? input.diagnosticoOnboarding
+            : current.diagnosticoOnboarding,
+        metaProteinaMinG: input.metaProteinaMinG ?? current.metaProteinaMinG,
+        metaProteinaMaxG: input.metaProteinaMaxG ?? current.metaProteinaMaxG,
+        metaCreatinaG: input.metaCreatinaG ?? current.metaCreatinaG,
+        metaAguaMl: input.metaAguaMl ?? current.metaAguaMl,
+        metaCalorias: input.metaCalorias ?? current.metaCalorias,
         updatedAt: new Date(),
       })
-      .where(eq(alunos.clientKey, input.clientKey))
+      .where(eq(alunos.id, current.id))
       .returning();
-    return updated ?? null;
+    return updated ? stripSensitiveAlunoFields(updated) : null;
   }
 
   const [inserted] = await db
     .insert(alunos)
     .values({
+      userId: resolvedUuid,
       clientKey: input.clientKey,
       nome: input.nome,
       email: input.email ?? '',
       whatsapp: input.whatsapp ?? '',
-      passwordHash: input.passwordHash ?? '',
-      authProvider: input.authProvider ?? 'phone',
+      photoUrl: input.photoUrl ?? '',
+      passwordHash: '',
+      authProvider: input.authProvider ?? 'email',
       role: input.role,
+      statusConsultoria: input.statusConsultoria ?? 'plano_livre',
       objetivo: input.objetivo,
       sexo: input.sexo ?? 'masculino',
       idade: input.idade ?? 26,
@@ -121,6 +149,8 @@ export async function upsertAluno(input: {
       nivelAtividade: input.nivelAtividade ?? 'moderado',
       metaSemanalDias: input.metaSemanalDias,
       planoAtivo: input.planoAtivo,
+      diagnosticoConcluido: input.diagnosticoConcluido ?? false,
+      diagnosticoOnboarding: input.diagnosticoOnboarding ?? null,
       metaProteinaMinG: input.metaProteinaMinG ?? 140,
       metaProteinaMaxG: input.metaProteinaMaxG ?? 172,
       metaCreatinaG: input.metaCreatinaG ?? 5.5,
@@ -128,20 +158,27 @@ export async function upsertAluno(input: {
       metaCalorias: input.metaCalorias ?? 2650,
     })
     .returning();
-  return inserted ?? null;
+  return inserted ? stripSensitiveAlunoFields(inserted) : null;
 }
 
-export async function getAlunoByKey(clientKey: string) {
+export async function getAlunoByKey(
+  clientKey: string
+): Promise<PublicAlunoRow | null> {
   const ready = await ensureDatabaseSchema();
   const db = getDb();
   if (!ready || !db) return null;
 
+  const resolvedUuid = toUuidOrNull(clientKey);
   const rows = await db
     .select()
     .from(alunos)
-    .where(eq(alunos.clientKey, clientKey))
+    .where(
+      resolvedUuid
+        ? or(eq(alunos.userId, resolvedUuid), eq(alunos.clientKey, clientKey))
+        : eq(alunos.clientKey, clientKey)
+    )
     .limit(1);
-  return rows[0] ?? null;
+  return rows[0] ? stripSensitiveAlunoFields(rows[0]) : null;
 }
 
 export async function listBibliotecaExercicios() {
@@ -158,6 +195,8 @@ export async function listBibliotecaExercicios() {
     musculosSecundarios: JSON.parse(r.musculosSecundarios || '[]') as string[],
     equipamento: r.equipamento,
     gifUrl: r.gifUrl,
+    explicacaoPratica: r.explicacaoPratica || '',
+    biomecanicaTecnica: r.biomecanicaTecnica || '',
     instrucoesExecucao: JSON.parse(r.instrucoesExecucao || '[]') as string[],
     dicasPostura: JSON.parse(r.dicasPostura || '[]') as string[],
     errosComuns: JSON.parse(r.errosComuns || '[]') as string[],
@@ -166,6 +205,7 @@ export async function listBibliotecaExercicios() {
 
 export async function saveFichaTreino(input: {
   clientKey: string;
+  userId?: string | null;
   codigo: string;
   titulo: string;
   foco: string;
@@ -178,7 +218,13 @@ export async function saveFichaTreino(input: {
   const db = getDb();
   if (!ready || !db) return null;
 
-  const [inserted] = await db.insert(fichasTreino).values(input).returning();
+  const [inserted] = await db
+    .insert(fichasTreino)
+    .values({
+      ...input,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
+    })
+    .returning();
   return inserted ?? null;
 }
 
@@ -187,15 +233,21 @@ export async function listFichasTreino(clientKey: string) {
   const db = getDb();
   if (!ready || !db) return [];
 
+  const resolvedUuid = toUuidOrNull(clientKey);
   return db
     .select()
     .from(fichasTreino)
-    .where(eq(fichasTreino.clientKey, clientKey))
+    .where(
+      resolvedUuid
+        ? or(eq(fichasTreino.userId, resolvedUuid), eq(fichasTreino.clientKey, clientKey))
+        : eq(fichasTreino.clientKey, clientKey)
+    )
     .orderBy(fichasTreino.codigo);
 }
 
 export async function saveHistoricoTreino(input: {
   clientKey: string;
+  userId?: string | null;
   fichaCodigo: string;
   fichaTitulo: string;
   dataIso: string;
@@ -215,6 +267,7 @@ export async function saveHistoricoTreino(input: {
     .insert(historicoTreinos)
     .values({
       ...input,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
       observacoes: input.observacoes ?? '',
     })
     .returning();
@@ -226,16 +279,25 @@ export async function listHistoricoTreinos(clientKey: string, limit = 40) {
   const db = getDb();
   if (!ready || !db) return [];
 
+  const resolvedUuid = toUuidOrNull(clientKey);
   return db
     .select()
     .from(historicoTreinos)
-    .where(eq(historicoTreinos.clientKey, clientKey))
+    .where(
+      resolvedUuid
+        ? or(
+            eq(historicoTreinos.userId, resolvedUuid),
+            eq(historicoTreinos.clientKey, clientKey)
+          )
+        : eq(historicoTreinos.clientKey, clientKey)
+    )
     .orderBy(desc(historicoTreinos.createdAt))
     .limit(limit);
 }
 
 export async function saveSolicitacaoTreino(input: {
   clientKey: string;
+  userId?: string | null;
   alunoNome: string;
   whatsapp: string;
   objetivo: string;
@@ -251,7 +313,11 @@ export async function saveSolicitacaoTreino(input: {
 
   const [inserted] = await db
     .insert(solicitacoesTreino)
-    .values({ ...input, status: 'Pendente' })
+    .values({
+      ...input,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
+      status: 'Pendente',
+    })
     .returning();
 
   // Espelha na tabela `leads` para o funil consolidado da EJ Consultoria
@@ -268,10 +334,27 @@ export async function saveSolicitacaoTreino(input: {
   return inserted ?? null;
 }
 
-export async function listSolicitacoesTreino(limit = 40) {
+export async function listSolicitacoesTreino(limit = 40, clientKey?: string) {
   const ready = await ensureDatabaseSchema();
   const db = getDb();
   if (!ready || !db) return [];
+
+  if (clientKey) {
+    const resolvedUuid = toUuidOrNull(clientKey);
+    return db
+      .select()
+      .from(solicitacoesTreino)
+      .where(
+        resolvedUuid
+          ? or(
+              eq(solicitacoesTreino.userId, resolvedUuid),
+              eq(solicitacoesTreino.clientKey, clientKey)
+            )
+          : eq(solicitacoesTreino.clientKey, clientKey)
+      )
+      .orderBy(desc(solicitacoesTreino.createdAt))
+      .limit(limit);
+  }
 
   return db
     .select()
@@ -281,6 +364,7 @@ export async function listSolicitacoesTreino(limit = 40) {
 }
 
 export async function createNotificacaoTreinador(input: {
+  userId?: string | null;
   alunoNome: string;
   alunoWhatsapp: string;
   fichaCodigo: string;
@@ -296,7 +380,11 @@ export async function createNotificacaoTreinador(input: {
 
   const [inserted] = await db
     .insert(notificacoesTreinador)
-    .values({ ...input, lida: false })
+    .values({
+      ...input,
+      userId: toUuidOrNull(input.userId),
+      lida: false,
+    })
     .returning();
   return inserted ?? null;
 }
@@ -359,9 +447,10 @@ export async function listLeads(limit = 40) {
   const sql = getSqlClient();
   if (!ready || !sql) return [];
 
-  const rows = await sql.unsafe(
-    `SELECT * FROM public.leads ORDER BY 1 DESC LIMIT ${Math.max(1, Math.min(100, limit))}`
-  );
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const rows = await sql`
+    SELECT * FROM public.leads ORDER BY id DESC LIMIT ${safeLimit}
+  `;
 
   return rows.map((raw) => {
     const r = raw as Record<string, unknown>;
@@ -370,9 +459,17 @@ export async function listLeads(limit = 40) {
       nome: pickStr(r, ['nome', 'client_name', 'name', 'cliente'], 'Visitante EJC'),
       whatsapp: pickStr(r, ['whatsapp', 'telefone', 'phone', 'contato'], ''),
       email: pickStr(r, ['email'], ''),
-      categoria: pickStr(r, ['categoria', 'service_category', 'area', 'interesse'], 'consultoria_treino'),
+      categoria: pickStr(
+        r,
+        ['categoria', 'service_category', 'area', 'interesse'],
+        'consultoria_treino'
+      ),
       origem: pickStr(r, ['origem', 'source', 'canal'], 'site_ejc'),
-      mensagem: pickStr(r, ['mensagem', 'goal_summary', 'resumo', 'objetivo', 'message'], ''),
+      mensagem: pickStr(
+        r,
+        ['mensagem', 'goal_summary', 'resumo', 'objetivo', 'message'],
+        ''
+      ),
       status: pickStr(r, ['status'], 'novo'),
       createdAt: r.created_at
         ? new Date(String(r.created_at)).toISOString()
@@ -408,14 +505,30 @@ export async function createLead(input: {
   return inserted ?? null;
 }
 
-export async function listRoteirosSalvos(limit = 40) {
+export async function listRoteirosSalvos(limit = 40, clientKey?: string) {
   const ready = await ensureDatabaseSchema();
   const sql = getSqlClient();
   if (!ready || !sql) return [];
 
-  const rows = await sql.unsafe(
-    `SELECT * FROM public.roteiros_salvos ORDER BY 1 DESC LIMIT ${Math.max(1, Math.min(100, limit))}`
-  );
+  const safeLimit = Math.max(1, Math.min(100, limit));
+  const resolvedUuid = toUuidOrNull(clientKey);
+  const rows = clientKey
+    ? resolvedUuid
+      ? await sql`
+          SELECT * FROM public.roteiros_salvos
+          WHERE user_id = ${resolvedUuid}::uuid OR client_key = ${clientKey}
+          ORDER BY id DESC
+          LIMIT ${safeLimit}
+        `
+      : await sql`
+          SELECT * FROM public.roteiros_salvos
+          WHERE client_key = ${clientKey}
+          ORDER BY id DESC
+          LIMIT ${safeLimit}
+        `
+    : await sql`
+        SELECT * FROM public.roteiros_salvos ORDER BY id DESC LIMIT ${safeLimit}
+      `;
 
   return rows.map((raw) => {
     const r = raw as Record<string, unknown>;
@@ -423,7 +536,11 @@ export async function listRoteirosSalvos(limit = 40) {
       id: String(r.id ?? `rot-${Date.now()}`),
       titulo: pickStr(r, ['titulo', 'title', 'nome', 'assunto'], 'Protocolo EJC'),
       categoria: pickStr(r, ['categoria', 'category', 'tipo'], 'Periodização'),
-      conteudo: pickStr(r, ['conteudo', 'content', 'roteiro', 'texto', 'resumo'], ''),
+      conteudo: pickStr(
+        r,
+        ['conteudo', 'content', 'roteiro', 'texto', 'resumo'],
+        ''
+      ),
       origem: pickStr(r, ['origem', 'source'], 'site_ejc'),
       createdAt: r.created_at
         ? new Date(String(r.created_at)).toISOString()
@@ -434,6 +551,7 @@ export async function listRoteirosSalvos(limit = 40) {
 
 export async function saveRoteiro(input: {
   clientKey: string;
+  userId?: string | null;
   titulo: string;
   categoria: string;
   conteudo: string;
@@ -443,6 +561,12 @@ export async function saveRoteiro(input: {
   const db = getDb();
   if (!ready || !db) return null;
 
-  const [inserted] = await db.insert(roteirosSalvos).values(input).returning();
+  const [inserted] = await db
+    .insert(roteirosSalvos)
+    .values({
+      ...input,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
+    })
+    .returning();
   return inserted ?? null;
 }

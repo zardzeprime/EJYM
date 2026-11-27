@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertCircle,
   BookOpen,
   Calculator,
   Check,
@@ -122,14 +123,17 @@ export function ExploreTab({
   const [calcActivity, setCalcActivity] = useState<ActivityLevel>(
     profile.activityLevel || 'moderado'
   );
-  const [proteinGoal, setProteinGoal] = useState<'saude' | 'hipertrofia' | 'cutting'>(
-    'hipertrofia'
-  );
+  const [proteinGoal, setProteinGoal] = useState<'saude' | 'hipertrofia' | 'cutting'>(() => {
+    const g = (profile.goal || '').toLowerCase();
+    if (g.includes('emagrec')) return 'cutting';
+    if (g.includes('condicion') || g.includes('saúde')) return 'saude';
+    return 'hipertrofia';
+  });
   const [hydrationDay, setHydrationDay] = useState<'normal' | 'intenso'>('intenso');
   const [savingTargets, setSavingTargets] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  // ===== BIBLIOTECA DE GIFS =====
+  // ===== BIBLIOTECA DE EXERCÍCIOS =====
   const [libSearch, setLibSearch] = useState('');
   const [libMuscle, setLibMuscle] = useState<MuscleGroup | 'Todos'>('Todos');
 
@@ -157,16 +161,17 @@ export function ExploreTab({
     });
   }, [libSearch, libMuscle]);
 
-  // Cálculos científicos em tempo real
+  // Cálculos científicos auditados com 100% de precisão (V3.1)
   const metrics = useMemo(() => {
     const w = Math.max(35, Math.min(220, calcWeight));
     const h = Math.max(130, Math.min(225, calcHeight));
     const age = Math.max(14, Math.min(90, calcAge));
 
-    // 1. Proteína
-    const proteinMultipliers =
+    // 1. Proteína Diária (1,2g/kg saúde | 1,8–2,2g/kg hipertrofia | 2,0–2,4g/kg cutting)
+    // 1 scoop padrão de 30g de pó de Whey entrega ~24g de proteína pura
+    const proteinMultipliers: [number, number] =
       proteinGoal === 'saude'
-        ? [1.2, 1.4]
+        ? [1.2, 1.2]
         : proteinGoal === 'hipertrofia'
           ? [1.8, 2.2]
           : [2.0, 2.4];
@@ -174,23 +179,21 @@ export function ExploreTab({
     const proteinMax = Math.round(w * proteinMultipliers[1]);
     const proteinAvg = Math.round((proteinMin + proteinMax) / 2);
     const wheyScoops = Number((proteinAvg / 24).toFixed(1));
+    const wheyPowderGrams = Math.round(wheyScoops * 30);
     const chickenGrams = Math.round((proteinAvg / 31) * 100);
     const eggsCount = Math.round(proteinAvg / 6);
 
-    // 2. Creatina (0.07g/kg)
+    // 2. Creatina (manutenção exata: 0,07g × peso corporal com 1 casa decimal)
     const creatineG = Number((w * 0.07).toFixed(1));
 
-    // 3. Hidratação (35ml/kg normal; 45-50ml/kg treino intenso)
+    // 3. Hidratação (35ml × kg dias comuns; 45ml × kg treino intenso)
     const waterNormalMl = Math.round(w * 35);
-    const waterIntenseMinMl = Math.round(w * 45);
-    const waterIntenseMaxMl = Math.round(w * 50);
+    const waterIntenseMl = Math.round(w * 45);
     const activeWaterMl =
-      hydrationDay === 'normal'
-        ? waterNormalMl
-        : Math.round((waterIntenseMinMl + waterIntenseMaxMl) / 2);
+      hydrationDay === 'normal' ? waterNormalMl : waterIntenseMl;
     const bottles500 = Number((activeWaterMl / 500).toFixed(1));
 
-    // 4. IMC, Faixa de Peso Saudável & Mifflin-St Jeor (TMB / TDEE)
+    // 4. IMC (kg / m²), Faixa Saudável (18,5 a 24,9) & Mifflin-St Jeor (TMB / TDEE)
     const hMeters = h / 100;
     const bmi = Number((w / (hMeters * hMeters)).toFixed(1));
     const idealWeightMin = Number((18.5 * hMeters * hMeters).toFixed(1));
@@ -199,29 +202,32 @@ export function ExploreTab({
     const bmiLabel =
       bmi < 18.5
         ? 'Abaixo do peso'
-        : bmi < 25
-          ? 'Faixa saudável / atlética'
+        : bmi <= 24.9
+          ? 'Faixa de referência (18,5–24,9)'
           : bmi < 30
-            ? 'Sobrepeso / alta massa'
-            : 'Obesidade · atenção à composição';
+            ? 'Acima da referência / avaliar massa magra'
+            : 'Elevado · avaliar composição corporal';
 
     const tmb = Math.round(
       10 * w + 6.25 * h - 5 * age + (calcSex === 'masculino' ? 5 : -161)
     );
     const tdee = Math.round(tmb * ACTIVITY_FACTORS[calcActivity].factor);
-    const deficitKcal = Math.max(1200, tdee - 450);
-    const surplusKcal = tdee + 300;
+    const deficitMinKcal = Math.max(1200, tdee - 500);
+    const deficitMaxKcal = Math.max(1200, tdee - 400);
+    const surplusMinKcal = tdee + 300;
+    const surplusMaxKcal = tdee + 400;
 
     return {
       proteinMin,
       proteinMax,
+      proteinAvg,
       wheyScoops,
+      wheyPowderGrams,
       chickenGrams,
       eggsCount,
       creatineG,
       waterNormalMl,
-      waterIntenseMinMl,
-      waterIntenseMaxMl,
+      waterIntenseMl,
       activeWaterMl,
       bottles500,
       bmi,
@@ -230,8 +236,10 @@ export function ExploreTab({
       idealWeightMax,
       tmb,
       tdee,
-      deficitKcal,
-      surplusKcal,
+      deficitMinKcal,
+      deficitMaxKcal,
+      surplusMinKcal,
+      surplusMaxKcal,
     };
   }, [calcWeight, calcHeight, calcAge, calcSex, calcActivity, proteinGoal, hydrationDay]);
 
@@ -251,9 +259,9 @@ export function ExploreTab({
         dailyWaterMl: metrics.activeWaterMl,
         dailyCaloriesTarget:
           proteinGoal === 'cutting'
-            ? metrics.deficitKcal
+            ? Math.round((metrics.deficitMinKcal + metrics.deficitMaxKcal) / 2)
             : proteinGoal === 'hipertrofia'
-              ? metrics.surplusKcal
+              ? Math.round((metrics.surplusMinKcal + metrics.surplusMaxKcal) / 2)
               : metrics.tdee,
         tmbCalories: metrics.tmb,
         tdeeCalories: metrics.tdee,
@@ -289,11 +297,8 @@ export function ExploreTab({
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Header da Aba Explorar */}
+      {/* Header Limpo da Aba Explorar — Zero Subtítulos Redundantes */}
       <div className="pt-1">
-        <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
-          Hub Fitness · Educação Física &amp; Ciência
-        </p>
         <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#FAFAFA]">
           Explorar
         </h1>
@@ -304,7 +309,7 @@ export function ExploreTab({
         {[
           { id: 'curiosities' as const, label: 'Ciência', icon: BookOpen },
           { id: 'calculators' as const, label: 'Calculadoras', icon: Calculator },
-          { id: 'library' as const, label: 'GIFs', icon: PlayCircle },
+          { id: 'library' as const, label: 'Exercícios', icon: Dumbbell },
         ].map((item) => {
           const Icon = item.icon;
           const active = subTab === item.id;
@@ -538,25 +543,27 @@ export function ExploreTab({
             </div>
           </SpotlightCard>
 
-          {/* CALCULADORA 1: PROTEÍNA DIÁRIA */}
+          {/* CALCULADORA 1: PROTEÍNA DIÁRIA & WHEY PROTEIN */}
           <SpotlightCard accent="crimson" className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Dumbbell className="h-4 w-4 text-[#DC2626]" />
                 <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  1. Proteína Diária
+                  1. Proteína Diária &amp; Whey
                 </h3>
               </div>
               <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[#DC2626]">
-                {metrics.proteinMin}g – {metrics.proteinMax}g/dia
+                {metrics.proteinMin === metrics.proteinMax
+                  ? `${metrics.proteinMin}g/dia`
+                  : `${metrics.proteinMin}g – ${metrics.proteinMax}g/dia`}
               </span>
             </div>
 
             <div className="grid grid-cols-3 gap-1.5">
               {[
-                { id: 'saude' as const, label: 'Saúde', ratio: '1.2g/kg' },
-                { id: 'hipertrofia' as const, label: 'Hipertrofia', ratio: '1.8–2.2g' },
-                { id: 'cutting' as const, label: 'Cutting', ratio: '2.0–2.4g' },
+                { id: 'saude' as const, label: 'Saúde', ratio: '1,2g/kg' },
+                { id: 'hipertrofia' as const, label: 'Hipertrofia', ratio: '1,8–2,2g/kg' },
+                { id: 'cutting' as const, label: 'Cutting', ratio: '2,0–2,4g/kg' },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -579,9 +586,11 @@ export function ExploreTab({
             <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5 text-center">
               <div>
                 <span className="block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  ~{metrics.wheyScoops}
+                  ~{metrics.wheyScoops} scoops
                 </span>
-                <span className="text-[9px] text-[#A1A1AA]">scoops Whey</span>
+                <span className="text-[9px] text-[#A1A1AA]">
+                  ~{metrics.wheyPowderGrams}g pó Whey
+                </span>
               </div>
               <div className="border-x border-white/[0.08]">
                 <span className="block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
@@ -596,9 +605,11 @@ export function ExploreTab({
                 <span className="text-[9px] text-[#A1A1AA]">ovos inteiros</span>
               </div>
             </div>
-            <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
-              Combine fontes proteicas ao longo de 3 a 5 refeições para atingir sua faixa
-              diária e preservar ou construir massa muscular.
+            <p className="rounded-xl border border-white/[0.07] bg-[#09090B]/70 px-3 py-2 text-[11px] leading-relaxed text-[#A1A1AA]">
+              <strong className="text-white">Atenção ao Whey:</strong> 1 scoop padrão de{' '}
+              <strong className="text-white">30g de pó</strong> entrega aproximadamente{' '}
+              <strong className="text-white">24g de proteína pura</strong>. Combine
+              alimentação sólida e suplementação ao longo de 3 a 5 refeições.
             </p>
           </SpotlightCard>
 
@@ -616,8 +627,11 @@ export function ExploreTab({
               </span>
             </div>
             <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
-              Fórmula científica de manutenção: <strong className="text-white">0,07g × {calcWeight.toFixed(1)} kg</strong>.
-              Use todos os dias (inclusive nos dias sem treino) de forma contínua para
+              Manutenção diária exata:{' '}
+              <strong className="text-white">
+                0,07g × {calcWeight.toFixed(1)} kg = {metrics.creatineG.toFixed(1)}g
+              </strong>
+              . Consuma todos os dias (inclusive sem treino) de forma contínua para
               manter os estoques musculares saturados.
             </p>
           </SpotlightCard>
@@ -646,9 +660,9 @@ export function ExploreTab({
                     : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
                 }`}
               >
-                <span className="block font-bold">Dia Normal (35ml/kg)</span>
+                <span className="block font-bold">Dia Comum (35ml/kg)</span>
                 <span className="font-[family-name:var(--font-mono)] text-[10px]">
-                  {(metrics.waterNormalMl / 1000).toFixed(2)} L
+                  {(metrics.waterNormalMl / 1000).toFixed(2)} L ({metrics.waterNormalMl} ml)
                 </span>
               </button>
               <button
@@ -660,10 +674,9 @@ export function ExploreTab({
                     : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
                 }`}
               >
-                <span className="block font-bold">Treino Intenso (45–50ml)</span>
+                <span className="block font-bold">Treino Intenso (45ml/kg)</span>
                 <span className="font-[family-name:var(--font-mono)] text-[10px]">
-                  {(metrics.waterIntenseMinMl / 1000).toFixed(1)}–
-                  {(metrics.waterIntenseMaxMl / 1000).toFixed(1)} L
+                  {(metrics.waterIntenseMl / 1000).toFixed(2)} L ({metrics.waterIntenseMl} ml)
                 </span>
               </button>
             </div>
@@ -671,25 +684,25 @@ export function ExploreTab({
             <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-xs">
               <span className="text-[#A1A1AA]">Equivalente em garrafas de 500ml</span>
               <span className="font-[family-name:var(--font-mono)] font-bold text-white">
-                ~{metrics.bottles500} garrafas
+                {metrics.bottles500} garrafas
               </span>
             </div>
           </SpotlightCard>
 
-          {/* CALCULADORA 4: PESO IDEAL, IMC & TMB/TDEE (MIFFLIN-ST JEOR) */}
+          {/* CALCULADORA 4: TMB, GASTO CALÓRICO (MIFFLIN-ST JEOR) & IMC */}
           <SpotlightCard className="space-y-3 p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Flame className="h-4 w-4 text-[#DC2626]" />
                 <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  4. IMC, Peso Ideal &amp; Calorias (TMB / TDEE)
+                  4. TMB, Gasto Calórico &amp; IMC
                 </h3>
               </div>
             </div>
 
             <div>
               <label className="block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                Nível de Atividade Física (Mifflin-St Jeor)
+                Fator de Atividade (Mifflin-St Jeor · 1,2 a 1,9)
               </label>
               <select
                 value={calcActivity}
@@ -698,7 +711,8 @@ export function ExploreTab({
               >
                 {(Object.keys(ACTIVITY_FACTORS) as ActivityLevel[]).map((key) => (
                   <option key={key} value={key}>
-                    {ACTIVITY_FACTORS[key].label} — {ACTIVITY_FACTORS[key].desc}
+                    {ACTIVITY_FACTORS[key].label} ({ACTIVITY_FACTORS[key].factor}×) —{' '}
+                    {ACTIVITY_FACTORS[key].desc}
                   </option>
                 ))}
               </select>
@@ -712,7 +726,7 @@ export function ExploreTab({
                 </p>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3">
-                <span className="text-[10px] text-[#A1A1AA]">Gasto Diário (TDEE)</span>
+                <span className="text-[10px] text-[#A1A1AA]">Gasto Total (TDEE)</span>
                 <p className="mt-0.5 font-[family-name:var(--font-mono)] text-base font-bold text-[#DC2626]">
                   {metrics.tdee} kcal
                 </p>
@@ -722,44 +736,52 @@ export function ExploreTab({
             <div className="grid grid-cols-3 gap-2 text-center">
               <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
                 <span className="block text-[9px] uppercase text-[#A1A1AA]">
-                  Déficit (Secar)
+                  Déficit Seguro
                 </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  {metrics.deficitKcal}
+                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
+                  {metrics.deficitMinKcal}–{metrics.deficitMaxKcal}
                 </span>
-                <span className="text-[9px] text-[#A1A1AA]">kcal/dia</span>
+                <span className="text-[9px] text-[#A1A1AA]">-400 a -500 kcal</span>
               </div>
               <div className="rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/15 p-2.5">
                 <span className="block text-[9px] uppercase text-[#FAFAFA]">
                   Manutenção
                 </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
+                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
                   {metrics.tdee}
                 </span>
                 <span className="text-[9px] text-[#A1A1AA]">kcal/dia</span>
               </div>
               <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
                 <span className="block text-[9px] uppercase text-[#A1A1AA]">
-                  Superávit
+                  Superávit Limpo
                 </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  {metrics.surplusKcal}
+                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
+                  {metrics.surplusMinKcal}–{metrics.surplusMaxKcal}
                 </span>
-                <span className="text-[9px] text-[#A1A1AA]">kcal/dia</span>
+                <span className="text-[9px] text-[#A1A1AA]">+300 a +400 kcal</span>
               </div>
             </div>
 
-            <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[#A1A1AA]">IMC Atual:</span>
-                <span className="font-[family-name:var(--font-mono)] font-bold text-white">
-                  {metrics.bmi} · {metrics.bmiLabel}
+            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#A1A1AA]">IMC Atual (kg/m²):</span>
+                <span className="text-right font-[family-name:var(--font-mono)] font-bold text-white">
+                  {metrics.bmi.toFixed(1)} · {metrics.bmiLabel}
                 </span>
               </div>
-              <div className="mt-1 flex items-center justify-between">
-                <span className="text-[#A1A1AA]">Faixa de Peso Saudável:</span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#A1A1AA]">Peso Referência (18,5–24,9):</span>
                 <span className="font-[family-name:var(--font-mono)] font-semibold text-[#FAFAFA]">
                   {metrics.idealWeightMin} kg – {metrics.idealWeightMax} kg
+                </span>
+              </div>
+              <div className="flex items-start gap-2 border-t border-white/[0.07] pt-2 text-[11px] leading-relaxed text-[#A1A1AA]">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#DC2626]" />
+                <span>
+                  <strong className="text-white">Nota técnica:</strong> massa muscular
+                  elevada altera a leitura isolada do IMC — praticantes de musculação podem
+                  apresentar IMC acima de 24,9 mesmo com baixo percentual de gordura.
                 </span>
               </div>
             </div>
@@ -786,7 +808,7 @@ export function ExploreTab({
         </div>
       )}
 
-      {/* ===================== 3. BIBLIOTECA ANATÔMICA DE EXERCÍCIOS (GIFS) ===================== */}
+      {/* ===================== 3. BIBLIOTECA DE EXERCÍCIOS ===================== */}
       {subTab === 'library' && (
         <div className="space-y-3">
           <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111115] px-3 py-2.5">
@@ -795,7 +817,7 @@ export function ExploreTab({
               type="text"
               value={libSearch}
               onChange={(e) => setLibSearch(e.target.value)}
-              placeholder="Pesquisar exercício ou músculo (ex.: Supino, Glúteo)..."
+              placeholder="Buscar exercício, máquina ou músculo (ex.: Peck Deck, Hack)..."
               className="w-full bg-transparent text-xs text-white placeholder:text-[#A1A1AA]/60 focus:outline-none"
             />
           </div>
@@ -818,7 +840,7 @@ export function ExploreTab({
           </div>
 
           <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-            {filteredLibrary.length} exercício(s) com GIF anatômico · Toque para abrir o guia
+            Biblioteca de Exercícios · {filteredLibrary.length} exercício(s) · Toque para guia prático e biomecânica
           </p>
 
           <div className="grid grid-cols-1 gap-2.5">

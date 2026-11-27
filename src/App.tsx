@@ -6,6 +6,13 @@ import { BottomTabBar } from './components/BottomTabBar.tsx';
 import { RestTimerPill } from './components/RestTimerPill.tsx';
 import { AuthScreen } from './components/auth/AuthScreen.tsx';
 import { CompleteWhatsAppScreen } from './components/auth/CompleteWhatsAppScreen.tsx';
+import { DiagnosticOnboardingScreen } from './components/auth/DiagnosticOnboardingScreen.tsx';
+import {
+  AuthLoadingShell,
+  ProtectedRoute,
+  PublicOnlyRoute,
+} from './components/auth/ProtectedRoute.tsx';
+import { ResetPasswordScreen } from './components/auth/ResetPasswordScreen.tsx';
 import { ExerciseDetailSheet } from './components/ExerciseDetailSheet.tsx';
 import {
   WorkoutManagerModal,
@@ -15,18 +22,31 @@ import { WorkoutCompleteModal } from './components/WorkoutCompleteModal.tsx';
 import { HomeDashboardTab } from './components/tabs/HomeDashboardTab.tsx';
 import { TrainingTab } from './components/tabs/TrainingTab.tsx';
 import { ExploreTab, type ExploreSubTab } from './components/tabs/ExploreTab.tsx';
-import { ProfileTab } from './components/tabs/ProfileTab.tsx';
+import { ProfileTab, type ProfileSubView } from './components/tabs/ProfileTab.tsx';
 import type { ConsultationCategoryId } from './config/contact.ts';
-import { getTodayIso } from './data/defaultData.ts';
+import { useAuth } from './contexts/AuthContext.tsx';
+import {
+  DEFAULT_LEADS,
+  DEFAULT_ROTEIROS,
+  DEFAULT_TRAINER_NOTIFICATIONS,
+  DEFAULT_USER_PROFILE,
+  DEFAULT_WEIGHT_ENTRIES,
+  DEFAULT_WORKOUT_DIVISIONS,
+  DEFAULT_WORKOUT_HISTORY,
+  DEFAULT_WORKOUT_REQUESTS,
+  getTodayIso,
+} from './data/defaultData.ts';
 import {
   checkBackendHealth,
   fetchCuriositiesFromServer,
   fetchLeadsFromServer,
+  fetchMyProfileFromServer,
   fetchRoteirosFromServer,
   fetchTrainerNotifications,
   fetchWorkoutRequests,
   flushSyncQueue,
   forceGenerateCuriosities,
+  markTrainerNotificationReadOnServer,
   publishManualCuriosity,
   syncOrQueue,
   type HealthStatus,
@@ -36,20 +56,14 @@ import {
   playRestCompleteBeep,
   triggerHaptic,
 } from './lib/integrations.ts';
+import { pathToTab, tabToPath, useRouter } from './lib/router.tsx';
 import { localStore } from './lib/storage.ts';
-import {
-  cleanOAuthUrlParams,
-  completeOAuthPopupCallback,
-  getSupabaseClient,
-  isOAuthPopupWindow,
-  mapSupabaseSessionToApp,
-  parseOAuthUrlError,
-} from './lib/supabaseClient.ts';
 import type {
   ActivityLevel,
   AuthSession,
   BodyWeightEntry,
   ConsultationLead,
+  DiagnosticOnboarding,
   ExerciseLibraryItem,
   RestTimerState,
   SavedRoteiro,
@@ -58,6 +72,7 @@ import type {
   TrainerNotification,
   TrainingCuriosity,
   UserProfile,
+  UserRole,
   WorkoutDivision,
   WorkoutHistoryEntry,
   WorkoutRequestPayload,
@@ -69,12 +84,23 @@ function isValidWhatsApp(phone?: string): boolean {
 }
 
 export function App() {
-  const [isOAuthPopup] = useState<boolean>(() => isOAuthPopupWindow());
-  const [authSession, setAuthSession] = useState<AuthSession | null>(() =>
-    localStore.loadAuthSession()
-  );
-  const [activeTab, setActiveTab] = useState<TabId>('home');
+  const {
+    status: authStatus,
+    isOAuthPopup,
+    isPasswordRecovery,
+    session: authSession,
+    authError,
+    clearAuthError,
+    updateSessionRole,
+    updateSessionContact,
+    signOut,
+  } = useAuth();
+  const { pathname, redirectTarget, navigate } = useRouter();
+
+  const activeTab: TabId = useMemo(() => pathToTab(pathname), [pathname]);
   const [exploreSubTab, setExploreSubTab] = useState<ExploreSubTab>('curiosities');
+  const [profileSubView, setProfileSubView] = useState<ProfileSubView>('menu');
+  const [redoingDiagnostic, setRedoingDiagnostic] = useState(false);
 
   const [profile, setProfile] = useState<UserProfile>(() => localStore.loadProfile());
   const [divisions, setDivisions] = useState<WorkoutDivision[]>(() =>
@@ -142,6 +168,7 @@ export function App() {
   });
 
   const toastTimerRef = useRef<number>(0);
+  const lastHydratedUserIdRef = useRef<string | null>(null);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -149,111 +176,235 @@ export function App() {
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
   }, []);
 
-  // Persistência local offline-first
-  useEffect(() => localStore.saveAuthSession(authSession), [authSession]);
-  useEffect(() => localStore.saveProfile(profile), [profile]);
-  useEffect(() => localStore.saveDivisions(divisions), [divisions]);
-  useEffect(() => localStore.saveHistory(history), [history]);
-  useEffect(() => localStore.saveWeightEntries(weightEntries), [weightEntries]);
-  useEffect(() => localStore.saveCuriosities(curiosities), [curiosities]);
-  useEffect(() => localStore.saveNotifications(notifications), [notifications]);
-  useEffect(() => localStore.saveWorkoutRequests(workoutRequests), [workoutRequests]);
-  useEffect(() => localStore.saveLeads(leads), [leads]);
-  useEffect(() => localStore.saveRoteiros(roteiros), [roteiros]);
+  const navigateToTab = useCallback(
+    (tab: TabId) => {
+      if (tab === 'profile') {
+        setProfileSubView('menu');
+      }
+      navigate(tabToPath(tab));
+    },
+    [navigate]
+  );
 
-  // Se esta janela for o pop-up de retorno do OAuth Supabase, conclui a troca PKCE e fecha
+  // Exibe erros globais de autenticação via toast quando fora da tela de login
   useEffect(() => {
-    if (!isOAuthPopup) return;
-    void completeOAuthPopupCallback();
-  }, [isOAuthPopup]);
-
-  // Escuta Supabase Auth (retorno do OAuth Google por pop-up ou redirect + sessão ativa)
-  useEffect(() => {
-    if (isOAuthPopup) return;
-
-    const urlErr = parseOAuthUrlError();
-    if (urlErr) {
-      showToast(urlErr);
-      cleanOAuthUrlParams();
+    if (authError && pathname !== '/login' && pathname !== '/signup') {
+      showToast(authError);
+      clearAuthError();
     }
+  }, [authError, pathname, showToast, clearAuthError]);
 
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
+  // Persistência local offline-first (somente quando autenticado)
+  useEffect(() => {
+    if (authSession) {
+      localStore.saveAuthSession(authSession);
+    }
+  }, [authSession]);
+  useEffect(() => {
+    if (authSession) localStore.saveProfile(profile);
+  }, [authSession, profile]);
+  useEffect(() => {
+    if (authSession) localStore.saveDivisions(divisions);
+  }, [authSession, divisions]);
+  useEffect(() => {
+    if (authSession) localStore.saveHistory(history);
+  }, [authSession, history]);
+  useEffect(() => {
+    if (authSession) localStore.saveWeightEntries(weightEntries);
+  }, [authSession, weightEntries]);
+  useEffect(() => localStore.saveCuriosities(curiosities), [curiosities]);
+  useEffect(() => {
+    if (authSession) localStore.saveNotifications(notifications);
+  }, [authSession, notifications]);
+  useEffect(() => {
+    if (authSession) localStore.saveWorkoutRequests(workoutRequests);
+  }, [authSession, workoutRequests]);
+  useEffect(() => {
+    if (authSession) localStore.saveLeads(leads);
+  }, [authSession, leads]);
+  useEffect(() => {
+    if (authSession) localStore.saveRoteiros(roteiros);
+  }, [authSession, roteiros]);
 
-    const applySupabaseSession = (
-      supaSession: NonNullable<Parameters<typeof mapSupabaseSessionToApp>[0]>
+  // Sincroniza dados da sessão Supabase Auth + perfil autoritativo do servidor (`/api/alunos/me`)
+  const applyAuthenticatedProfile = useCallback(
+    (
+      session: AuthSession,
+      extra?: {
+        displayName?: string;
+        email?: string;
+        whatsapp?: string;
+        photoUrl?: string;
+        role?: UserRole;
+      }
     ) => {
-      const mapped = mapSupabaseSessionToApp(supaSession);
-      cleanOAuthUrlParams();
-      setAuthSession(mapped.session);
       setProfile((prev) => {
-        const isSameUser = prev.id === mapped.session.userId;
-        const next: UserProfile = {
-          ...prev,
-          id: mapped.session.userId,
+        const isSameUser = prev.id === session.userId;
+        const base = isSameUser ? prev : DEFAULT_USER_PROFILE;
+        return {
+          ...base,
+          id: session.userId,
           displayName:
-            isSameUser && prev.displayName && prev.displayName !== 'Atleta EGYM'
+            extra?.displayName ||
+            session.displayName ||
+            (isSameUser && prev.displayName !== 'Atleta EGYM'
               ? prev.displayName
-              : mapped.extra.displayName,
-          email: mapped.extra.email || (isSameUser ? prev.email : ''),
-          whatsapp: (isSameUser ? prev.whatsapp : '') || mapped.extra.whatsapp,
-          photoUrl:
-            mapped.extra.photoUrl ?? (isSameUser ? prev.photoUrl : undefined),
+              : 'Atleta EGYM'),
+          email: extra?.email ?? session.email ?? base.email,
+          whatsapp: extra?.whatsapp || session.whatsapp || base.whatsapp,
+          photoUrl: extra?.photoUrl ?? session.photoUrl ?? base.photoUrl,
+          role:
+            extra?.role === 'PROFISSIONAL' || session.role === 'PROFISSIONAL'
+              ? 'PROFISSIONAL'
+              : isSameUser
+                ? prev.role
+                : 'ALUNO',
           updatedAt: new Date().toISOString(),
         };
-        void syncOrQueue('/api/alunos', { ...next });
-        return next;
       });
-    };
+    },
+    []
+  );
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        applySupabaseSession(data.session);
+  // Quando a sessão Supabase muda (login, reload ou troca de conta), hidrata o perfil real do backend
+  useEffect(() => {
+    if (authStatus !== 'authenticated' || !authSession) {
+      if (authStatus === 'unauthenticated') {
+        lastHydratedUserIdRef.current = null;
+      }
+      return;
+    }
+
+    if (lastHydratedUserIdRef.current === authSession.userId) return;
+    lastHydratedUserIdRef.current = authSession.userId;
+
+    // Se trocou para outro usuário diferente do cache local, limpa dados privados anteriores
+    const cachedProfile = localStore.loadProfile();
+    if (
+      cachedProfile.id &&
+      cachedProfile.id !== 'egym-aluno-local' &&
+      cachedProfile.id !== authSession.userId
+    ) {
+      localStore.clearUserScopedData();
+      setDivisions(DEFAULT_WORKOUT_DIVISIONS);
+      setHistory(DEFAULT_WORKOUT_HISTORY);
+      setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
+      setNotifications([]);
+      setWorkoutRequests([]);
+      setLeads([]);
+      setRoteiros([]);
+    }
+
+    applyAuthenticatedProfile(authSession);
+
+    let cancelled = false;
+    void fetchMyProfileFromServer().then((res) => {
+      if (cancelled || !res) return;
+      const serverRole: UserRole =
+        res.role === 'PROFISSIONAL' || res.aluno?.role === 'PROFISSIONAL'
+          ? 'PROFISSIONAL'
+          : authSession.role;
+
+      if (serverRole !== authSession.role) {
+        updateSessionRole(serverRole);
+      }
+
+      if (res.aluno) {
+        const a = res.aluno;
+        setProfile((prev) => ({
+          ...prev,
+          id: authSession.userId,
+          displayName: a.nome || prev.displayName,
+          email: a.email || authSession.email || prev.email,
+          whatsapp: a.whatsapp || prev.whatsapp,
+          photoUrl: a.photoUrl || prev.photoUrl,
+          role: serverRole,
+          consultancyStatus:
+            a.statusConsultoria === 'ativo_ej' ? 'ativo_ej' : prev.consultancyStatus,
+          goal: a.objetivo || prev.goal,
+          sex: a.sexo === 'feminino' ? 'feminino' : 'masculino',
+          age: a.idade || prev.age,
+          heightCm: a.alturaCm || prev.heightCm,
+          currentWeightKg: a.pesoAtualKg || prev.currentWeightKg,
+          targetWeightKg: a.pesoMetaKg || prev.targetWeightKg,
+          activityLevel: (a.nivelAtividade as ActivityLevel) || prev.activityLevel,
+          weeklyGoalDays: a.metaSemanalDias || prev.weeklyGoalDays,
+          activePlanName: a.planoAtivo || prev.activePlanName,
+          onboardingCompleted:
+            typeof a.diagnosticoConcluido === 'boolean'
+              ? a.diagnosticoConcluido || prev.onboardingCompleted
+              : prev.onboardingCompleted,
+          diagnostic: a.diagnosticoOnboarding ?? prev.diagnostic,
+          dailyProteinMinG: a.metaProteinaMinG ?? prev.dailyProteinMinG,
+          dailyProteinMaxG: a.metaProteinaMaxG ?? prev.dailyProteinMaxG,
+          dailyCreatineG: a.metaCreatinaG ?? prev.dailyCreatineG,
+          dailyWaterMl: a.metaAguaMl ?? prev.dailyWaterMl,
+          dailyCaloriesTarget: a.metaCalorias ?? prev.dailyCaloriesTarget,
+          updatedAt: new Date().toISOString(),
+        }));
       }
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        if (session) {
-          applySupabaseSession(session);
-        }
-      }
-    );
-
     return () => {
-      listener.subscription.unsubscribe();
+      cancelled = true;
     };
-  }, [isOAuthPopup, showToast]);
+  }, [authStatus, authSession, applyAuthenticatedProfile, updateSessionRole]);
 
-  // Sincronização híbrida com Supabase + cache local
+  // Redirecionamento da rota `/auth-callback` assim que a sessão é resolvida
+  useEffect(() => {
+    if (pathname !== '/auth-callback') return;
+    if (authStatus === 'loading') return;
+
+    if (isPasswordRecovery) {
+      navigate('/reset-password', { replace: true });
+    } else if (authStatus === 'authenticated' && authSession) {
+      navigate(redirectTarget, { replace: true });
+    } else {
+      navigate('/login', { replace: true });
+    }
+  }, [pathname, authStatus, authSession, isPasswordRecovery, redirectTarget, navigate]);
+
+  const effectiveRole: UserRole =
+    profile.role === 'PROFISSIONAL' || authSession?.role === 'PROFISSIONAL'
+      ? 'PROFISSIONAL'
+      : 'ALUNO';
+
+  // Sincronização híbrida autenticada com Supabase + cache local
   const refreshHealthAndSync = useCallback(
     async (notify = false) => {
       setIsSyncing(true);
       try {
+        const status = await checkBackendHealth();
+        setHealth(status);
+
+        if (authStatus !== 'authenticated' || !authSession) {
+          return;
+        }
+
+        const isTrainer = effectiveRole === 'PROFISSIONAL';
         const [
-          status,
           queueResult,
-          remoteLeads,
           remoteRoteiros,
-          remoteNotifs,
           remoteRequests,
+          remoteLeads,
+          remoteNotifs,
         ] = await Promise.all([
-          checkBackendHealth(),
           flushSyncQueue(),
-          fetchLeadsFromServer(),
           fetchRoteirosFromServer(),
-          fetchTrainerNotifications(),
           fetchWorkoutRequests(),
+          isTrainer ? fetchLeadsFromServer() : Promise.resolve(null),
+          isTrainer ? fetchTrainerNotifications() : Promise.resolve(null),
         ]);
 
-        setHealth(status);
         setPendingSyncCount(queueResult.remaining);
 
-        if (remoteLeads && remoteLeads.length > 0) setLeads(remoteLeads);
         if (remoteRoteiros && remoteRoteiros.length > 0) setRoteiros(remoteRoteiros);
-        if (remoteNotifs && remoteNotifs.length > 0) setNotifications(remoteNotifs);
         if (remoteRequests && remoteRequests.length > 0) {
           setWorkoutRequests(remoteRequests);
+        }
+        if (isTrainer && remoteLeads && remoteLeads.length > 0) setLeads(remoteLeads);
+        if (isTrainer && remoteNotifs && remoteNotifs.length > 0) {
+          setNotifications(remoteNotifs);
         }
 
         if (notify) {
@@ -269,7 +420,7 @@ export function App() {
         setIsSyncing(false);
       }
     },
-    [showToast]
+    [authStatus, authSession, effectiveRole, showToast]
   );
 
   // Carrega Curiosidades e dispara verificação de 3 dias no backend ao abrir aba Explorar
@@ -351,10 +502,10 @@ export function App() {
 
   const unreadNotificationsCount = useMemo(
     () =>
-      profile.role === 'PROFISSIONAL'
+      effectiveRole === 'PROFISSIONAL'
         ? notifications.filter((n) => !n.lida).length
         : 0,
-    [notifications, profile.role]
+    [notifications, effectiveRole]
   );
 
   const weeklySessionsCount = useMemo(() => {
@@ -415,7 +566,6 @@ export function App() {
         })
       );
 
-      // Inicia o cronômetro geral da sessão automaticamente ao marcar a primeira série
       if (!isSessionTimerRunning) {
         setIsSessionTimerRunning(true);
       }
@@ -489,12 +639,12 @@ export function App() {
           div.id !== divisionId
             ? div
             : {
-                ...div,
-                exercises: div.exercises.map((ex) => ({
-                  ...ex,
-                  sets: ex.sets.map((s) => ({ ...s, completed: false })),
-                })),
-              }
+              ...div,
+              exercises: div.exercises.map((ex) => ({
+                ...ex,
+                sets: ex.sets.map((s) => ({ ...s, completed: false })),
+              })),
+            }
         )
       );
       showToast('Séries desmarcadas para nova execução.');
@@ -557,7 +707,6 @@ export function App() {
       const dateIso = getTodayIso();
 
       const payload = {
-        clientKey: profile.id,
         alunoNome: profile.displayName,
         alunoWhatsapp: profile.whatsapp,
         divisionCode: division.code,
@@ -594,7 +743,6 @@ export function App() {
 
       setHistory((prev) => [newEntry, ...prev]);
 
-      // Cria notificação local imediata para o Painel do Treinador
       const topSummary = exerciseSnapshots
         .slice(0, 2)
         .map(
@@ -603,33 +751,34 @@ export function App() {
         )
         .join(' · ');
 
-      const newNotif: TrainerNotification = {
-        id: `notif-${Date.now()}`,
-        alunoNome: profile.displayName,
-        alunoWhatsapp: profile.whatsapp,
-        fichaCodigo: division.code,
-        fichaTitulo: division.title,
-        duracaoMin: durationMinutes,
-        volumeTotalKg: Math.round(totalVolumeKg),
-        resumoCargas: topSummary,
-        mensagem: `${profile.displayName} finalizou o Treino ${division.code} em ${durationMinutes} min${topSummary ? ` — ${topSummary}` : ''}`,
-        lida: false,
-        createdAt: new Date().toISOString(),
-      };
-      setNotifications((prev) => [newNotif, ...prev]);
+      if (effectiveRole === 'PROFISSIONAL') {
+        const newNotif: TrainerNotification = {
+          id: `notif-${Date.now()}`,
+          alunoNome: profile.displayName,
+          alunoWhatsapp: profile.whatsapp,
+          fichaCodigo: division.code,
+          fichaTitulo: division.title,
+          duracaoMin: durationMinutes,
+          volumeTotalKg: Math.round(totalVolumeKg),
+          resumoCargas: topSummary,
+          mensagem: `${profile.displayName} finalizou o Treino ${division.code} em ${durationMinutes} min${topSummary ? ` — ${topSummary}` : ''}`,
+          lida: false,
+          createdAt: new Date().toISOString(),
+        };
+        setNotifications((prev) => [newNotif, ...prev]);
+      }
 
-      // Limpa checkboxes mantendo as cargas atualizadas e para cronômetros
       setDivisions((prev) =>
         prev.map((div) =>
           div.id !== division.id
             ? div
             : {
-                ...div,
-                exercises: div.exercises.map((ex) => ({
-                  ...ex,
-                  sets: ex.sets.map((s) => ({ ...s, completed: false })),
-                })),
-              }
+              ...div,
+              exercises: div.exercises.map((ex) => ({
+                ...ex,
+                sets: ex.sets.map((s) => ({ ...s, completed: false })),
+              })),
+            }
         )
       );
 
@@ -638,16 +787,15 @@ export function App() {
       setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }));
       setCompletedModalEntry(newEntry);
     },
-    [profile.displayName, profile.id, profile.whatsapp, sessionElapsedSeconds]
+    [effectiveRole, profile.displayName, profile.whatsapp, sessionElapsedSeconds]
   );
 
   const handleCreateDivision = useCallback(
     (created: WorkoutDivision) => {
       setDivisions((prev) => [...prev, created]);
       setActiveDivisionId(created.id);
-      setActiveTab('training');
+      navigateToTab('training');
       void syncOrQueue('/api/fichas', {
-        clientKey: profile.id,
         code: created.code,
         title: created.title,
         focus: created.focus,
@@ -658,7 +806,7 @@ export function App() {
       }).then((res) => setPendingSyncCount(res.pendingCount));
       showToast(`Treino ${created.code} adicionado com sucesso!`);
     },
-    [profile.id, showToast]
+    [navigateToTab, showToast]
   );
 
   const handleSubmitWorkoutRequest = useCallback(
@@ -671,7 +819,6 @@ export function App() {
       observacoes: string;
     }) => {
       const syncRes = await syncOrQueue('/api/solicitacoes', {
-        clientKey: profile.id,
         alunoNome: profile.displayName,
         whatsapp: profile.whatsapp,
         ...reqData,
@@ -689,21 +836,6 @@ export function App() {
         synced: syncRes.synced,
       };
       setWorkoutRequests((prev) => [created, ...prev]);
-
-      setLeads((prev) => [
-        {
-          id: `lead-req-${Date.now()}`,
-          nome: profile.displayName,
-          whatsapp: profile.whatsapp,
-          categoria: 'consultoria_treino',
-          origem: 'egym_solicitacao_treino',
-          mensagem: `${reqData.objetivo} · ${reqData.nivel} · ${reqData.diasSemana}x/sem (${reqData.localTreino})`,
-          status: 'novo',
-          createdAt: new Date().toISOString(),
-          synced: syncRes.synced,
-        },
-        ...prev,
-      ]);
       showToast('Solicitação enviada à EJ Consultoria!');
     },
     [profile.displayName, profile.id, profile.whatsapp, showToast]
@@ -711,8 +843,17 @@ export function App() {
 
   const handleSaveProfile = useCallback(
     async (updated: UserProfile) => {
-      setProfile(updated);
-      const res = await syncOrQueue('/api/alunos', { ...updated });
+      // Nunca permite elevação de privilégio no cliente
+      const safeUpdated: UserProfile = {
+        ...updated,
+        role: effectiveRole,
+      };
+      setProfile(safeUpdated);
+      updateSessionContact({
+        displayName: safeUpdated.displayName,
+        whatsapp: safeUpdated.whatsapp,
+      });
+      const res = await syncOrQueue('/api/alunos', { ...safeUpdated });
       setPendingSyncCount(res.pendingCount);
       showToast(
         res.synced
@@ -720,7 +861,7 @@ export function App() {
           : 'Perfil salvo no dispositivo.'
       );
     },
-    [showToast]
+    [effectiveRole, showToast, updateSessionContact]
   );
 
   const handleSaveCalculatorTargets = useCallback(
@@ -741,6 +882,7 @@ export function App() {
       const updated: UserProfile = {
         ...profile,
         ...targets,
+        role: effectiveRole,
         updatedAt: new Date().toISOString(),
       };
       setProfile(updated);
@@ -748,7 +890,7 @@ export function App() {
       setPendingSyncCount(res.pendingCount);
       showToast('Metas de proteína, creatina, água e calorias salvas no perfil!');
     },
-    [profile, showToast]
+    [effectiveRole, profile, showToast]
   );
 
   const handleForceGenerateCuriosities = useCallback(async () => {
@@ -759,7 +901,7 @@ export function App() {
         setCuriosities((prev) => [...generated, ...prev].slice(0, 40));
         showToast('3 novas curiosidades científicas geradas com Gemini!');
       } else {
-        showToast('Não foi possível gerar novas curiosidades agora.');
+        showToast('Não foi possível gerar novas curiosidades (verifique permissão de treinador).');
       }
     } finally {
       setGeneratingCuriosities(false);
@@ -775,13 +917,11 @@ export function App() {
       fonteCientifica: string;
     }) => {
       const published = await publishManualCuriosity(input);
-      const item: TrainingCuriosity = published ?? {
-        ...input,
-        id: `cur-man-${Date.now()}`,
-        criadoEm: new Date().toISOString(),
-        geradoPor: 'treinador',
-      };
-      setCuriosities((prev) => [item, ...prev]);
+      if (!published) {
+        showToast('Apenas contas de treinador podem publicar dicas científicas.');
+        return;
+      }
+      setCuriosities((prev) => [published, ...prev]);
       showToast('Dica publicada no Feed Científico!');
     },
     [showToast]
@@ -812,361 +952,458 @@ export function App() {
     [profile.displayName, profile.whatsapp]
   );
 
+  const handleCompleteDiagnostic = useCallback(
+    async (diagnostic: DiagnosticOnboarding) => {
+      const updated: UserProfile = {
+        ...profile,
+        goal: diagnostic.objetivoFisico || profile.goal,
+        weeklyGoalDays: diagnostic.frequenciaSemanal || profile.weeklyGoalDays,
+        onboardingCompleted: true,
+        diagnostic,
+        role: effectiveRole,
+        updatedAt: new Date().toISOString(),
+      };
+      setProfile(updated);
+      const res = await syncOrQueue('/api/alunos', { ...updated });
+      setPendingSyncCount(res.pendingCount);
+      setRedoingDiagnostic(false);
+      showToast(
+        redoingDiagnostic
+          ? 'Diagnóstico atualizado com sucesso!'
+          : 'Diagnóstico concluído! Bem-vindo ao EGYM.'
+      );
+      if (redoingDiagnostic) {
+        setProfileSubView('diagnostic');
+        navigate('/profile', { replace: true });
+      } else {
+        navigate(redirectTarget, { replace: true });
+      }
+    },
+    [effectiveRole, navigate, profile, redirectTarget, redoingDiagnostic, showToast]
+  );
+
   const handleSignOut = useCallback(async () => {
-    const supabase = getSupabaseClient();
-    if (supabase) {
-      await supabase.auth.signOut().catch(() => {});
-    }
-    setAuthSession(null);
-    setActiveTab('home');
-  }, []);
+    await signOut();
+    localStore.clearUserScopedData();
+    lastHydratedUserIdRef.current = null;
+    setProfile(DEFAULT_USER_PROFILE);
+    setDivisions(DEFAULT_WORKOUT_DIVISIONS);
+    setHistory(DEFAULT_WORKOUT_HISTORY);
+    setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
+    setNotifications(DEFAULT_TRAINER_NOTIFICATIONS);
+    setWorkoutRequests(DEFAULT_WORKOUT_REQUESTS);
+    setLeads(DEFAULT_LEADS);
+    setRoteiros(DEFAULT_ROTEIROS);
+    setPendingSyncCount(0);
+    setIsSessionTimerRunning(false);
+    setSessionElapsedSeconds(0);
+    setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }));
+    navigate('/login', { replace: true });
+  }, [signOut, navigate]);
 
   // ===================== CALLBACK POP-UP OAUTH SUPABASE =====================
   if (isOAuthPopup) {
-    return (
-      <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#09090B] px-6 text-center text-[#FAFAFA]">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-[#DC2626]" />
-        <p className="mt-4 font-[family-name:var(--font-display)] text-base font-bold tracking-[0.18em]">
-          EGYM
-        </p>
-        <p className="mt-1.5 text-xs text-[#A1A1AA]">
-          Concluindo login com o Google via Supabase...
-        </p>
-      </div>
-    );
+    return <AuthLoadingShell label="Concluindo login com o Google via Supabase..." />;
   }
 
-  // ===================== GATE 1: AUTENTICAÇÃO =====================
-  if (!authSession) {
+  // ===================== CALLBACK REDIRECT OAUTH / EMAIL OTP =====================
+  if (pathname === '/auth-callback') {
+    return <AuthLoadingShell label="Validando credenciais no Supabase Auth..." />;
+  }
+
+  // ===================== RECUPERAÇÃO / REDEFINIÇÃO DE SENHA =====================
+  if (pathname === '/reset-password' || isPasswordRecovery) {
+    return <ResetPasswordScreen />;
+  }
+
+  // ===================== ROTAS PÚBLICAS: /login e /signup =====================
+  if (pathname === '/login' || pathname === '/signup') {
     return (
-      <>
+      <PublicOnlyRoute>
         <AppSplash />
         <AuthScreen
+          initialFlow={pathname === '/signup' ? 'signup' : 'login'}
           onAuthenticated={(session, extra) => {
-            setAuthSession(session);
-            setProfile((prev) => {
-              const isSameUser = prev.id === session.userId;
-              const next: UserProfile = {
-                ...prev,
-                id: session.userId,
-                displayName:
-                  extra?.displayName ||
-                  session.displayName ||
-                  (isSameUser ? prev.displayName : 'Atleta EGYM'),
-                email:
-                  extra?.email ?? session.email ?? (isSameUser ? prev.email : ''),
-                whatsapp:
-                  extra?.whatsapp ||
-                  session.whatsapp ||
-                  (isSameUser ? prev.whatsapp : ''),
-                photoUrl:
-                  extra?.photoUrl ??
-                  session.photoUrl ??
-                  (isSameUser ? prev.photoUrl : undefined),
-                updatedAt: new Date().toISOString(),
-              };
-              void syncOrQueue('/api/alunos', { ...next });
-              return next;
-            });
+            applyAuthenticatedProfile(session, extra);
+            const hasPhone = isValidWhatsApp(extra?.whatsapp || session.whatsapp);
+            if (hasPhone) {
+              navigate(redirectTarget, { replace: true });
+            } else {
+              const query =
+                redirectTarget !== '/'
+                  ? `?redirect=${encodeURIComponent(redirectTarget)}`
+                  : '';
+              navigate(`/complete-profile${query}`, { replace: true });
+            }
           }}
         />
-      </>
+      </PublicOnlyRoute>
     );
   }
 
-  // ===================== GATE 2: WHATSAPP OBRIGATÓRIO =====================
-  if (!isValidWhatsApp(profile.whatsapp)) {
+  // ===================== ROTA PROTEGIDA DE WHATSAPP: /complete-profile =====================
+  const hasWhatsApp = isValidWhatsApp(profile.whatsapp || authSession?.whatsapp);
+  const hasCompletedOnboarding = Boolean(profile.onboardingCompleted);
+
+  if (pathname === '/complete-profile') {
     return (
-      <CompleteWhatsAppScreen
-        displayName={profile.displayName}
-        initialGoal={profile.goal}
-        onComplete={async ({ displayName, whatsapp, goal }) => {
-          const updated: UserProfile = {
-            ...profile,
-            displayName,
-            whatsapp,
-            goal,
-            updatedAt: new Date().toISOString(),
-          };
-          setProfile(updated);
-          setAuthSession((prev) => (prev ? { ...prev, whatsapp, displayName } : prev));
-          await syncOrQueue('/api/alunos', { ...updated });
-          showToast('WhatsApp vinculado! Bem-vindo ao EGYM.');
-        }}
-      />
+      <ProtectedRoute requireWhatsApp={false} effectiveRole={effectiveRole}>
+        <CompleteWhatsAppScreen
+          displayName={profile.displayName}
+          onSignOut={() => void handleSignOut()}
+          onComplete={async ({ displayName, whatsapp }) => {
+            const updated: UserProfile = {
+              ...profile,
+              displayName,
+              whatsapp,
+              role: effectiveRole,
+              updatedAt: new Date().toISOString(),
+            };
+            setProfile(updated);
+            updateSessionContact({ displayName, whatsapp });
+            await syncOrQueue('/api/alunos', { ...updated });
+            if (updated.onboardingCompleted) {
+              showToast('WhatsApp vinculado! Bem-vindo ao EGYM.');
+              navigate(redirectTarget, { replace: true });
+            } else {
+              const query =
+                redirectTarget !== '/'
+                  ? `?redirect=${encodeURIComponent(redirectTarget)}`
+                  : '';
+              navigate(`/onboarding${query}`, { replace: true });
+            }
+          }}
+        />
+      </ProtectedRoute>
     );
   }
 
-  // ===================== APP PRINCIPAL (4 ABAS NATIVAS) =====================
+  // ===================== ROTA PROTEGIDA DE ONBOARDING (6 PERGUNTAS): /onboarding =====================
+  if (pathname === '/onboarding' || redoingDiagnostic) {
+    return (
+      <ProtectedRoute
+        requireWhatsApp
+        hasWhatsApp={hasWhatsApp}
+        requireOnboarding={false}
+        effectiveRole={effectiveRole}
+      >
+        <DiagnosticOnboardingScreen
+          studentName={profile.displayName}
+          initialValues={profile.diagnostic}
+          isRedo={redoingDiagnostic}
+          onCancel={
+            redoingDiagnostic
+              ? () => {
+                  setRedoingDiagnostic(false);
+                  setProfileSubView('diagnostic');
+                  navigate('/profile', { replace: true });
+                }
+              : undefined
+          }
+          onComplete={handleCompleteDiagnostic}
+        />
+      </ProtectedRoute>
+    );
+  }
+
+  // ===================== ROTAS PROTEGIDAS PRINCIPAIS (/, /training, /explore, /profile, /trainer) =====================
+  const isTrainerRoute = pathname === '/trainer';
+
   return (
-    <div className="relative min-h-dvh w-full bg-[#09090B] text-[#FAFAFA]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          background:
-            'radial-gradient(62% 36% at 50% 0%, rgba(153, 27, 27, 0.13) 0%, rgba(17, 17, 21, 0.32) 46%, #09090B 100%)',
-        }}
-      />
-
-      <AppSplash />
-
-      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
-        <AppHeader
-          profile={profile}
-          health={health}
-          pendingSyncCount={pendingSyncCount}
-          isSyncing={isSyncing}
-          onSyncClick={() => void refreshHealthAndSync(true)}
-          onProfileClick={() => setActiveTab('profile')}
-        />
-
-        {/* Toast flutuante */}
-        <AnimatePresence>
-          {toast && (
-            <motion.div
-              initial={{ opacity: 0, y: -14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
-              transition={SPRING_NATIVE}
-              className="fixed inset-x-0 z-50 mx-auto w-full max-w-md px-4"
-              style={{ top: 'calc(max(var(--sat), 0.5rem) + 4rem)' }}
-            >
-              <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/60 px-3.5 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
-                <span className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
-                  {toast}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setToast(null)}
-                  className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]"
-                >
-                  OK
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Conteúdo Principal com Física de Mola Calibrada */}
-        <main
-          className="native-scroll flex-1 px-4 pt-3"
+    <ProtectedRoute
+      requireWhatsApp
+      hasWhatsApp={hasWhatsApp}
+      requireOnboarding
+      hasCompletedOnboarding={hasCompletedOnboarding}
+      effectiveRole={effectiveRole}
+      allowedRoles={isTrainerRoute ? ['PROFISSIONAL'] : undefined}
+      fallbackPath="/profile"
+    >
+      <div className="relative min-h-dvh w-full bg-[#09090B] text-[#FAFAFA]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-0"
           style={{
-            paddingBottom: restTimer.isOpen
-              ? 'calc(max(var(--sab), 0.35rem) + 9.2rem)'
-              : 'calc(max(var(--sab), 0.35rem) + 5.2rem)',
+            background:
+              'radial-gradient(62% 36% at 50% 0%, rgba(153, 27, 27, 0.13) 0%, rgba(17, 17, 21, 0.32) 46%, #09090B 100%)',
           }}
-        >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={SPRING_NATIVE}
-            >
-              {activeTab === 'home' && (
-                <HomeDashboardTab
-                  profile={profile}
-                  divisions={divisions}
-                  activeDivisionId={activeDivisionId}
-                  history={history}
-                  weightEntries={weightEntries}
-                  onOpenDivision={(divId) => {
-                    setActiveDivisionId(divId);
-                    setActiveTab('training');
-                  }}
-                  onNavigateTab={(tab, sub) => {
-                    if (sub) setExploreSubTab(sub);
-                    setActiveTab(tab);
-                  }}
-                  onOpenRequestWorkout={() => {
-                    setWorkoutManagerMode('request_ej');
-                    setWorkoutManagerOpen(true);
-                  }}
-                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
-                />
-              )}
-
-              {activeTab === 'training' && (
-                <TrainingTab
-                  profile={profile}
-                  divisions={divisions}
-                  activeDivisionId={activeDivisionId}
-                  history={history}
-                  weightEntries={weightEntries}
-                  sessionElapsedSeconds={sessionElapsedSeconds}
-                  isSessionTimerRunning={isSessionTimerRunning}
-                  onToggleSessionTimer={() =>
-                    setIsSessionTimerRunning((prev) => !prev)
-                  }
-                  onResetSessionTimer={() => {
-                    setIsSessionTimerRunning(false);
-                    setSessionElapsedSeconds(0);
-                  }}
-                  onToggleTimerSound={() =>
-                    setProfile((prev) => ({
-                      ...prev,
-                      timerSoundEnabled: !prev.timerSoundEnabled,
-                    }))
-                  }
-                  onSelectDivision={setActiveDivisionId}
-                  onToggleSet={handleToggleSet}
-                  onUpdateSetLoad={handleUpdateSetLoad}
-                  onAddSet={handleAddSet}
-                  onResetDivisionSets={handleResetDivisionSets}
-                  onFinishWorkout={handleFinishWorkout}
-                  onOpenWorkoutManager={(mode = 'menu') => {
-                    setWorkoutManagerMode(mode);
-                    setWorkoutManagerOpen(true);
-                  }}
-                  onInspectExercise={setInspectedExercise}
-                  onAddWeightEntry={(weightKg, note) => {
-                    setWeightEntries((prev) => [
-                      ...prev,
-                      {
-                        id: `w-${Date.now()}`,
-                        dateIso: getTodayIso(),
-                        weightKg,
-                        note,
-                      },
-                    ]);
-                    setProfile((prev) => ({
-                      ...prev,
-                      currentWeightKg: weightKg,
-                      updatedAt: new Date().toISOString(),
-                    }));
-                    showToast(`Peso atualizado para ${weightKg.toFixed(1)} kg.`);
-                  }}
-                  onStartRestTimer={startRestTimer}
-                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
-                />
-              )}
-
-              {activeTab === 'explore' && (
-                <ExploreTab
-                  profile={profile}
-                  subTab={exploreSubTab}
-                  curiosities={curiosities}
-                  loadingCuriosities={loadingCuriosities}
-                  generatingCuriosities={generatingCuriosities}
-                  onChangeSubTab={setExploreSubTab}
-                  onForceGenerateCuriosities={handleForceGenerateCuriosities}
-                  onPublishManualCuriosity={handlePublishManualCuriosity}
-                  onSaveCalculatorTargets={handleSaveCalculatorTargets}
-                  onInspectExercise={setInspectedExercise}
-                />
-              )}
-
-              {activeTab === 'profile' && (
-                <ProfileTab
-                  profile={profile}
-                  health={health}
-                  notifications={notifications}
-                  workoutRequests={workoutRequests}
-                  leads={leads}
-                  roteiros={roteiros}
-                  pendingSyncCount={pendingSyncCount}
-                  isSyncing={isSyncing}
-                  onSaveProfile={handleSaveProfile}
-                  onMarkNotificationRead={(id) =>
-                    setNotifications((prev) =>
-                      prev.map((n) => (n.id === id ? { ...n, lida: true } : n))
-                    )
-                  }
-                  onManualSync={() => refreshHealthAndSync(true)}
-                  onOpenRequestWorkout={() => {
-                    setWorkoutManagerMode('request_ej');
-                    setWorkoutManagerOpen(true);
-                  }}
-                  onTrackWhatsAppClick={handleTrackWhatsAppClick}
-                  onSignOut={() => void handleSignOut()}
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
-
-        {/* Cronômetro Flutuante de Descanso */}
-        <RestTimerPill
-          timer={restTimer}
-          onToggleRun={() =>
-            setRestTimer((prev) => ({
-              ...prev,
-              remainingSeconds:
-                prev.remainingSeconds === 0
-                  ? prev.totalSeconds
-                  : prev.remainingSeconds,
-              isRunning: !prev.isRunning,
-            }))
-          }
-          onAdjust={(delta) =>
-            setRestTimer((prev) => ({
-              ...prev,
-              remainingSeconds: Math.max(0, prev.remainingSeconds + delta),
-              totalSeconds: Math.max(
-                prev.totalSeconds,
-                prev.remainingSeconds + delta
-              ),
-            }))
-          }
-          onSetPreset={(seconds) =>
-            setRestTimer((prev) => ({
-              ...prev,
-              remainingSeconds: seconds,
-              totalSeconds: seconds,
-              isRunning: true,
-            }))
-          }
-          onReset={() =>
-            setRestTimer((prev) => ({
-              ...prev,
-              remainingSeconds: prev.totalSeconds,
-              isRunning: false,
-            }))
-          }
-          onClose={() =>
-            setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }))
-          }
         />
 
-        {/* Barra Inferior Nativa (4 Abas: Início, Treinos, Explorar, Perfil) */}
-        <BottomTabBar
-          activeTab={activeTab}
-          onSelectTab={setActiveTab}
-          completedSetsToday={completedSetsToday}
-          unreadNotificationsCount={unreadNotificationsCount}
+        <AppSplash />
+
+        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
+          <AppHeader
+            profile={profile}
+            health={health}
+            pendingSyncCount={pendingSyncCount}
+            isSyncing={isSyncing}
+            onSyncClick={() => void refreshHealthAndSync(true)}
+            onProfileClick={() => navigateToTab('profile')}
+          />
+
+          {/* Toast flutuante */}
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                initial={{ opacity: 0, y: -14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -14 }}
+                transition={SPRING_NATIVE}
+                className="fixed inset-x-0 z-50 mx-auto w-full max-w-md px-4"
+                style={{ top: 'calc(max(var(--sat), 0.5rem) + 4rem)' }}
+              >
+                <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/60 px-3.5 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
+                  <span className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
+                    {toast}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setToast(null)}
+                    className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]"
+                  >
+                    OK
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Conteúdo Principal com Física de Mola Calibrada */}
+          <main
+            className="native-scroll flex-1 px-4 pt-3"
+            style={{
+              paddingBottom: restTimer.isOpen
+                ? 'calc(max(var(--sab), 0.35rem) + 9.2rem)'
+                : 'calc(max(var(--sab), 0.35rem) + 5.2rem)',
+            }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={pathname}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={SPRING_NATIVE}
+              >
+                {activeTab === 'home' && (
+                  <HomeDashboardTab
+                    profile={profile}
+                    divisions={divisions}
+                    activeDivisionId={activeDivisionId}
+                    history={history}
+                    weightEntries={weightEntries}
+                    onOpenDivision={(divId) => {
+                      setActiveDivisionId(divId);
+                      navigateToTab('training');
+                    }}
+                    onNavigateTab={(tab, sub) => {
+                      if (sub) setExploreSubTab(sub);
+                      navigateToTab(tab);
+                    }}
+                    onOpenDiagnostic={() => {
+                      setProfileSubView('diagnostic');
+                      navigate('/profile');
+                    }}
+                    onOpenRequestWorkout={() => {
+                      setWorkoutManagerMode('request_ej');
+                      setWorkoutManagerOpen(true);
+                    }}
+                    onTrackWhatsAppClick={handleTrackWhatsAppClick}
+                  />
+                )}
+
+                {activeTab === 'training' && (
+                  <TrainingTab
+                    profile={profile}
+                    divisions={divisions}
+                    activeDivisionId={activeDivisionId}
+                    history={history}
+                    weightEntries={weightEntries}
+                    sessionElapsedSeconds={sessionElapsedSeconds}
+                    isSessionTimerRunning={isSessionTimerRunning}
+                    onToggleSessionTimer={() =>
+                      setIsSessionTimerRunning((prev) => !prev)
+                    }
+                    onResetSessionTimer={() => {
+                      setIsSessionTimerRunning(false);
+                      setSessionElapsedSeconds(0);
+                    }}
+                    onToggleTimerSound={() =>
+                      setProfile((prev) => ({
+                        ...prev,
+                        timerSoundEnabled: !prev.timerSoundEnabled,
+                      }))
+                    }
+                    onSelectDivision={setActiveDivisionId}
+                    onToggleSet={handleToggleSet}
+                    onUpdateSetLoad={handleUpdateSetLoad}
+                    onAddSet={handleAddSet}
+                    onResetDivisionSets={handleResetDivisionSets}
+                    onFinishWorkout={handleFinishWorkout}
+                    onOpenWorkoutManager={(mode = 'menu') => {
+                      setWorkoutManagerMode(mode);
+                      setWorkoutManagerOpen(true);
+                    }}
+                    onInspectExercise={setInspectedExercise}
+                    onAddWeightEntry={(weightKg, note) => {
+                      setWeightEntries((prev) => [
+                        ...prev,
+                        {
+                          id: `w-${Date.now()}`,
+                          dateIso: getTodayIso(),
+                          weightKg,
+                          note,
+                        },
+                      ]);
+                      setProfile((prev) => ({
+                        ...prev,
+                        currentWeightKg: weightKg,
+                        updatedAt: new Date().toISOString(),
+                      }));
+                      showToast(`Peso atualizado para ${weightKg.toFixed(1)} kg.`);
+                    }}
+                    onStartRestTimer={startRestTimer}
+                    onTrackWhatsAppClick={handleTrackWhatsAppClick}
+                  />
+                )}
+
+                {activeTab === 'explore' && (
+                  <ExploreTab
+                    profile={profile}
+                    subTab={exploreSubTab}
+                    curiosities={curiosities}
+                    loadingCuriosities={loadingCuriosities}
+                    generatingCuriosities={generatingCuriosities}
+                    onChangeSubTab={setExploreSubTab}
+                    onForceGenerateCuriosities={handleForceGenerateCuriosities}
+                    onPublishManualCuriosity={handlePublishManualCuriosity}
+                    onSaveCalculatorTargets={handleSaveCalculatorTargets}
+                    onInspectExercise={setInspectedExercise}
+                  />
+                )}
+
+                {activeTab === 'profile' && (
+                  <ProfileTab
+                    profile={{ ...profile, role: effectiveRole }}
+                    subView={isTrainerRoute ? 'trainer' : profileSubView}
+                    health={health}
+                    history={history}
+                    notifications={notifications}
+                    workoutRequests={workoutRequests}
+                    leads={leads}
+                    roteiros={roteiros}
+                    pendingSyncCount={pendingSyncCount}
+                    isSyncing={isSyncing}
+                    onChangeSubView={(view) => {
+                      setProfileSubView(view);
+                      navigate(view === 'trainer' ? '/trainer' : '/profile');
+                    }}
+                    onSaveProfile={handleSaveProfile}
+                    onMarkNotificationRead={(id) => {
+                      setNotifications((prev) =>
+                        prev.map((n) => (n.id === id ? { ...n, lida: true } : n))
+                      );
+                      void markTrainerNotificationReadOnServer(id);
+                    }}
+                    onManualSync={() => refreshHealthAndSync(true)}
+                    onOpenRequestWorkout={() => {
+                      setWorkoutManagerMode('request_ej');
+                      setWorkoutManagerOpen(true);
+                    }}
+                    onOpenResetPassword={() => navigate('/reset-password')}
+                    onRedoDiagnostic={() => {
+                      setRedoingDiagnostic(true);
+                      navigate('/onboarding');
+                    }}
+                    onTrackWhatsAppClick={handleTrackWhatsAppClick}
+                    onSignOut={() => void handleSignOut()}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
+
+          {/* Cronômetro Flutuante de Descanso */}
+          <RestTimerPill
+            timer={restTimer}
+            onToggleRun={() =>
+              setRestTimer((prev) => ({
+                ...prev,
+                remainingSeconds:
+                  prev.remainingSeconds === 0
+                    ? prev.totalSeconds
+                    : prev.remainingSeconds,
+                isRunning: !prev.isRunning,
+              }))
+            }
+            onAdjust={(delta) =>
+              setRestTimer((prev) => ({
+                ...prev,
+                remainingSeconds: Math.max(0, prev.remainingSeconds + delta),
+                totalSeconds: Math.max(
+                  prev.totalSeconds,
+                  prev.remainingSeconds + delta
+                ),
+              }))
+            }
+            onSetPreset={(seconds) =>
+              setRestTimer((prev) => ({
+                ...prev,
+                remainingSeconds: seconds,
+                totalSeconds: seconds,
+                isRunning: true,
+              }))
+            }
+            onReset={() =>
+              setRestTimer((prev) => ({
+                ...prev,
+                remainingSeconds: prev.totalSeconds,
+                isRunning: false,
+              }))
+            }
+            onClose={() =>
+              setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }))
+            }
+          />
+
+          {/* Barra Inferior Nativa (4 Abas: Início, Treinos, Explorar, Perfil) */}
+          <BottomTabBar
+            activeTab={activeTab}
+            onSelectTab={navigateToTab}
+            completedSetsToday={completedSetsToday}
+            unreadNotificationsCount={unreadNotificationsCount}
+          />
+        </div>
+
+        {/* Pop-up Técnico do Exercício com GIF Anatômico em Loop */}
+        <ExerciseDetailSheet
+          exercise={inspectedExercise}
+          onClose={() => setInspectedExercise(null)}
+        />
+
+        {/* Modal "+ Adicionar / Gerenciar Treino" (3 caminhos completos) */}
+        <WorkoutManagerModal
+          isOpen={workoutManagerOpen}
+          initialMode={workoutManagerMode}
+          profile={profile}
+          nextCodeSuggestion={nextDivisionCode}
+          onClose={() => setWorkoutManagerOpen(false)}
+          onInspectExercise={setInspectedExercise}
+          onCreateDivision={handleCreateDivision}
+          onSubmitWorkoutRequest={handleSubmitWorkoutRequest}
+        />
+
+        {/* Pop-up de Conquista ao Finalizar Treino */}
+        <WorkoutCompleteModal
+          entry={completedModalEntry}
+          weeklyCount={weeklySessionsCount}
+          weeklyGoal={profile.weeklyGoalDays}
+          studentName={profile.displayName}
+          onClose={() => setCompletedModalEntry(null)}
         />
       </div>
-
-      {/* Pop-up Técnico do Exercício com GIF Anatômico em Loop */}
-      <ExerciseDetailSheet
-        exercise={inspectedExercise}
-        onClose={() => setInspectedExercise(null)}
-      />
-
-      {/* Modal "+ Adicionar / Gerenciar Treino" (3 caminhos completos) */}
-      <WorkoutManagerModal
-        isOpen={workoutManagerOpen}
-        initialMode={workoutManagerMode}
-        profile={profile}
-        nextCodeSuggestion={nextDivisionCode}
-        onClose={() => setWorkoutManagerOpen(false)}
-        onInspectExercise={setInspectedExercise}
-        onCreateDivision={handleCreateDivision}
-        onSubmitWorkoutRequest={handleSubmitWorkoutRequest}
-      />
-
-      {/* Pop-up de Conquista ao Finalizar Treino */}
-      <WorkoutCompleteModal
-        entry={completedModalEntry}
-        weeklyCount={weeklySessionsCount}
-        weeklyGoal={profile.weeklyGoalDays}
-        studentName={profile.displayName}
-        onClose={() => setCompletedModalEntry(null)}
-      />
-    </div>
+    </ProtectedRoute>
   );
 }
 

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Loader2,
   Lock,
   Mail,
@@ -16,16 +17,13 @@ import {
   formatBrazilianPhone,
   normalizeBrazilianPhoneDigits,
 } from '../../config/contact.ts';
-import { backendLogin, backendRegister } from '../../lib/api.ts';
-import {
-  getSupabaseClient,
-  isSupabaseAuthConfigured,
-  signInWithGoogleSupabasePopup,
-} from '../../lib/supabaseClient.ts';
+import { useAuth } from '../../contexts/AuthContext.tsx';
+import { useRouter } from '../../lib/router.tsx';
 import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
-import type { AuthSession } from '../../types/app.ts';
+import type { AuthSession, UserRole } from '../../types/app.ts';
 
 interface AuthScreenProps {
+  initialFlow?: 'login' | 'signup';
   onAuthenticated: (
     session: AuthSession,
     extra?: {
@@ -33,24 +31,56 @@ interface AuthScreenProps {
       email?: string;
       whatsapp?: string;
       photoUrl?: string;
+      role?: UserRole;
     }
   ) => void;
 }
 
-export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
-  const [flow, setFlow] = useState<'login' | 'signup'>('login');
-  const [method, setMethod] = useState<'phone' | 'email'>('phone');
+export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScreenProps) {
+  const {
+    isConfigured,
+    authError,
+    clearAuthError,
+    signInWithPassword,
+    signUpWithPassword,
+    signInWithGoogle,
+  } = useAuth();
+  const { navigate } = useRouter();
+
+  const [flow, setFlow] = useState<'login' | 'signup'>(initialFlow);
+  const [method, setMethod] = useState<'email' | 'phone'>('email');
   const [name, setName] = useState('');
   const [phoneFormatted, setPhoneFormatted] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    setFlow(initialFlow);
+  }, [initialFlow]);
+
+  useEffect(() => {
+    if (authError) {
+      setError(authError);
+      clearAuthError();
+    }
+  }, [authError, clearAuthError]);
+
+  const switchFlow = (nextFlow: 'login' | 'signup') => {
+    triggerHaptic(8);
+    setFlow(nextFlow);
+    setError(null);
+    setNotice(null);
+    navigate(nextFlow === 'signup' ? '/signup' : '/login', { replace: true });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     triggerHaptic(12);
 
     const phoneDigits = normalizeBrazilianPhoneDigits(phoneFormatted);
@@ -76,184 +106,50 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
     setLoading(true);
     try {
-      const supabase = getSupabaseClient();
+      const result =
+        flow === 'signup'
+          ? await signUpWithPassword({
+              method,
+              fullName: cleanName,
+              email: cleanEmail,
+              phoneDigits,
+              password,
+            })
+          : await signInWithPassword({
+              method,
+              email: cleanEmail,
+              phoneDigits,
+              password,
+            });
 
-      // 1. Supabase Auth nativo quando configurado
-      if (supabase) {
-        if (flow === 'signup') {
-          const authPayload =
-            method === 'phone'
-              ? {
-                  phone: `+${phoneDigits}`,
-                  password,
-                  options: { data: { full_name: cleanName, whatsapp: phoneDigits } },
-                }
-              : {
-                  email: cleanEmail,
-                  password,
-                  options: { data: { full_name: cleanName } },
-                };
-          const { data, error: supaErr } = await supabase.auth.signUp(authPayload);
-          if (supaErr) {
-            setError(
-              supaErr.message.includes('already')
-                ? 'Esta conta já existe. Tente fazer login.'
-                : `Erro no cadastro: ${supaErr.message}`
-            );
-            return;
-          }
-          if (data.user) {
-            onAuthenticated(
-              {
-                userId: data.user.id,
-                provider: method,
-                email: cleanEmail || undefined,
-                whatsapp: method === 'phone' ? phoneDigits : undefined,
-                displayName: cleanName,
-                authenticatedAt: new Date().toISOString(),
-                isSupabaseAuth: true,
-              },
-              {
-                displayName: cleanName,
-                email: cleanEmail,
-                whatsapp: method === 'phone' ? phoneDigits : '',
-              }
-            );
-            return;
-          }
-        } else {
-          const creds =
-            method === 'phone'
-              ? { phone: `+${phoneDigits}`, password }
-              : { email: cleanEmail, password };
-          const { data, error: supaErr } = await supabase.auth.signInWithPassword(creds);
-          if (supaErr) {
-            setError('Telefone/e-mail ou senha incorretos. Verifique seus dados.');
-            return;
-          }
-          if (data.user) {
-            const meta = (data.user.user_metadata ?? {}) as Record<string, string>;
-            onAuthenticated(
-              {
-                userId: data.user.id,
-                provider: method,
-                email: data.user.email ?? (cleanEmail || undefined),
-                whatsapp:
-                  meta.whatsapp ||
-                  (method === 'phone' ? phoneDigits : undefined),
-                displayName: meta.full_name || 'Atleta EGYM',
-                authenticatedAt: new Date().toISOString(),
-                isSupabaseAuth: true,
-              },
-              {
-                displayName: meta.full_name || undefined,
-                email: data.user.email ?? cleanEmail,
-                whatsapp: meta.whatsapp || (method === 'phone' ? phoneDigits : ''),
-              }
-            );
-            return;
-          }
-        }
+      if (!result.ok) {
+        setError(result.error || 'Não foi possível autenticar sua conta.');
+        return;
       }
 
-      // 2. Autenticação híbrida via tabela `alunos` no Supabase + fallback local
-      if (flow === 'signup') {
-        const res = await backendRegister({
-          nome: cleanName,
-          email: method === 'email' ? cleanEmail : undefined,
-          whatsapp: method === 'phone' ? phoneDigits : undefined,
-          password,
-          provider: method,
-        });
-        if (!res.ok && res.status === 409) {
-          setError(res.data.error || 'Conta já cadastrada. Faça login.');
-          return;
-        }
-        const userId = res.data.user?.userId || `egym-${Date.now()}`;
-        onAuthenticated(
-          {
-            userId,
-            provider: method,
-            email: method === 'email' ? cleanEmail : undefined,
-            whatsapp: method === 'phone' ? phoneDigits : undefined,
-            displayName: cleanName,
-            authenticatedAt: new Date().toISOString(),
-            isSupabaseAuth: false,
-          },
-          {
-            displayName: cleanName,
-            email: method === 'email' ? cleanEmail : '',
-            whatsapp: method === 'phone' ? phoneDigits : '',
-          }
+      if (result.needsEmailConfirmation) {
+        setNotice(
+          result.message ||
+            'Verifique sua caixa de entrada para confirmar seu cadastro.'
         );
-      } else {
-        const res = await backendLogin({
-          email: method === 'email' ? cleanEmail : undefined,
-          whatsapp: method === 'phone' ? phoneDigits : undefined,
-          password,
-        });
-        if (res.status === 401) {
-          setError('Senha incorreta. Tente novamente.');
-          return;
-        }
-        if (res.ok && res.data.user) {
-          onAuthenticated(
-            {
-              userId: res.data.user.userId,
-              provider: method,
-              email: res.data.user.email || undefined,
-              whatsapp: res.data.user.whatsapp || undefined,
-              displayName: res.data.user.displayName,
-              authenticatedAt: new Date().toISOString(),
-              isSupabaseAuth: false,
-            },
-            {
-              displayName: res.data.user.displayName,
-              email: res.data.user.email,
-              whatsapp: res.data.user.whatsapp,
-            }
-          );
-          return;
-        }
+        return;
+      }
 
-        const fallbackName =
-          method === 'email'
-            ? cleanEmail.split('@')[0]?.replace(/[._-]/g, ' ') || 'Atleta EGYM'
-            : 'Atleta EGYM';
-        onAuthenticated(
-          {
-            userId: `egym-${method}-${(method === 'phone' ? phoneDigits : cleanEmail).slice(-8)}`,
-            provider: method,
-            email: method === 'email' ? cleanEmail : undefined,
-            whatsapp: method === 'phone' ? phoneDigits : undefined,
-            displayName:
-              fallbackName.charAt(0).toUpperCase() + fallbackName.slice(1),
-            authenticatedAt: new Date().toISOString(),
-            isSupabaseAuth: false,
-          },
-          {
-            displayName:
-              fallbackName.charAt(0).toUpperCase() + fallbackName.slice(1),
-            email: method === 'email' ? cleanEmail : '',
-            whatsapp: method === 'phone' ? phoneDigits : '',
-          }
-        );
+      if (result.mappedUser) {
+        onAuthenticated(result.mappedUser.session, result.mappedUser.extra);
       }
     } finally {
       setLoading(false);
     }
   };
 
-  /**
-   * Abre o pop-up real do Google via Supabase Auth (PKCE + select_account).
-   * Após autenticar, o App intercepta se o aluno ainda não tiver WhatsApp cadastrado!
-   */
   const handleGoogleSignIn = async () => {
     setError(null);
+    setNotice(null);
     triggerHaptic(14);
     setGoogleLoading(true);
     try {
-      const result = await signInWithGoogleSupabasePopup();
+      const result = await signInWithGoogle();
       if (result.redirected) {
         return;
       }
@@ -268,8 +164,6 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
       setGoogleLoading(false);
     }
   };
-
-  const supabaseReady = isSupabaseAuthConfigured();
 
   return (
     <div
@@ -313,12 +207,23 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             className="pointer-events-none absolute inset-x-0 top-0 h-px crimson-hairline"
           />
 
+          {!isConfigured && (
+            <div className="mb-4 flex items-start gap-2 rounded-xl border border-amber-500/45 bg-amber-950/35 px-3 py-2.5 text-[11px] leading-relaxed text-amber-100">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+              <span>
+                Adicione <code className="font-mono text-white">VITE_SUPABASE_PUBLISHABLE_KEY</code>{' '}
+                (ou <code className="font-mono text-white">VITE_SUPABASE_ANON_KEY</code>) no{' '}
+                <code className="font-mono text-white">.env</code> e reinicie o servidor para ativar o Supabase Auth.
+              </span>
+            </div>
+          )}
+
           {/* Botão Principal Google Pop-up no topo para acesso instantâneo */}
           <button
             type="button"
-            disabled={loading || googleLoading}
+            disabled={!isConfigured || loading || googleLoading}
             onClick={() => void handleGoogleSignIn()}
-            className="btn-metallic-primary flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-xs font-bold disabled:opacity-60"
+            className="btn-metallic-primary flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-xs font-bold disabled:opacity-50"
           >
             {googleLoading ? (
               <>
@@ -367,11 +272,7 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
                 <button
                   key={tab}
                   type="button"
-                  onClick={() => {
-                    triggerHaptic(8);
-                    setFlow(tab);
-                    setError(null);
-                  }}
+                  onClick={() => switchFlow(tab)}
                   className="relative z-10 py-2 text-xs font-semibold transition-colors"
                 >
                   {active && (
@@ -389,28 +290,14 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             })}
           </div>
 
-          {/* Seletor WhatsApp vs E-mail */}
+          {/* Seletor E-mail vs WhatsApp (Telefone) */}
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMethod('phone');
-                setError(null);
-              }}
-              className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-semibold transition-all active:scale-[0.98] ${
-                method === 'phone'
-                  ? 'border-[#DC2626]/65 bg-[#18181E] text-white'
-                  : 'border-white/[0.08] bg-[#09090B]/70 text-[#A1A1AA]'
-              }`}
-            >
-              <Phone className="h-3.5 w-3.5 text-[#DC2626]" />
-              WhatsApp
-            </button>
             <button
               type="button"
               onClick={() => {
                 setMethod('email');
                 setError(null);
+                setNotice(null);
               }}
               className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-semibold transition-all active:scale-[0.98] ${
                 method === 'email'
@@ -420,6 +307,22 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             >
               <Mail className="h-3.5 w-3.5 text-[#DC2626]" />
               E-mail
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMethod('phone');
+                setError(null);
+                setNotice(null);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-xl border py-2 text-[11px] font-semibold transition-all active:scale-[0.98] ${
+                method === 'phone'
+                  ? 'border-[#DC2626]/65 bg-[#18181E] text-white'
+                  : 'border-white/[0.08] bg-[#09090B]/70 text-[#A1A1AA]'
+              }`}
+            >
+              <Phone className="h-3.5 w-3.5 text-[#DC2626]" />
+              WhatsApp
             </button>
           </div>
 
@@ -489,9 +392,20 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
             )}
 
             <div>
-              <label className="block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                Senha
-              </label>
+              <div className="flex items-center justify-between">
+                <label className="block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+                  Senha
+                </label>
+                {flow === 'login' && method === 'email' && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/reset-password')}
+                    className="text-[11px] font-medium text-[#DC2626] hover:underline"
+                  >
+                    Esqueci minha senha
+                  </button>
+                )}
+              </div>
               <div className="mt-1 flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 focus-within:border-[#DC2626]/70">
                 <Lock className="h-4 w-4 text-[#A1A1AA]" />
                 <input
@@ -512,9 +426,16 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
               </div>
             )}
 
+            {notice && (
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/45 bg-emerald-950/35 px-3 py-2 text-xs text-emerald-100">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <span>{notice}</span>
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={loading || googleLoading}
+              disabled={!isConfigured || loading || googleLoading}
               className="btn-crimson-accent mt-1 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-50"
             >
               <span>
@@ -530,9 +451,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
 
           <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-[10px] text-[#A1A1AA]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
-            {supabaseReady
-              ? 'Supabase Auth ativo · WhatsApp obrigatório vinculado à consultoria'
-              : 'Supabase Auth · adicione VITE_SUPABASE_ANON_KEY no .env para o Google'}
+            {isConfigured
+              ? 'Protegido por Supabase Auth (PKCE + JWT ES256)'
+              : 'Configure a chave do Supabase no .env para habilitar o acesso'}
           </p>
         </div>
       </motion.div>

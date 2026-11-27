@@ -1,12 +1,16 @@
 import type {
+  ConsultancyStatus,
   ConsultationLead,
+  DiagnosticOnboarding,
   SavedRoteiro,
   SyncQueueItem,
   TrainerNotification,
   TrainingCuriosity,
+  UserRole,
   WorkoutRequestPayload,
 } from '../types/app.ts';
 import { localStore } from './storage.ts';
+import { getSupabaseAccessToken } from './supabaseClient.ts';
 
 function resolveApiBase(): string {
   const configured = import.meta.env.VITE_API_BASE_URL?.trim();
@@ -18,10 +22,49 @@ function buildUrl(path: string): string {
   return `${resolveApiBase()}${path}`;
 }
 
+async function buildAuthHeaders(includeJson = false): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {};
+  if (includeJson) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = await getSupabaseAccessToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
+
 export interface HealthStatus {
   online: boolean;
   database: 'supabase-connected' | 'local-fallback' | 'offline';
   gemini: boolean;
+  auth?: 'supabase-jwks' | 'unconfigured';
+}
+
+export interface ServerAlunoProfile {
+  clientKey: string;
+  nome: string;
+  email: string;
+  whatsapp: string;
+  photoUrl?: string | null;
+  role: UserRole;
+  statusConsultoria?: ConsultancyStatus;
+  objetivo: string;
+  sexo: 'masculino' | 'feminino';
+  idade: number;
+  alturaCm: number;
+  pesoAtualKg: number;
+  pesoMetaKg: number;
+  nivelAtividade: string;
+  metaSemanalDias: number;
+  planoAtivo: string;
+  diagnosticoConcluido?: boolean;
+  diagnosticoOnboarding?: DiagnosticOnboarding | null;
+  metaProteinaMinG?: number | null;
+  metaProteinaMaxG?: number | null;
+  metaCreatinaG?: number | null;
+  metaAguaMl?: number | null;
+  metaCalorias?: number | null;
 }
 
 export async function checkBackendHealth(): Promise<HealthStatus> {
@@ -37,36 +80,73 @@ export async function checkBackendHealth(): Promise<HealthStatus> {
     const data = (await res.json()) as {
       database?: 'supabase-connected' | 'local-fallback';
       gemini?: boolean;
+      auth?: 'supabase-jwks' | 'unconfigured';
     };
     return {
       online: true,
       database: data.database ?? 'local-fallback',
       gemini: Boolean(data.gemini),
+      auth: data.auth,
     };
   } catch {
     return { online: false, database: 'offline', gemini: false };
   }
 }
 
+export async function fetchMyProfileFromServer(): Promise<{
+  aluno: ServerAlunoProfile | null;
+  role?: UserRole;
+  unauthorized?: boolean;
+} | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/alunos/me'), { headers });
+    if (res.status === 401 || res.status === 403) {
+      return { aluno: null, unauthorized: true };
+    }
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      aluno?: ServerAlunoProfile | null;
+      role?: UserRole;
+    };
+    return {
+      aluno: data.aluno ?? null,
+      role: data.role ?? data.aluno?.role,
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function syncOrQueue(
   endpoint: SyncQueueItem['endpoint'],
   payload: Record<string, unknown>
-): Promise<{ synced: boolean; pendingCount: number }> {
+): Promise<{ synced: boolean; pendingCount: number; unauthorized?: boolean }> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     const queue = localStore.enqueueSync(endpoint, payload);
     return { synced: false, pendingCount: queue.length };
   }
 
   try {
+    const headers = await buildAuthHeaders(true);
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 5000);
     const res = await fetch(buildUrl(endpoint), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
     window.clearTimeout(timer);
+    if (res.status === 401 || res.status === 403) {
+      return {
+        synced: false,
+        pendingCount: localStore.loadSyncQueue().length,
+        unauthorized: true,
+      };
+    }
     if (res.ok) {
       const data = (await res.json()) as { synced?: boolean };
       return {
@@ -92,6 +172,11 @@ export async function flushSyncQueue(): Promise<{
     return { flushed: 0, remaining: queue.length };
   }
 
+  const headers = await buildAuthHeaders(true);
+  if (!headers.Authorization) {
+    return { flushed: 0, remaining: queue.length };
+  }
+
   const stillPending: SyncQueueItem[] = [];
   let flushed = 0;
 
@@ -99,9 +184,14 @@ export async function flushSyncQueue(): Promise<{
     try {
       const res = await fetch(buildUrl(item.endpoint), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(item.payload),
       });
+      if (res.status === 401 || res.status === 403) {
+        // Não descarta em 401 transitório, apenas para de tentar até renovar token
+        stillPending.push(item);
+        continue;
+      }
       if (res.ok) {
         const data = (await res.json()) as { synced?: boolean };
         if (data.synced) {
@@ -143,9 +233,10 @@ export async function fetchCuriositiesFromServer(): Promise<{
 
 export async function forceGenerateCuriosities(): Promise<TrainingCuriosity[] | null> {
   try {
+    const headers = await buildAuthHeaders(true);
     const res = await fetch(buildUrl('/api/curiosidades/generate'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
     });
     if (!res.ok) return null;
     const data = (await res.json()) as { curiosidades?: TrainingCuriosity[] };
@@ -163,9 +254,10 @@ export async function publishManualCuriosity(input: {
   fonteCientifica: string;
 }): Promise<TrainingCuriosity | null> {
   try {
+    const headers = await buildAuthHeaders(true);
     const res = await fetch(buildUrl('/api/curiosidades'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(input),
     });
     if (!res.ok) return null;
@@ -179,7 +271,9 @@ export async function publishManualCuriosity(input: {
 export async function fetchLeadsFromServer(): Promise<ConsultationLead[] | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
   try {
-    const res = await fetch(buildUrl('/api/leads'));
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/leads'), { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       leads?: Array<Omit<ConsultationLead, 'synced'>>;
@@ -195,7 +289,9 @@ export async function fetchLeadsFromServer(): Promise<ConsultationLead[] | null>
 export async function fetchRoteirosFromServer(): Promise<SavedRoteiro[] | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
   try {
-    const res = await fetch(buildUrl('/api/roteiros'));
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/roteiros'), { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       roteiros?: Array<Omit<SavedRoteiro, 'synced'>>;
@@ -211,7 +307,9 @@ export async function fetchRoteirosFromServer(): Promise<SavedRoteiro[] | null> 
 export async function fetchTrainerNotifications(): Promise<TrainerNotification[] | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
   try {
-    const res = await fetch(buildUrl('/api/notificacoes'));
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/notificacoes'), { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       notificacoes?: TrainerNotification[];
@@ -224,10 +322,29 @@ export async function fetchTrainerNotifications(): Promise<TrainerNotification[]
   }
 }
 
+export async function markTrainerNotificationReadOnServer(id: string): Promise<boolean> {
+  if (!/^\d+$/.test(id)) return false;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return false;
+    const res = await fetch(buildUrl(`/api/notificacoes/${id}/read`), {
+      method: 'POST',
+      headers,
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { ok?: boolean };
+    return Boolean(data.ok);
+  } catch {
+    return false;
+  }
+}
+
 export async function fetchWorkoutRequests(): Promise<WorkoutRequestPayload[] | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
   try {
-    const res = await fetch(buildUrl('/api/solicitacoes'));
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/solicitacoes'), { headers });
     if (!res.ok) return null;
     const data = (await res.json()) as {
       solicitacoes?: Array<Omit<WorkoutRequestPayload, 'synced'>>;
@@ -237,61 +354,5 @@ export async function fetchWorkoutRequests(): Promise<WorkoutRequestPayload[] | 
     return data.solicitacoes.map((s) => ({ ...s, synced: true }));
   } catch {
     return null;
-  }
-}
-
-export async function backendRegister(payload: {
-  nome: string;
-  email?: string;
-  whatsapp?: string;
-  password: string;
-  provider: string;
-}) {
-  try {
-    const res = await fetch(buildUrl('/api/auth/register'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json()) as {
-      error?: string;
-      user?: {
-        userId: string;
-        displayName: string;
-        email: string;
-        whatsapp: string;
-        role: 'ALUNO' | 'PROFISSIONAL';
-      };
-    };
-    return { ok: res.ok, status: res.status, data };
-  } catch {
-    return { ok: false, status: 0, data: {} };
-  }
-}
-
-export async function backendLogin(payload: {
-  email?: string;
-  whatsapp?: string;
-  password: string;
-}) {
-  try {
-    const res = await fetch(buildUrl('/api/auth/login'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-    const data = (await res.json()) as {
-      error?: string;
-      user?: {
-        userId: string;
-        displayName: string;
-        email: string;
-        whatsapp: string;
-        role: 'ALUNO' | 'PROFISSIONAL';
-      };
-    };
-    return { ok: res.ok, status: res.status, data };
-  } catch {
-    return { ok: false, status: 0, data: {} };
   }
 }

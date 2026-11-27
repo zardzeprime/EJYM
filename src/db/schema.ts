@@ -2,25 +2,31 @@ import {
   boolean,
   doublePrecision,
   integer,
+  jsonb,
   pgTable,
   serial,
   text,
   timestamp,
+  uuid,
 } from 'drizzle-orm/pg-core';
+import type { DiagnosticOnboarding } from '../types/app.ts';
 
 /**
- * 1. alunos — Perfil, autenticação híbrida, WhatsApp obrigatório e metas biométricas
+ * 1. alunos — Perfil vinculado ao auth.users(id), WhatsApp obrigatório, diagnóstico de 6 perguntas e metas biométricas
  */
 export const alunos = pgTable('alunos', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id').unique(),
   clientKey: text('client_key').notNull().unique(),
   nome: text('nome').notNull().default('Atleta EGYM'),
   email: text('email').notNull().default(''),
   whatsapp: text('whatsapp').notNull().default(''),
+  photoUrl: text('photo_url').notNull().default(''),
   passwordHash: text('password_hash').notNull().default(''),
-  authProvider: text('auth_provider').notNull().default('phone'),
+  authProvider: text('auth_provider').notNull().default('email'),
   role: text('role').notNull().default('ALUNO'),
-  objetivo: text('objetivo').notNull().default('Hipertrofia & Recomposição Corporal'),
+  statusConsultoria: text('status_consultoria').notNull().default('plano_livre'),
+  objetivo: text('objetivo').notNull().default('Hipertrofia'),
   sexo: text('sexo').notNull().default('masculino'),
   idade: integer('idade').notNull().default(26),
   alturaCm: doublePrecision('altura_cm').notNull().default(176),
@@ -28,9 +34,9 @@ export const alunos = pgTable('alunos', {
   pesoMetaKg: doublePrecision('peso_meta_kg').notNull().default(75.5),
   nivelAtividade: text('nivel_atividade').notNull().default('moderado'),
   metaSemanalDias: integer('meta_semanal_dias').notNull().default(5),
-  planoAtivo: text('plano_ativo')
-    .notNull()
-    .default('Consultoria de Treino & Periodização EJ'),
+  planoAtivo: text('plano_ativo').notNull().default('Plano Livre'),
+  diagnosticoConcluido: boolean('diagnostico_concluido').notNull().default(false),
+  diagnosticoOnboarding: jsonb('diagnostico_onboarding').$type<DiagnosticOnboarding | null>(),
   metaProteinaMinG: integer('meta_proteina_min_g').default(140),
   metaProteinaMaxG: integer('meta_proteina_max_g').default(172),
   metaCreatinaG: doublePrecision('meta_creatina_g').default(5.5),
@@ -41,7 +47,7 @@ export const alunos = pgTable('alunos', {
 });
 
 /**
- * 2. biblioteca_exercicios — Catálogo anatômico com GIFs (modelo branco + músculo vermelho)
+ * 2. biblioteca_exercicios — Biblioteca de Exercícios com explicação prática didática e análise biomecânica
  */
 export const bibliotecaExercicios = pgTable('biblioteca_exercicios', {
   id: text('id').primaryKey(),
@@ -51,6 +57,8 @@ export const bibliotecaExercicios = pgTable('biblioteca_exercicios', {
   musculosSecundarios: text('musculos_secundarios').notNull().default('[]'),
   equipamento: text('equipamento').notNull().default('Livre'),
   gifUrl: text('gif_url').notNull(),
+  explicacaoPratica: text('explicacao_pratica').notNull().default(''),
+  biomecanicaTecnica: text('biomecanica_tecnica').notNull().default(''),
   instrucoesExecucao: text('instrucoes_execucao').notNull().default('[]'),
   dicasPostura: text('dicas_postura').notNull().default('[]'),
   errosComuns: text('erros_comuns').notNull().default('[]'),
@@ -62,6 +70,7 @@ export const bibliotecaExercicios = pgTable('biblioteca_exercicios', {
  */
 export const fichasTreino = pgTable('fichas_treino', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
   clientKey: text('client_key').notNull().default('egym-aluno-local'),
   codigo: text('codigo').notNull(),
   titulo: text('titulo').notNull(),
@@ -80,6 +89,7 @@ export const fichasTreino = pgTable('fichas_treino', {
  */
 export const historicoTreinos = pgTable('historico_treinos', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
   clientKey: text('client_key').notNull().default('egym-aluno-local'),
   fichaCodigo: text('ficha_codigo').notNull(),
   fichaTitulo: text('ficha_titulo').notNull(),
@@ -99,6 +109,7 @@ export const historicoTreinos = pgTable('historico_treinos', {
  */
 export const solicitacoesTreino = pgTable('solicitacoes_treino', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
   clientKey: text('client_key').notNull().default('egym-aluno-local'),
   alunoNome: text('aluno_nome').notNull(),
   whatsapp: text('whatsapp').notNull().default(''),
@@ -117,6 +128,7 @@ export const solicitacoesTreino = pgTable('solicitacoes_treino', {
  */
 export const notificacoesTreinador = pgTable('notificacoes_treinador', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
   alunoNome: text('aluno_nome').notNull(),
   alunoWhatsapp: text('aluno_whatsapp').notNull().default(''),
   fichaCodigo: text('ficha_codigo').notNull().default('A'),
@@ -163,6 +175,7 @@ export const leads = pgTable('leads', {
  */
 export const roteirosSalvos = pgTable('roteiros_salvos', {
   id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
   clientKey: text('client_key').notNull().default('egym-aluno-local'),
   titulo: text('titulo').notNull(),
   categoria: text('categoria').notNull().default('Periodização'),

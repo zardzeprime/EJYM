@@ -119,6 +119,8 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
         musculos_secundarios TEXT NOT NULL DEFAULT '[]',
         equipamento TEXT NOT NULL DEFAULT 'Livre',
         gif_url TEXT NOT NULL,
+        explicacao_pratica TEXT NOT NULL DEFAULT '',
+        biomecanica_tecnica TEXT NOT NULL DEFAULT '',
         instrucoes_execucao TEXT NOT NULL DEFAULT '[]',
         dicas_postura TEXT NOT NULL DEFAULT '[]',
         erros_comuns TEXT NOT NULL DEFAULT '[]',
@@ -224,6 +226,7 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
     await sql`
       CREATE TABLE IF NOT EXISTS public.roteiros_salvos (
         id SERIAL PRIMARY KEY,
+        user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
         client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
         titulo TEXT NOT NULL,
         categoria TEXT NOT NULL DEFAULT 'Periodização',
@@ -233,14 +236,43 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
       );
     `;
 
-    // Popula biblioteca_exercicios automaticamente se estiver vazia
-    const countRows = await sql`SELECT count(*)::int AS total FROM public.biblioteca_exercicios`;
-    if ((countRows[0]?.total ?? 0) === 0) {
+    // Garante colunas V3.1 em bases já existentes (migração idempotente)
+    await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+    await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS status_consultoria TEXT NOT NULL DEFAULT 'plano_livre'`;
+    await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS diagnostico_concluido BOOLEAN NOT NULL DEFAULT FALSE`;
+    await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS diagnostico_onboarding JSONB`;
+    await sql`ALTER TABLE public.biblioteca_exercicios ADD COLUMN IF NOT EXISTS explicacao_pratica TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE public.biblioteca_exercicios ADD COLUMN IF NOT EXISTS biomecanica_tecnica TEXT NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE public.fichas_treino ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+    await sql`ALTER TABLE public.historico_treinos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+    await sql`ALTER TABLE public.solicitacoes_treino ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+    await sql`ALTER TABLE public.notificacoes_treinador ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL`;
+    await sql`ALTER TABLE public.roteiros_salvos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+
+    await sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_alunos_user_id ON public.alunos (user_id) WHERE user_id IS NOT NULL`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_fichas_treino_user_id ON public.fichas_treino (user_id)`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_historico_treinos_user_id ON public.historico_treinos (user_id, created_at DESC)`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_solicitacoes_treino_user_id ON public.solicitacoes_treino (user_id)`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_roteiros_salvos_user_id ON public.roteiros_salvos (user_id)`;
+
+    // Popula ou atualiza biblioteca_exercicios com máquinas modernas, explicacao_pratica e biomecanica_tecnica
+    const statsRows = await sql`
+      SELECT
+        count(*)::int AS total,
+        count(*) FILTER (WHERE explicacao_pratica = '' OR biomecanica_tecnica = '')::int AS missing_bio
+      FROM public.biblioteca_exercicios
+    `;
+    const totalInDb = statsRows[0]?.total ?? 0;
+    const missingBio = statsRows[0]?.missing_bio ?? 0;
+
+    if (totalInDb < EXERCISE_LIBRARY.length || missingBio > 0) {
       for (const ex of EXERCISE_LIBRARY) {
         await sql`
           INSERT INTO public.biblioteca_exercicios (
             id, nome_pt, grupo_muscular, musculo_primario, musculos_secundarios,
-            equipamento, gif_url, instrucoes_execucao, dicas_postura, erros_comuns
+            equipamento, gif_url, explicacao_pratica, biomecanica_tecnica,
+            instrucoes_execucao, dicas_postura, erros_comuns
           ) VALUES (
             ${ex.id},
             ${ex.nomePt},
@@ -249,11 +281,24 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
             ${JSON.stringify(ex.musculosSecundarios)},
             ${ex.equipamento},
             ${ex.gifUrl},
+            ${ex.explicacaoPratica},
+            ${ex.biomecanicaTecnica},
             ${JSON.stringify(ex.instrucoesExecucao)},
             ${JSON.stringify(ex.dicasPostura)},
             ${JSON.stringify(ex.errosComuns)}
           )
-          ON CONFLICT (id) DO NOTHING
+          ON CONFLICT (id) DO UPDATE SET
+            nome_pt = EXCLUDED.nome_pt,
+            grupo_muscular = EXCLUDED.grupo_muscular,
+            musculo_primario = EXCLUDED.musculo_primario,
+            musculos_secundarios = EXCLUDED.musculos_secundarios,
+            equipamento = EXCLUDED.equipamento,
+            gif_url = EXCLUDED.gif_url,
+            explicacao_pratica = EXCLUDED.explicacao_pratica,
+            biomecanica_tecnica = EXCLUDED.biomecanica_tecnica,
+            instrucoes_execucao = EXCLUDED.instrucoes_execucao,
+            dicas_postura = EXCLUDED.dicas_postura,
+            erros_comuns = EXCLUDED.erros_comuns
         `;
       }
     }

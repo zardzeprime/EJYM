@@ -69,7 +69,10 @@ export const localStore = {
     }
   },
 
-  loadProfile: (): UserProfile => readJson(KEYS.profile, DEFAULT_USER_PROFILE),
+  loadProfile: (): UserProfile => ({
+    ...DEFAULT_USER_PROFILE,
+    ...readJson<Partial<UserProfile>>(KEYS.profile, DEFAULT_USER_PROFILE),
+  }),
   saveProfile: (profile: UserProfile) => writeJson(KEYS.profile, profile),
 
   loadDivisions: (): WorkoutDivision[] =>
@@ -129,5 +132,28 @@ export const localStore = {
     ];
     writeJson(KEYS.syncQueue, next);
     return next;
+  },
+
+  clearUserScopedData: (): void => {
+    if (typeof window === 'undefined') return;
+    const keysToClear = [
+      KEYS.authSession,
+      KEYS.profile,
+      KEYS.divisions,
+      KEYS.history,
+      KEYS.weightEntries,
+      KEYS.notifications,
+      KEYS.workoutRequests,
+      KEYS.leads,
+      KEYS.roteiros,
+      KEYS.syncQueue,
+    ];
+    for (const key of keysToClear) {
+      try {
+        window.localStorage.removeItem(key);
+      } catch {
+        // Ignore storage errors
+      }
+    }
   },
 };

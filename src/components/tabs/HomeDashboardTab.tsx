@@ -7,15 +7,16 @@ import {
   BookOpen,
   Calculator,
   Check,
+  Clock,
   Droplets,
   Dumbbell,
   Flame,
-  PlayCircle,
   Scale,
+  Target,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
 import { ConsultancyCtaCard } from '../ConsultancyCtaCard.tsx';
-import { EJ_MANIFESTO, type ConsultationCategoryId } from '../../config/contact.ts';
+import type { ConsultationCategoryId } from '../../config/contact.ts';
 import type {
   BodyWeightEntry,
   TabId,
@@ -34,6 +35,7 @@ interface HomeDashboardTabProps {
   weightEntries: BodyWeightEntry[];
   onOpenDivision: (divisionId: string) => void;
   onNavigateTab: (tab: TabId, exploreSubTab?: 'curiosities' | 'calculators' | 'library') => void;
+  onOpenDiagnostic: () => void;
   onOpenRequestWorkout: () => void;
   onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
 }
@@ -71,6 +73,7 @@ export function HomeDashboardTab({
   weightEntries,
   onOpenDivision,
   onNavigateTab,
+  onOpenDiagnostic,
   onOpenRequestWorkout,
   onTrackWhatsAppClick,
 }: HomeDashboardTabProps) {
@@ -143,25 +146,49 @@ export function HomeDashboardTab({
 
   return (
     <div className="space-y-4 pb-6">
-      {/* Saudação personalizada */}
-      <section className="flex items-start justify-between gap-3 pt-1">
-        <div className="min-w-0">
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
-            {getGreeting()} ·{' '}
-            {profile.role === 'PROFISSIONAL'
-              ? 'Modo Treinador EJ'
-              : 'Mente & Corpo'}
-          </p>
-          <h1 className="mt-1 truncate font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#FAFAFA]">
-            {firstName}
+      {/* Cabeçalho Direto na Home — Zero Subtítulos Redundantes */}
+      <section className="space-y-2.5 pt-1">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="truncate font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#FAFAFA]">
+            {getGreeting()}, {firstName}
           </h1>
-          <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">{profile.goal}</p>
+
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#FAFAFA]">
+            <Flame className="h-3 w-3 text-[#DC2626]" />
+            {weeklySessionsCount}/{profile.weeklyGoalDays} sem
+          </span>
         </div>
 
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#FAFAFA]">
-          <Flame className="h-3 w-3 text-[#DC2626]" />
-          {weeklySessionsCount}/{profile.weeklyGoalDays} sem
-        </span>
+        {/* Linha limpa com 2 indicadores funcionais: Relógio + Badge interativo do objetivo */}
+        <div className="flex flex-wrap items-center gap-2">
+          {activeDivision && (
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(10);
+                onOpenDivision(activeDivision.id);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#111115] px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] transition-colors hover:border-white/20 active:scale-[0.97]"
+            >
+              <Clock className="h-3.5 w-3.5 text-[#DC2626]" />
+              <span>
+                Treino {activeDivision.code} • ~{activeDivision.estimatedMinutes} min
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(10);
+              onOpenDiagnostic();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/18 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-[#DC2626]/80 active:scale-[0.97]"
+          >
+            <Target className="h-3.5 w-3.5 text-[#DC2626]" />
+            <span className="max-w-[175px] truncate">Foco: {profile.goal}</span>
+          </button>
+        </div>
       </section>
 
       {/* Card Destaque: Treino do Dia */}
@@ -215,7 +242,7 @@ export function HomeDashboardTab({
 
           <div className="mt-4 flex items-center justify-between gap-3">
             <span className="text-[11px] text-[#A1A1AA]">
-              {activeDivision.exercises.length} exercícios com GIF anatômico
+              {activeDivision.exercises.length} exercícios · guia prático e biomecânico
             </span>
             <span className="btn-metallic-primary inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold">
               {todaySetStats.completed > 0 ? 'Continuar' : 'Iniciar Treino'}
@@ -374,9 +401,9 @@ export function HomeDashboardTab({
               action: () => onNavigateTab('training'),
             },
             {
-              title: 'Biblioteca de GIFs',
-              sub: 'Anatomia e biomecânica',
-              icon: PlayCircle,
+              title: 'Biblioteca de Exercícios',
+              sub: 'Execução prática e biomecânica',
+              icon: Dumbbell,
               action: () => onNavigateTab('explore', 'library'),
             },
             {
@@ -431,7 +458,7 @@ export function HomeDashboardTab({
               </h3>
             </div>
             <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-              {EJ_MANIFESTO.slice(0, 26)}...
+              Atual: {profile.currentWeightKg.toFixed(1)} kg
             </span>
           </div>
 

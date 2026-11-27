@@ -237,6 +237,10 @@ export function TrainingTab({
       musculosSecundarios: ['Estabilizadores do Core'],
       equipamento: 'Equipamento da Academia',
       gifUrl: '',
+      explicacaoPratica:
+        exercise.biomechanicsCue ||
+        'Estabilize a postura, controle a descida em 2 a 3 segundos e execute a subida com intenção mantendo respiração cadenciada.',
+      biomecanicaTecnica: `Movimento direcionado ao recrutamento de ${String(exercise.muscleGroup)}, priorizando controle articular, amplitude segura e estabilização isométrica do core.`,
       instrucoesExecucao: [
         exercise.biomechanicsCue ||
           'Estabilize a postura antes de iniciar o movimento.',
@@ -266,16 +270,11 @@ export function TrainingTab({
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Cabeçalho + Switcher Ficha vs Histórico */}
+      {/* Cabeçalho Limpo + Switcher Ficha vs Histórico */}
       <div className="flex items-center justify-between gap-2 pt-1">
-        <div>
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
-            Periodização &amp; Execução
-          </p>
-          <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#FAFAFA]">
-            Treinos
-          </h1>
-        </div>
+        <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#FAFAFA]">
+          Treinos
+        </h1>
 
         <div className="relative flex rounded-xl border border-white/[0.08] bg-[#111115] p-1">
           {(['workout', 'history'] as const).map((tab) => {
@@ -584,7 +583,7 @@ export function TrainingTab({
                           </h3>
                           <span className="inline-flex shrink-0 items-center gap-0.5 rounded-md border border-[#DC2626]/45 bg-[#991B1B]/20 px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[9px] font-semibold text-white">
                             <PlayCircle className="h-2.5 w-2.5 text-[#DC2626]" />
-                            GIF
+                            Guia
                           </span>
                         </button>
 

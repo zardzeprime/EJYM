@@ -1,5 +1,4 @@
-import express from 'express';
-import crypto from 'node:crypto';
+import express, { type Express } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as dotenv from 'dotenv';
@@ -8,7 +7,6 @@ import { checkDatabaseConnection } from './src/db/index.ts';
 import {
   createLead,
   createNotificacaoTreinador,
-  findAlunoByCredential,
   getAlunoByKey,
   insertCuriosidades,
   listBibliotecaExercicios,
@@ -28,6 +26,13 @@ import {
 } from './src/db/repository.ts';
 import { EXERCISE_LIBRARY } from './src/data/exerciseLibrary.ts';
 import { DEFAULT_CURIOSITIES } from './src/data/defaultData.ts';
+import {
+  createAuthMiddlewares,
+  isServerAuthConfigured,
+  type AuthenticatedRequest,
+  type AuthMiddlewareOptions,
+} from './src/middleware/auth.ts';
+import type { UserRole } from './src/types/app.ts';
 
 dotenv.config({ path: '.env' });
 dotenv.config({ path: '.env.local' });
@@ -47,21 +52,6 @@ function sanitize(value: unknown, maxLen: number): string {
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .trim()
     .slice(0, maxLen);
-}
-
-function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.scryptSync(password, salt, 64).toString('hex');
-  return `${salt}:${hash}`;
-}
-
-function verifyPassword(password: string, stored: string): boolean {
-  const [salt, expectedHash] = stored.split(':');
-  if (!salt || !expectedHash) return false;
-  const candidate = crypto.scryptSync(password, salt, 64);
-  const expected = Buffer.from(expectedHash, 'hex');
-  if (candidate.length !== expected.length) return false;
-  return crypto.timingSafeEqual(candidate, expected);
 }
 
 interface GeneratedCuriosity {
@@ -171,18 +161,39 @@ Regras obrigatórias:
   return FALLBACK_GENERATED_POOL;
 }
 
-async function startServer() {
+function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  const configured = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (configured.includes(origin)) return true;
+
+  // Permite localhost (Web dev + Capacitor Android/iOS)
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|^capacitor:\/\/localhost$/i.test(
+    origin
+  );
+}
+
+export interface CreateAppOptions {
+  authOptions?: AuthMiddlewareOptions;
+}
+
+export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
-  const PORT = Number(process.env.PORT) || 3000;
-  const HOST = '0.0.0.0';
-  const isProduction = process.env.NODE_ENV === 'production';
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '256kb' }));
 
   app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    const origin = req.headers.origin;
+    if (origin && isOriginAllowed(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    } else if (!origin) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     if (req.method === 'OPTIONS') {
@@ -192,157 +203,29 @@ async function startServer() {
     next();
   });
 
-  // Healthcheck
+  const { requireAuth, requireTrainer } = createAuthMiddlewares({
+    lookupDbRole: async (userId: string): Promise<UserRole | null> => {
+      const aluno = await getAlunoByKey(userId);
+      return aluno?.role === 'PROFISSIONAL' ? 'PROFISSIONAL' : null;
+    },
+    ...options.authOptions,
+  });
+
+  // ===================== ROTAS PÚBLICAS (HEALTH & CATÁLOGOS PÚBLICOS) =====================
   app.get('/api/health', async (_req, res) => {
     const dbStatus = await checkDatabaseConnection();
     res.json({
       ok: true,
       app: 'EGYM by EJ Consultoria V2',
       database: dbStatus.connected ? 'supabase-connected' : 'local-fallback',
+      auth: isServerAuthConfigured(options.authOptions?.supabaseUrl)
+        ? 'supabase-jwks'
+        : 'unconfigured',
       gemini: Boolean(process.env.GEMINI_API_KEY?.trim()),
       timestamp: new Date().toISOString(),
     });
   });
 
-  // ===================== AUTH HÍBRIDA (Telefone / Email) =====================
-  app.post('/api/auth/register', async (req, res) => {
-    const nome = sanitize(req.body?.nome, 80) || 'Atleta EGYM';
-    const email = sanitize(req.body?.email, 120).toLowerCase();
-    const whatsapp = sanitize(req.body?.whatsapp, 25).replace(/\D/g, '');
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-    const provider = sanitize(req.body?.provider, 24) || 'phone';
-
-    if (password.length < 6) {
-      res.status(400).json({ error: 'A senha deve ter pelo menos 6 caracteres.' });
-      return;
-    }
-
-    const clientKey = `egym-${crypto.randomUUID().slice(0, 12)}`;
-    const passwordHash = hashPassword(password);
-
-    try {
-      const existing = await findAlunoByCredential(email || undefined, whatsapp || undefined);
-      if (existing) {
-        res.status(409).json({
-          error: 'Já existe uma conta cadastrada com este WhatsApp ou e-mail.',
-        });
-        return;
-      }
-
-      const saved = await upsertAluno({
-        clientKey,
-        nome,
-        email,
-        whatsapp,
-        passwordHash,
-        authProvider: provider,
-        role: 'ALUNO',
-        objetivo: 'Hipertrofia & Recomposição Corporal',
-        alturaCm: 176,
-        pesoAtualKg: 78.4,
-        pesoMetaKg: 75.5,
-        metaSemanalDias: 5,
-        planoAtivo: 'Consultoria de Treino & Periodização EJ',
-      });
-
-      res.status(201).json({
-        synced: Boolean(saved),
-        user: {
-          userId: saved?.clientKey ?? clientKey,
-          displayName: saved?.nome ?? nome,
-          email: saved?.email ?? email,
-          whatsapp: saved?.whatsapp ?? whatsapp,
-          role: saved?.role ?? 'ALUNO',
-        },
-      });
-    } catch (error) {
-      console.error('[Auth] register fallback:', error);
-      res.status(201).json({
-        synced: false,
-        user: { userId: clientKey, displayName: nome, email, whatsapp, role: 'ALUNO' },
-      });
-    }
-  });
-
-  app.post('/api/auth/login', async (req, res) => {
-    const email = sanitize(req.body?.email, 120).toLowerCase();
-    const whatsapp = sanitize(req.body?.whatsapp, 25).replace(/\D/g, '');
-    const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
-    try {
-      const found = await findAlunoByCredential(email || undefined, whatsapp || undefined);
-      if (found) {
-        if (found.passwordHash && !verifyPassword(password, found.passwordHash)) {
-          res.status(401).json({ error: 'Credenciais inválidas. Confira sua senha.' });
-          return;
-        }
-        res.json({
-          synced: true,
-          user: {
-            userId: found.clientKey,
-            displayName: found.nome,
-            email: found.email,
-            whatsapp: found.whatsapp,
-            role: found.role,
-          },
-        });
-        return;
-      }
-      res.status(404).json({ synced: false, error: 'Conta não encontrada no banco.' });
-    } catch (error) {
-      console.error('[Auth] login fallback:', error);
-      res.status(503).json({ synced: false, error: 'Banco indisponível (use modo local).' });
-    }
-  });
-
-  // ===================== ALUNOS =====================
-  app.get('/api/alunos/:clientKey', async (req, res) => {
-    const clientKey = sanitize(req.params.clientKey, 64) || 'egym-aluno-local';
-    try {
-      const aluno = await getAlunoByKey(clientKey);
-      res.json({ aluno });
-    } catch {
-      res.json({ aluno: null });
-    }
-  });
-
-  app.post('/api/alunos', async (req, res) => {
-    const clientKey =
-      sanitize(req.body?.id || req.body?.clientKey, 64) || 'egym-aluno-local';
-    try {
-      const saved = await upsertAluno({
-        clientKey,
-        nome: sanitize(req.body?.displayName || req.body?.nome, 80) || 'Atleta EGYM',
-        email: sanitize(req.body?.email, 120).toLowerCase(),
-        whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
-        role: req.body?.role === 'PROFISSIONAL' ? 'PROFISSIONAL' : 'ALUNO',
-        objetivo:
-          sanitize(req.body?.goal || req.body?.objetivo, 140) ||
-          'Hipertrofia & Recomposição Corporal',
-        sexo: req.body?.sex === 'feminino' ? 'feminino' : 'masculino',
-        idade: Math.max(12, Math.min(99, Number(req.body?.age) || 26)),
-        alturaCm: Number(req.body?.heightCm) || 176,
-        pesoAtualKg: Number(req.body?.currentWeightKg) || 78.4,
-        pesoMetaKg: Number(req.body?.targetWeightKg) || 75.5,
-        nivelAtividade: sanitize(req.body?.activityLevel, 24) || 'moderado',
-        metaSemanalDias: Math.min(7, Math.max(1, Number(req.body?.weeklyGoalDays) || 5)),
-        planoAtivo:
-          sanitize(req.body?.activePlanName, 120) ||
-          'Consultoria de Treino & Periodização EJ',
-        metaProteinaMinG: Number(req.body?.dailyProteinMinG) || undefined,
-        metaProteinaMaxG: Number(req.body?.dailyProteinMaxG) || undefined,
-        metaCreatinaG: Number(req.body?.dailyCreatineG) || undefined,
-        metaAguaMl: Number(req.body?.dailyWaterMl) || undefined,
-        metaCalorias: Number(req.body?.dailyCaloriesTarget) || undefined,
-      });
-      res.status(201).json({ synced: Boolean(saved), aluno: saved });
-    } catch (error) {
-      console.error('[API] POST /api/alunos failed:', error);
-      res.status(202).json({ synced: false, aluno: null });
-    }
-  });
-
-  // ===================== BIBLIOTECA ANATÔMICA DE EXERCÍCIOS =====================
   app.get('/api/biblioteca', async (_req, res) => {
     try {
       const rows = await listBibliotecaExercicios();
@@ -356,163 +239,6 @@ async function startServer() {
     res.json({ exercises: EXERCISE_LIBRARY, source: 'seed' });
   });
 
-  // ===================== FICHAS DE TREINO =====================
-  app.get('/api/fichas', async (req, res) => {
-    const clientKey = sanitize(req.query.clientKey, 64) || 'egym-aluno-local';
-    try {
-      const fichas = await listFichasTreino(clientKey);
-      res.json({ fichas });
-    } catch {
-      res.json({ fichas: [] });
-    }
-  });
-
-  app.post('/api/fichas', async (req, res) => {
-    const clientKey = sanitize(req.body?.clientKey, 64) || 'egym-aluno-local';
-    try {
-      const saved = await saveFichaTreino({
-        clientKey,
-        codigo: sanitize(req.body?.code || req.body?.codigo, 8) || 'A',
-        titulo: sanitize(req.body?.title || req.body?.titulo, 120) || 'Ficha EGYM',
-        foco: sanitize(req.body?.focus || req.body?.foco, 120) || 'Hipertrofia',
-        duracaoMin: Math.max(15, Number(req.body?.estimatedMinutes) || 55),
-        prescritoPor:
-          sanitize(req.body?.prescribedBy, 120) || 'Esdras Oliveira · EJ Consultoria',
-        origem: sanitize(req.body?.origin, 32) || 'proprio',
-        exerciciosJson: JSON.stringify(
-          Array.isArray(req.body?.exercises) ? req.body.exercises : []
-        ),
-      });
-      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
-    } catch (error) {
-      console.error('[API] POST /api/fichas failed:', error);
-      res.status(202).json({ synced: false, id: null });
-    }
-  });
-
-  // ===================== HISTÓRICO DE TREINOS + NOTIFICAÇÃO TREINADOR =====================
-  app.get('/api/historico', async (req, res) => {
-    const clientKey = sanitize(req.query.clientKey, 64) || 'egym-aluno-local';
-    try {
-      const rows = await listHistoricoTreinos(clientKey, 40);
-      res.json({ historico: rows, synced: true });
-    } catch {
-      res.json({ historico: [], synced: false });
-    }
-  });
-
-  app.post('/api/historico', async (req, res) => {
-    const clientKey = sanitize(req.body?.clientKey, 64) || 'egym-aluno-local';
-    const alunoNome = sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM';
-    const alunoWhatsapp = sanitize(req.body?.alunoWhatsapp, 25).replace(/\D/g, '');
-    const fichaCodigo = sanitize(req.body?.divisionCode, 8) || 'A';
-    const fichaTitulo = sanitize(req.body?.divisionTitle, 120) || 'Treino EGYM';
-    const dataIso = sanitize(req.body?.dateIso, 20) || new Date().toISOString().slice(0, 10);
-    const duracaoSegundos = Math.max(60, Number(req.body?.durationSeconds) || 3000);
-    const duracaoMin = Math.max(1, Math.round(duracaoSegundos / 60));
-    const seriesConcluidas = Math.max(0, Number(req.body?.completedSets) || 0);
-    const totalSeries = Math.max(seriesConcluidas, Number(req.body?.totalSets) || seriesConcluidas);
-    const volumeTotalKg = Math.max(0, Number(req.body?.totalVolumeKg) || 0);
-    const observacoes = sanitize(req.body?.notes, 400);
-    const snapshots = Array.isArray(req.body?.exerciseSnapshots)
-      ? req.body.exerciseSnapshots
-      : [];
-
-    const topLoads = snapshots
-      .slice(0, 2)
-      .map((s: Record<string, unknown>) => `${String(s.exerciseName || '').split(' ').slice(0, 2).join(' ')}: ${Number(s.maxLoadKg || 0)}kg`)
-      .join(' · ');
-
-    const notifMsg = `${alunoNome} finalizou o Treino ${fichaCodigo} em ${duracaoMin} min${topLoads ? ` — ${topLoads}` : ''}`;
-
-    try {
-      const saved = await saveHistoricoTreino({
-        clientKey,
-        fichaCodigo,
-        fichaTitulo,
-        dataIso,
-        duracaoSegundos,
-        duracaoMin,
-        seriesConcluidas,
-        totalSeries,
-        volumeTotalKg,
-        observacoes,
-        exerciciosSnapshotJson: JSON.stringify(snapshots),
-      });
-
-      await createNotificacaoTreinador({
-        alunoNome,
-        alunoWhatsapp,
-        fichaCodigo,
-        fichaTitulo,
-        duracaoMin,
-        volumeTotalKg,
-        resumoCargas: topLoads,
-        mensagem: notifMsg,
-      });
-
-      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
-    } catch (error) {
-      console.error('[API] POST /api/historico failed:', error);
-      res.status(202).json({ synced: false, id: null });
-    }
-  });
-
-  // ===================== SOLICITAÇÕES DE TREINO AO EJ =====================
-  app.get('/api/solicitacoes', async (_req, res) => {
-    try {
-      const rows = await listSolicitacoesTreino(40);
-      res.json({ solicitacoes: rows, synced: true });
-    } catch {
-      res.json({ solicitacoes: [], synced: false });
-    }
-  });
-
-  app.post('/api/solicitacoes', async (req, res) => {
-    try {
-      const saved = await saveSolicitacaoTreino({
-        clientKey: sanitize(req.body?.clientKey, 64) || 'egym-aluno-local',
-        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM',
-        whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
-        objetivo: sanitize(req.body?.objetivo, 80) || 'Hipertrofia',
-        nivel: sanitize(req.body?.nivel, 40) || 'Intermediário',
-        diasSemana: Math.min(7, Math.max(1, Number(req.body?.diasSemana) || 4)),
-        localTreino: sanitize(req.body?.localTreino, 60) || 'Academia completa',
-        lesoes: sanitize(req.body?.lesoes, 300),
-        observacoes: sanitize(req.body?.observacoes, 500),
-      });
-      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
-    } catch (error) {
-      console.error('[API] POST /api/solicitacoes failed:', error);
-      res.status(202).json({ synced: false, id: null });
-    }
-  });
-
-  // ===================== NOTIFICAÇÕES DO TREINADOR =====================
-  app.get('/api/notificacoes', async (_req, res) => {
-    try {
-      const rows = await listNotificacoesTreinador(40);
-      res.json({ notificacoes: rows, synced: true });
-    } catch {
-      res.json({ notificacoes: [], synced: false });
-    }
-  });
-
-  app.post('/api/notificacoes/:id/read', async (req, res) => {
-    const id = Number.parseInt(String(req.params.id), 10);
-    if (!Number.isInteger(id)) {
-      res.status(400).json({ error: 'ID inválido' });
-      return;
-    }
-    try {
-      const ok = await markNotificacaoLida(id);
-      res.json({ ok });
-    } catch {
-      res.json({ ok: false });
-    }
-  });
-
-  // ===================== CURIOSIDADES & CIÊNCIA (GEMINI A CADA 3 DIAS) =====================
   app.get('/api/curiosidades', async (_req, res) => {
     try {
       let dbRows = await listCuriosidades(30);
@@ -548,7 +274,6 @@ async function startServer() {
       console.error('[API] GET /api/curiosidades failed:', error);
     }
 
-    // Fallback híbrido: ainda verifica janela de 3 dias em memória
     const needsMemRefresh = Date.now() - lastMemoryGenerationAt >= THREE_DAYS_MS;
     if (needsMemRefresh) {
       const fresh = await generateThreeCuriositiesWithGemini();
@@ -568,136 +293,274 @@ async function startServer() {
     });
   });
 
-  app.post('/api/curiosidades/generate', async (_req, res) => {
+  // ===================== ROTAS PROTEGIDAS DE ALUNO (JWT OBRIGATÓRIO + ISOLAMENTO POR USER_ID) =====================
+  app.get('/api/alunos/me', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
     try {
-      const generated = await generateThreeCuriositiesWithGemini();
-      const inserted = await insertCuriosidades(generated);
-      const nowIso = new Date().toISOString();
-
-      if (inserted.length > 0) {
-        res.status(201).json({
-          synced: true,
-          curiosidades: inserted.map((r) => ({
-            id: String(r.id),
-            titulo: r.titulo,
-            categoria: r.categoria,
-            resumo: r.resumo,
-            conteudoCompleto: r.conteudoCompleto,
-            fonteCientifica: r.fonteCientifica,
-            criadoEm: new Date(r.criadoEm).toISOString(),
-            geradoPor: r.geradoPor,
-          })),
-        });
-        return;
-      }
-
-      const localItems = generated.map((item, idx) => ({
-        ...item,
-        id: `cur-gen-${Date.now()}-${idx}`,
-        criadoEm: nowIso,
-      }));
-      memoryCuriosities = [...localItems, ...memoryCuriosities].slice(0, 30);
-      lastMemoryGenerationAt = Date.now();
-      res.status(201).json({ synced: false, curiosidades: localItems });
-    } catch (error) {
-      console.error('[API] POST /api/curiosidades/generate failed:', error);
-      res.status(500).json({ error: 'Não foi possível gerar novas curiosidades agora.' });
-    }
-  });
-
-  app.post('/api/curiosidades', async (req, res) => {
-    const titulo = sanitize(req.body?.titulo, 120);
-    const categoria = sanitize(req.body?.categoria, 40) || 'Hipertrofia';
-    const resumo = sanitize(req.body?.resumo, 260);
-    const conteudoCompleto =
-      typeof req.body?.conteudoCompleto === 'string'
-        ? req.body.conteudoCompleto.trim().slice(0, 2000)
-        : '';
-    const fonteCientifica =
-      sanitize(req.body?.fonteCientifica, 140) || 'Esdras Oliveira · EJ Consultoria';
-
-    if (!titulo || !conteudoCompleto) {
-      res.status(400).json({ error: 'Título e conteúdo completo são obrigatórios.' });
-      return;
-    }
-
-    const item = {
-      titulo,
-      categoria,
-      resumo: resumo || conteudoCompleto.slice(0, 160),
-      conteudoCompleto,
-      fonteCientifica,
-      geradoPor: 'treinador' as const,
-    };
-
-    try {
-      const inserted = await insertCuriosidades([item]);
-      if (inserted[0]) {
-        res.status(201).json({
-          synced: true,
-          curiosidade: {
-            ...item,
-            id: String(inserted[0].id),
-            criadoEm: new Date(inserted[0].criadoEm).toISOString(),
-          },
-        });
-        return;
-      }
-    } catch (error) {
-      console.error('[API] POST /api/curiosidades failed:', error);
-    }
-
-    const created = {
-      ...item,
-      id: `cur-man-${Date.now()}`,
-      criadoEm: new Date().toISOString(),
-    };
-    memoryCuriosities = [created, ...memoryCuriosities].slice(0, 30);
-    res.status(201).json({ synced: false, curiosidade: created });
-  });
-
-  // ===================== LEADS & ROTEIROS (SITE EJC + APP EGYM) =====================
-  app.get('/api/leads', async (_req, res) => {
-    try {
-      const rows = await listLeads(40);
-      res.json({ leads: rows, synced: true });
+      const aluno = await getAlunoByKey(auth.userId);
+      res.json({ aluno, role: auth.role, userId: auth.userId });
     } catch {
-      res.json({ leads: [], synced: false });
+      res.json({ aluno: null, role: auth.role, userId: auth.userId });
     }
   });
 
-  app.post('/api/leads', async (req, res) => {
-    const nome = sanitize(req.body?.clientName || req.body?.nome, 100) || 'Atleta EGYM';
-    const mensagem = sanitize(req.body?.goalSummary || req.body?.mensagem, 600);
-    const categoria = sanitize(req.body?.serviceCategory || req.body?.categoria, 64) || 'consultoria_treino';
-    const origem = sanitize(req.body?.source || req.body?.origem, 48) || 'app_egym';
-    const whatsapp = sanitize(req.body?.whatsapp, 32);
-    const email = sanitize(req.body?.email, 120);
-
-    if (!mensagem) {
-      res.status(400).json({ error: 'Resumo do objetivo é obrigatório.' });
+  app.get('/api/alunos/:clientKey', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const requestedKey = sanitize(req.params.clientKey, 64);
+    if (requestedKey !== auth.userId && auth.role !== 'PROFISSIONAL') {
+      res.status(403).json({
+        error: 'Acesso negado: você só pode consultar o seu próprio perfil.',
+      });
       return;
     }
-
     try {
-      const saved = await createLead({ nome, whatsapp, email, categoria, origem, mensagem });
+      const aluno = await getAlunoByKey(requestedKey || auth.userId);
+      res.json({ aluno });
+    } catch {
+      res.json({ aluno: null });
+    }
+  });
+
+  app.post('/api/alunos', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    // Sempre usa o `sub` do JWT verificado — bloqueia spoofing de clientKey e escalação de role!
+    try {
+      const rawDiag = req.body?.diagnostic ?? req.body?.diagnosticoOnboarding;
+      const cleanDiag =
+        rawDiag && typeof rawDiag === 'object'
+          ? {
+              frequenciaSemanal: Math.min(
+                7,
+                Math.max(1, Number(rawDiag.frequenciaSemanal) || 4)
+              ),
+              tempoPorSessao: sanitize(rawDiag.tempoPorSessao, 40) || '45–60 min',
+              hidratacao: sanitize(rawDiag.hidratacao, 100),
+              alimentacao: sanitize(rawDiag.alimentacao, 120),
+              objetivoFisico: sanitize(rawDiag.objetivoFisico, 80),
+              conscienciaCorpoMente: sanitize(rawDiag.conscienciaCorpoMente, 160),
+              compromissoMudanca: sanitize(rawDiag.compromissoMudanca, 160),
+              completedAt:
+                sanitize(rawDiag.completedAt, 40) || new Date().toISOString(),
+            }
+          : undefined;
+
+      const saved = await upsertAluno({
+        clientKey: auth.userId,
+        userId: auth.userId,
+        nome: sanitize(req.body?.displayName || req.body?.nome, 80) || 'Atleta EGYM',
+        email: auth.email || sanitize(req.body?.email, 120).toLowerCase(),
+        whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
+        photoUrl:
+          typeof req.body?.photoUrl === 'string'
+            ? sanitize(req.body.photoUrl, 500)
+            : undefined,
+        authProvider:
+          typeof auth.claims.app_metadata?.provider === 'string'
+            ? auth.claims.app_metadata.provider
+            : 'email',
+        role: auth.role,
+        statusConsultoria:
+          req.body?.consultancyStatus === 'ativo_ej' ? 'ativo_ej' : 'plano_livre',
+        objetivo:
+          sanitize(req.body?.goal || req.body?.objetivo, 140) || 'Hipertrofia',
+        sexo: req.body?.sex === 'feminino' ? 'feminino' : 'masculino',
+        idade: Math.max(12, Math.min(99, Number(req.body?.age) || 26)),
+        alturaCm: Number(req.body?.heightCm) || 176,
+        pesoAtualKg: Number(req.body?.currentWeightKg) || 78.4,
+        pesoMetaKg: Number(req.body?.targetWeightKg) || 75.5,
+        nivelAtividade: sanitize(req.body?.activityLevel, 24) || 'moderado',
+        metaSemanalDias: Math.min(7, Math.max(1, Number(req.body?.weeklyGoalDays) || 5)),
+        planoAtivo: sanitize(req.body?.activePlanName, 120) || 'Plano Livre',
+        diagnosticoConcluido:
+          typeof req.body?.onboardingCompleted === 'boolean'
+            ? req.body.onboardingCompleted
+            : Boolean(cleanDiag),
+        diagnosticoOnboarding: cleanDiag,
+        metaProteinaMinG: Number(req.body?.dailyProteinMinG) || undefined,
+        metaProteinaMaxG: Number(req.body?.dailyProteinMaxG) || undefined,
+        metaCreatinaG: Number(req.body?.dailyCreatineG) || undefined,
+        metaAguaMl: Number(req.body?.dailyWaterMl) || undefined,
+        metaCalorias: Number(req.body?.dailyCaloriesTarget) || undefined,
+      });
+      res.status(201).json({ synced: Boolean(saved), aluno: saved });
+    } catch (error) {
+      console.error('[API] POST /api/alunos failed:', error);
+      res.status(202).json({ synced: false, aluno: null });
+    }
+  });
+
+  // ===================== FICHAS DE TREINO (PROTEGIDO) =====================
+  app.get('/api/fichas', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const queryKey = sanitize(req.query.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
+    try {
+      const fichas = await listFichasTreino(targetKey);
+      res.json({ fichas });
+    } catch {
+      res.json({ fichas: [] });
+    }
+  });
+
+  app.post('/api/fichas', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const bodyKey = sanitize(req.body?.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && bodyKey ? bodyKey : auth.userId;
+    try {
+      const saved = await saveFichaTreino({
+        clientKey: targetKey,
+        userId: targetKey,
+        codigo: sanitize(req.body?.code || req.body?.codigo, 8) || 'A',
+        titulo: sanitize(req.body?.title || req.body?.titulo, 120) || 'Ficha EGYM',
+        foco: sanitize(req.body?.focus || req.body?.foco, 120) || 'Hipertrofia',
+        duracaoMin: Math.max(15, Number(req.body?.estimatedMinutes) || 55),
+        prescritoPor:
+          sanitize(req.body?.prescribedBy, 120) || 'Esdras Oliveira · EJ Consultoria',
+        origem: sanitize(req.body?.origin, 32) || 'proprio',
+        exerciciosJson: JSON.stringify(
+          Array.isArray(req.body?.exercises) ? req.body.exercises : []
+        ),
+      });
       res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
-    } catch {
+    } catch (error) {
+      console.error('[API] POST /api/fichas failed:', error);
       res.status(202).json({ synced: false, id: null });
     }
   });
 
-  app.get('/api/roteiros', async (_req, res) => {
+  // ===================== HISTÓRICO DE TREINOS (PROTEGIDO) =====================
+  app.get('/api/historico', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const queryKey = sanitize(req.query.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
     try {
-      const rows = await listRoteirosSalvos(40);
+      const rows = await listHistoricoTreinos(targetKey, 40);
+      res.json({ historico: rows, synced: true });
+    } catch {
+      res.json({ historico: [], synced: false });
+    }
+  });
+
+  app.post('/api/historico', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const alunoNome = sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM';
+    const alunoWhatsapp = sanitize(req.body?.alunoWhatsapp, 25).replace(/\D/g, '');
+    const fichaCodigo = sanitize(req.body?.divisionCode, 8) || 'A';
+    const fichaTitulo = sanitize(req.body?.divisionTitle, 120) || 'Treino EGYM';
+    const dataIso = sanitize(req.body?.dateIso, 20) || new Date().toISOString().slice(0, 10);
+    const duracaoSegundos = Math.max(60, Number(req.body?.durationSeconds) || 3000);
+    const duracaoMin = Math.max(1, Math.round(duracaoSegundos / 60));
+    const seriesConcluidas = Math.max(0, Number(req.body?.completedSets) || 0);
+    const totalSeries = Math.max(
+      seriesConcluidas,
+      Number(req.body?.totalSets) || seriesConcluidas
+    );
+    const volumeTotalKg = Math.max(0, Number(req.body?.totalVolumeKg) || 0);
+    const observacoes = sanitize(req.body?.notes, 400);
+    const snapshots = Array.isArray(req.body?.exerciseSnapshots)
+      ? req.body.exerciseSnapshots
+      : [];
+
+    const topLoads = snapshots
+      .slice(0, 2)
+      .map(
+        (s: Record<string, unknown>) =>
+          `${String(s.exerciseName || '').split(' ').slice(0, 2).join(' ')}: ${Number(s.maxLoadKg || 0)}kg`
+      )
+      .join(' · ');
+
+    const notifMsg = `${alunoNome} finalizou o Treino ${fichaCodigo} em ${duracaoMin} min${topLoads ? ` — ${topLoads}` : ''}`;
+
+    try {
+      const saved = await saveHistoricoTreino({
+        clientKey: auth.userId,
+        userId: auth.userId,
+        fichaCodigo,
+        fichaTitulo,
+        dataIso,
+        duracaoSegundos,
+        duracaoMin,
+        seriesConcluidas,
+        totalSeries,
+        volumeTotalKg,
+        observacoes,
+        exerciciosSnapshotJson: JSON.stringify(snapshots),
+      });
+
+      await createNotificacaoTreinador({
+        userId: auth.userId,
+        alunoNome,
+        alunoWhatsapp,
+        fichaCodigo,
+        fichaTitulo,
+        duracaoMin,
+        volumeTotalKg,
+        resumoCargas: topLoads,
+        mensagem: notifMsg,
+      });
+
+      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
+    } catch (error) {
+      console.error('[API] POST /api/historico failed:', error);
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  // ===================== SOLICITAÇÕES DE TREINO (ISOLADO POR ALUNO / TOTAL PARA TREINADOR) =====================
+  app.get('/api/solicitacoes', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    try {
+      const rows =
+        auth.role === 'PROFISSIONAL'
+          ? await listSolicitacoesTreino(40)
+          : await listSolicitacoesTreino(40, auth.userId);
+      res.json({ solicitacoes: rows, synced: true });
+    } catch {
+      res.json({ solicitacoes: [], synced: false });
+    }
+  });
+
+  app.post('/api/solicitacoes', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    try {
+      const saved = await saveSolicitacaoTreino({
+        clientKey: auth.userId,
+        userId: auth.userId,
+        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM',
+        whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
+        objetivo: sanitize(req.body?.objetivo, 80) || 'Hipertrofia',
+        nivel: sanitize(req.body?.nivel, 40) || 'Intermediário',
+        diasSemana: Math.min(7, Math.max(1, Number(req.body?.diasSemana) || 4)),
+        localTreino: sanitize(req.body?.localTreino, 60) || 'Academia completa',
+        lesoes: sanitize(req.body?.lesoes, 300),
+        observacoes: sanitize(req.body?.observacoes, 500),
+      });
+      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
+    } catch (error) {
+      console.error('[API] POST /api/solicitacoes failed:', error);
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  // ===================== ROTEIROS & LEADS (PROTEGIDOS) =====================
+  app.get('/api/roteiros', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    try {
+      const rows =
+        auth.role === 'PROFISSIONAL'
+          ? await listRoteirosSalvos(40)
+          : await listRoteirosSalvos(40, auth.userId);
       res.json({ roteiros: rows, synced: true });
     } catch {
       res.json({ roteiros: [], synced: false });
     }
   });
 
-  app.post('/api/roteiros', async (req, res) => {
-    const clientKey = sanitize(req.body?.clientKey, 64) || 'egym-aluno-local';
+  app.post('/api/roteiros', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
     const titulo = sanitize(req.body?.titulo, 140) || 'Protocolo EGYM';
     const categoria = sanitize(req.body?.categoria, 48) || 'Periodização';
     const conteudo = sanitize(req.body?.conteudo, 3000);
@@ -709,12 +572,210 @@ async function startServer() {
     }
 
     try {
-      const saved = await saveRoteiro({ clientKey, titulo, categoria, conteudo, origem });
+      const saved = await saveRoteiro({
+        clientKey: auth.userId,
+        userId: auth.userId,
+        titulo,
+        categoria,
+        conteudo,
+        origem,
+      });
       res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
     } catch {
       res.status(202).json({ synced: false, id: null });
     }
   });
+
+  app.post('/api/leads', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const nome = sanitize(req.body?.clientName || req.body?.nome, 100) || 'Atleta EGYM';
+    const mensagem = sanitize(req.body?.goalSummary || req.body?.mensagem, 600);
+    const categoria =
+      sanitize(req.body?.serviceCategory || req.body?.categoria, 64) ||
+      'consultoria_treino';
+    const origem = sanitize(req.body?.source || req.body?.origem, 48) || 'app_egym';
+    const whatsapp = sanitize(req.body?.whatsapp, 32);
+    const email = auth.email || sanitize(req.body?.email, 120);
+
+    if (!mensagem) {
+      res.status(400).json({ error: 'Resumo do objetivo é obrigatório.' });
+      return;
+    }
+
+    try {
+      const saved = await createLead({
+        nome,
+        whatsapp,
+        email,
+        categoria,
+        origem,
+        mensagem,
+      });
+      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
+    } catch {
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  // ===================== ROTAS EXCLUSIVAS DO TREINADOR (requireAuth + requireTrainer) =====================
+  app.get(
+    '/api/notificacoes',
+    requireAuth,
+    requireTrainer,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const rows = await listNotificacoesTreinador(40);
+        res.json({ notificacoes: rows, synced: true });
+      } catch {
+        res.json({ notificacoes: [], synced: false });
+      }
+    }
+  );
+
+  app.post(
+    '/api/notificacoes/:id/read',
+    requireAuth,
+    requireTrainer,
+    async (req: AuthenticatedRequest, res) => {
+      const id = Number.parseInt(String(req.params.id), 10);
+      if (!Number.isInteger(id)) {
+        res.status(400).json({ error: 'ID inválido' });
+        return;
+      }
+      try {
+        const ok = await markNotificacaoLida(id);
+        res.json({ ok });
+      } catch {
+        res.json({ ok: false });
+      }
+    }
+  );
+
+  app.get(
+    '/api/leads',
+    requireAuth,
+    requireTrainer,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const rows = await listLeads(40);
+        res.json({ leads: rows, synced: true });
+      } catch {
+        res.json({ leads: [], synced: false });
+      }
+    }
+  );
+
+  app.post(
+    '/api/curiosidades/generate',
+    requireAuth,
+    requireTrainer,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const generated = await generateThreeCuriositiesWithGemini();
+        const inserted = await insertCuriosidades(generated);
+        const nowIso = new Date().toISOString();
+
+        if (inserted.length > 0) {
+          res.status(201).json({
+            synced: true,
+            curiosidades: inserted.map((r) => ({
+              id: String(r.id),
+              titulo: r.titulo,
+              categoria: r.categoria,
+              resumo: r.resumo,
+              conteudoCompleto: r.conteudoCompleto,
+              fonteCientifica: r.fonteCientifica,
+              criadoEm: new Date(r.criadoEm).toISOString(),
+              geradoPor: r.geradoPor,
+            })),
+          });
+          return;
+        }
+
+        const localItems = generated.map((item, idx) => ({
+          ...item,
+          id: `cur-gen-${Date.now()}-${idx}`,
+          criadoEm: nowIso,
+        }));
+        memoryCuriosities = [...localItems, ...memoryCuriosities].slice(0, 30);
+        lastMemoryGenerationAt = Date.now();
+        res.status(201).json({ synced: false, curiosidades: localItems });
+      } catch (error) {
+        console.error('[API] POST /api/curiosidades/generate failed:', error);
+        res.status(500).json({ error: 'Não foi possível gerar novas curiosidades agora.' });
+      }
+    }
+  );
+
+  app.post(
+    '/api/curiosidades',
+    requireAuth,
+    requireTrainer,
+    async (req: AuthenticatedRequest, res) => {
+      const titulo = sanitize(req.body?.titulo, 120);
+      const categoria = sanitize(req.body?.categoria, 40) || 'Hipertrofia';
+      const resumo = sanitize(req.body?.resumo, 260);
+      const conteudoCompleto =
+        typeof req.body?.conteudoCompleto === 'string'
+          ? req.body.conteudoCompleto.trim().slice(0, 2000)
+          : '';
+      const fonteCientifica =
+        sanitize(req.body?.fonteCientifica, 140) || 'Esdras Oliveira · EJ Consultoria';
+
+      if (!titulo || !conteudoCompleto) {
+        res.status(400).json({ error: 'Título e conteúdo completo são obrigatórios.' });
+        return;
+      }
+
+      const item = {
+        titulo,
+        categoria,
+        resumo: resumo || conteudoCompleto.slice(0, 160),
+        conteudoCompleto,
+        fonteCientifica,
+        geradoPor: 'treinador' as const,
+      };
+
+      try {
+        const inserted = await insertCuriosidades([item]);
+        if (inserted[0]) {
+          res.status(201).json({
+            synced: true,
+            curiosidade: {
+              ...item,
+              id: String(inserted[0].id),
+              criadoEm: new Date(inserted[0].criadoEm).toISOString(),
+            },
+          });
+          return;
+        }
+      } catch (error) {
+        console.error('[API] POST /api/curiosidades failed:', error);
+      }
+
+      const created = {
+        ...item,
+        id: `cur-man-${Date.now()}`,
+        criadoEm: new Date().toISOString(),
+      };
+      memoryCuriosities = [created, ...memoryCuriosities].slice(0, 30);
+      res.status(201).json({ synced: false, curiosidade: created });
+    }
+  );
+
+  // Qualquer outra rota /api/* inexistente retorna 404 JSON
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Endpoint da API não encontrado.' });
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApp();
+  const PORT = Number(process.env.PORT) || 3000;
+  const HOST = '0.0.0.0';
+  const isProduction = process.env.NODE_ENV === 'production';
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');
@@ -736,7 +797,15 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server error:', err);
-  process.exit(1);
-});
+const isDirectExecution =
+  Boolean(process.argv[1]) &&
+  (process.platform === 'win32'
+    ? path.resolve(process.argv[1]).toLowerCase() === path.resolve(__filename).toLowerCase()
+    : path.resolve(process.argv[1]) === path.resolve(__filename));
+
+if (isDirectExecution) {
+  startServer().catch((err) => {
+    console.error('Fatal server error:', err);
+    process.exit(1);
+  });
+}

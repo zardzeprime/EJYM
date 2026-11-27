@@ -28,7 +28,14 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname === '/auth-callback' ||
+    url.searchParams.has('code') ||
+    url.searchParams.has('token_hash')
+  ) {
+    return;
+  }
 
   event.respondWith(
     fetch(request)
