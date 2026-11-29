@@ -12,6 +12,11 @@ const OAUTH_CHANNEL_NAME = 'egym-supabase-oauth-channel';
 const OAUTH_RESULT_STORAGE_KEY = 'egym_supabase_oauth_result_v1';
 export const ANDROID_OAUTH_REDIRECT_URL = 'com.ejconsultoria.egym://login-callback';
 
+// Fallback público do projeto Supabase (URL + Publishable Key pública para builds APK/Web)
+const DEFAULT_PUBLIC_SUPABASE_URL = 'https://tgmuzjcgrjduhcvujcoh.supabase.co';
+const DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY =
+  'sb_publishable_tKmKGla5tR5aiglvzcjPzw__Ru7tOL-';
+
 export function isNativeMobilePlatform(): boolean {
   try {
     return Capacitor.isNativePlatform();
@@ -30,17 +35,19 @@ export function getOAuthRedirectUrl(): string {
 let cachedSupabase: SupabaseClient | null = null;
 
 export function getSupabaseUrl(): string {
-  return (import.meta.env.VITE_SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  return (import.meta.env.VITE_SUPABASE_URL || DEFAULT_PUBLIC_SUPABASE_URL)
+    .trim()
+    .replace(/\/+$/, '');
 }
 
 /**
- * Prefere a Publishable Key (`sb_publishable_...`), mantendo compatibilidade com a antiga `anon` key.
+ * Lê a chave pública do cliente Supabase (prioriza variáveis de ambiente e cai para a Publishable Key pública do projeto).
  */
 export function getSupabasePublishableKey(): string {
   return (
-    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
     import.meta.env.VITE_SUPABASE_ANON_KEY ||
-    ''
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+    DEFAULT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
   ).trim();
 }
 

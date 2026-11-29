@@ -167,10 +167,10 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
 
   return (
     <div
-      className="relative flex min-h-dvh w-full flex-col items-center justify-center bg-[#09090B] px-5 py-8 text-[#FAFAFA]"
+      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] px-5 pt-8 pb-12 text-[#FAFAFA]"
       style={{
-        paddingTop: 'calc(max(var(--sat), 1rem) + 0.5rem)',
-        paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)',
+        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.5rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2.5rem) + 1rem)',
       }}
     >
       <div
@@ -186,7 +186,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SPRING_NATIVE}
-        className="relative z-10 w-full max-w-sm space-y-5"
+        className="relative z-10 mx-auto my-auto w-full max-w-sm space-y-5"
       >
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
@@ -201,10 +201,10 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
           </p>
         </div>
 
-        <div className="glass-surface relative overflow-hidden rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
+        <div className="glass-surface relative rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px crimson-hairline"
+            className="pointer-events-none absolute inset-x-4 top-0 h-px crimson-hairline"
           />
 
           {!isConfigured && (
