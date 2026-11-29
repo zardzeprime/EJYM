@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
@@ -121,6 +121,15 @@ export function TrainingTab({
   const [savingSession, setSavingSession] = useState(false);
   const [pulsedSetKey, setPulsedSetKey] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!confirmFinishOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setConfirmFinishOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmFinishOpen]);
+
   const activeDivision =
     divisions.find((d) => d.id === activeDivisionId) ?? divisions[0];
 
@@ -174,7 +183,7 @@ export function TrainingTab({
       biomecanicaTecnica: `Movimento direcionado ao recrutamento de ${String(exercise.muscleGroup)}, priorizando controle articular, amplitude segura e estabilização isométrica do core.`,
       instrucoesExecucao: [
         exercise.biomechanicsCue ||
-          'Estabilize a postura antes de iniciar o movimento.',
+        'Estabilize a postura antes de iniciar o movimento.',
         'Controle a fase excêntrica (descida) em 2 a 3 segundos e execute a subida com intenção.',
       ],
       dicasPostura: [
@@ -226,9 +235,8 @@ export function TrainingTab({
                   />
                 )}
                 <span
-                  className={`relative z-10 flex items-center gap-1.5 transition-colors ${
-                    active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
-                  }`}
+                  className={`relative z-10 flex items-center gap-1.5 transition-colors ${active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                    }`}
                 >
                   {tab === 'workout' ? (
                     <>
@@ -267,11 +275,10 @@ export function TrainingTab({
             <div className="glass-surface sticky top-[3.9rem] z-30 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.68)]">
               <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    isSessionTimerRunning
-                      ? 'animate-pulse bg-[#DC2626] shadow-[0_0_8px_rgba(220,38,38,0.9)]'
-                      : 'bg-[#A1A1AA]/50'
-                  }`}
+                  className={`h-2 w-2 shrink-0 rounded-full ${isSessionTimerRunning
+                    ? 'animate-pulse bg-[#DC2626] shadow-[0_0_8px_rgba(220,38,38,0.9)]'
+                    : 'bg-[#A1A1AA]/50'
+                    }`}
                 />
                 <span className="font-numeric text-[13px] font-semibold text-[#FAFAFA]">
                   {formatHms(sessionElapsedSeconds)}
@@ -473,9 +480,8 @@ export function TrainingTab({
                   <motion.div
                     key={exercise.id}
                     variants={STAGGER_ITEM}
-                    className={`glass-surface overflow-hidden rounded-2xl transition-colors ${
-                      allDone ? 'border-[#DC2626]/40' : 'border-white/[0.06]'
-                    }`}
+                    className={`glass-surface overflow-hidden rounded-2xl transition-colors ${allDone ? 'border-[#DC2626]/40' : 'border-white/[0.06]'
+                      }`}
                   >
                     {/* Cabeçalho Respirável do Exercício */}
                     <div className="flex items-center justify-between gap-3 p-4">
@@ -488,11 +494,10 @@ export function TrainingTab({
                               prev === exercise.id ? '' : exercise.id
                             )
                           }
-                          className={`font-numeric flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-xs font-semibold transition-colors ${
-                            allDone
-                              ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_12px_rgba(220,38,38,0.38)]'
-                              : 'border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA]'
-                          }`}
+                          className={`font-numeric flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border text-xs font-semibold transition-colors ${allDone
+                            ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_12px_rgba(220,38,38,0.38)]'
+                            : 'border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA]'
+                            }`}
                         >
                           {allDone ? (
                             <Check className="h-4 w-4" strokeWidth={2.5} />
@@ -542,11 +547,10 @@ export function TrainingTab({
                         aria-label={isOpen ? 'Recolher séries' : 'Expandir séries'}
                       >
                         <span
-                          className={`font-numeric rounded-lg px-2 py-0.5 text-[11px] font-medium ${
-                            allDone
-                              ? 'bg-[#991B1B]/25 text-white'
-                              : 'bg-white/[0.04] text-[#FAFAFA]'
-                          }`}
+                          className={`font-numeric rounded-lg px-2 py-0.5 text-[11px] font-medium ${allDone
+                            ? 'bg-[#991B1B]/25 text-white'
+                            : 'bg-white/[0.04] text-[#FAFAFA]'
+                            }`}
                         >
                           {doneCount}/{exercise.sets.length}
                         </span>
@@ -598,11 +602,10 @@ export function TrainingTab({
                                 return (
                                   <div
                                     key={setItem.setNumber}
-                                    className={`grid grid-cols-[24px_1fr_104px_38px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${
-                                      setItem.completed
-                                        ? 'border-[#DC2626]/40 bg-[#991B1B]/14'
-                                        : 'border-white/[0.05] bg-[#09090B]/65'
-                                    }`}
+                                    className={`grid grid-cols-[24px_1fr_104px_38px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${setItem.completed
+                                      ? 'border-[#DC2626]/40 bg-[#991B1B]/14'
+                                      : 'border-white/[0.05] bg-[#09090B]/65'
+                                      }`}
                                   >
                                     <span className="font-numeric text-center text-xs font-medium text-[#A1A1AA]">
                                       {setItem.setNumber}
@@ -697,13 +700,11 @@ export function TrainingTab({
                                           setItem.setNumber
                                         );
                                       }}
-                                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 ${
-                                        setItem.completed
-                                          ? `border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.48)] ${
-                                              isPulsing ? 'animate-check-pulse' : ''
-                                            }`
-                                          : 'border-white/[0.08] bg-[#18181E] text-[#A1A1AA] hover:border-white/25'
-                                      }`}
+                                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 ${setItem.completed
+                                        ? `border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.48)] ${isPulsing ? 'animate-check-pulse' : ''
+                                        }`
+                                        : 'border-white/[0.08] bg-[#18181E] text-[#A1A1AA] hover:border-white/25'
+                                        }`}
                                     >
                                       <Check className="h-4 w-4" strokeWidth={2.7} />
                                     </motion.button>

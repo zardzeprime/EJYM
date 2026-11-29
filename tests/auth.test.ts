@@ -220,6 +220,7 @@ async function runTests() {
 
     await check('Todas as rotas protegidas bloqueiam requisições sem Bearer token (401)', async () => {
       const protectedEndpoints: Array<[string, string]> = [
+        ['GET', '/api/alunos'],
         ['GET', '/api/alunos/me'],
         ['GET', `/api/alunos/${aliceId}`],
         ['POST', '/api/alunos'],
@@ -227,6 +228,10 @@ async function runTests() {
         ['POST', '/api/fichas'],
         ['GET', '/api/historico'],
         ['POST', '/api/historico'],
+        ['GET', '/api/peso'],
+        ['POST', '/api/peso'],
+        ['GET', '/api/bioimpedancia'],
+        ['POST', '/api/bioimpedancia'],
         ['GET', '/api/solicitacoes'],
         ['POST', '/api/solicitacoes'],
         ['GET', '/api/notificacoes'],
@@ -273,6 +278,7 @@ async function runTests() {
 
     await check('ALUNO é bloqueado (403) em todas as rotas exclusivas do Treinador', async () => {
       const trainerOnly: Array<[string, string, Record<string, unknown>?]> = [
+        ['GET', '/api/alunos'],
         ['GET', '/api/notificacoes'],
         ['POST', '/api/notificacoes/1/read'],
         ['GET', '/api/leads'],
@@ -315,6 +321,11 @@ async function runTests() {
       });
       assert.equal(leadsRes.status, 200);
 
+      const studentsRes = await fetch(`${baseUrl}/api/alunos`, {
+        headers: { Authorization: `Bearer ${trainerToken}` },
+      });
+      assert.equal(studentsRes.status, 200);
+
       const studentProfileRes = await fetch(`${baseUrl}/api/alunos/${bobId}`, {
         headers: { Authorization: `Bearer ${trainerToken}` },
       });
@@ -340,6 +351,35 @@ async function runTests() {
       const log = await fetch(`${baseUrl}/api/auth/login`, { method: 'POST' });
       assert.equal(reg.status, 404);
       assert.equal(log.status, 404);
+    });
+
+    await check('Biblioteca pública entrega 120+ exercícios válidos e JSON malformado retorna 400', async () => {
+      const bibRes = await fetch(`${baseUrl}/api/biblioteca`);
+      assert.equal(bibRes.status, 200);
+      const bibBody = (await bibRes.json()) as {
+        exercises: Array<{
+          id: string;
+          gifUrl: string;
+          explicacaoPratica: string;
+          biomecanicaTecnica: string;
+        }>;
+      };
+      assert.ok(bibBody.exercises.length >= 120, 'Biblioteca precisa ter 120+ exercícios');
+      for (const ex of bibBody.exercises) {
+        assert.ok(ex.gifUrl.startsWith('https://'), `GIF inválido em ${ex.id}`);
+        assert.ok(ex.explicacaoPratica.length > 10, `Explicação vazia em ${ex.id}`);
+        assert.ok(ex.biomecanicaTecnica.length > 10, `Biomecânica vazia em ${ex.id}`);
+      }
+
+      const badJsonRes = await fetch(`${baseUrl}/api/peso`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${aliceToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: '{invalid-json',
+      });
+      assert.equal(badJsonRes.status, 400);
     });
 
     await check('JWKS real do projeto Supabase responde e rejeita token forjado', async () => {

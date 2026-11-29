@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CalendarDays,
@@ -101,6 +101,15 @@ export function HistoryView({ history }: HistoryViewProps) {
   const [selectedDateIso, setSelectedDateIso] = useState<string>(
     () => monthSessions[0]?.dateIso ?? todayIso
   );
+  const prevHistoryCountRef = useRef(history.length);
+
+  // Quando um novo treino é finalizado ou sincronizado no mês exibido, destaca automaticamente o mais recente
+  useEffect(() => {
+    if (history.length > prevHistoryCountRef.current && monthSessions.length > 0) {
+      setSelectedDateIso(monthSessions[0].dateIso);
+    }
+    prevHistoryCountRef.current = history.length;
+  }, [history.length, monthSessions]);
 
   const monthCalendar = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1);

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import {
   AlertCircle,
   Check,
@@ -142,6 +142,34 @@ export function ExploreTab({
   const [hydrationDay, setHydrationDay] = useState<'normal' | 'intenso'>('intenso');
   const [savingTargets, setSavingTargets] = useState(false);
   const [savedNotice, setSavedNotice] = useState(false);
+  const articleDragControls = useDragControls();
+
+  // Mantém calculadoras sincronizadas quando o perfil hidrata do Supabase ou atualiza peso
+  useEffect(() => {
+    if (profile.currentWeightKg) setCalcWeight(profile.currentWeightKg);
+    if (profile.heightCm) setCalcHeight(profile.heightCm);
+    if (profile.age) setCalcAge(profile.age);
+    if (profile.sex) setCalcSex(profile.sex);
+    if (profile.activityLevel) setCalcActivity(profile.activityLevel);
+  }, [
+    profile.currentWeightKg,
+    profile.heightCm,
+    profile.age,
+    profile.sex,
+    profile.activityLevel,
+  ]);
+
+  useEffect(() => {
+    if (!selectedArticle && !showManualModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSelectedArticle(null);
+        setShowManualModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedArticle, showManualModal]);
 
   // ===== BIBLIOTECA DE EXERCÍCIOS =====
   const [libSearch, setLibSearch] = useState('');
@@ -335,9 +363,8 @@ export function ExploreTab({
                   />
                 )}
                 <span
-                  className={`relative z-10 transition-colors ${
-                    active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
-                  }`}
+                  className={`relative z-10 transition-colors ${active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                    }`}
                 >
                   {item.label}
                 </span>
@@ -412,9 +439,8 @@ export function ExploreTab({
                       <span className="absolute inset-0 rounded-xl border border-white/[0.06] bg-[#111115]/80" />
                     )}
                     <span
-                      className={`relative z-10 ${
-                        active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
-                      }`}
+                      className={`relative z-10 ${active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                        }`}
                     >
                       {cat}
                     </span>
@@ -538,11 +564,10 @@ export function ExploreTab({
                                 key={s}
                                 type="button"
                                 onClick={() => setCalcSex(s)}
-                                className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors ${
-                                  calcSex === s
-                                    ? 'bg-[#991B1B]/35 text-white'
-                                    : 'text-[#A1A1AA]'
-                                }`}
+                                className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors ${calcSex === s
+                                  ? 'bg-[#991B1B]/35 text-white'
+                                  : 'text-[#A1A1AA]'
+                                  }`}
                               >
                                 {s}
                               </button>
@@ -641,9 +666,8 @@ export function ExploreTab({
                         : `${metrics.proteinMin}–${metrics.proteinMax}g`}
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
-                        openCalc === 'protein' ? 'rotate-180 text-white' : ''
-                      }`}
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${openCalc === 'protein' ? 'rotate-180 text-white' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -669,11 +693,10 @@ export function ExploreTab({
                               type="button"
                               whileTap={{ scale: 0.96 }}
                               onClick={() => setProteinGoal(opt.id)}
-                              className={`rounded-xl border px-2 py-2.5 text-center transition-colors ${
-                                proteinGoal === opt.id
-                                  ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
-                                  : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
-                              }`}
+                              className={`rounded-xl border px-2 py-2.5 text-center transition-colors ${proteinGoal === opt.id
+                                ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                                : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                                }`}
                             >
                               <span className="block text-xs font-semibold">{opt.label}</span>
                               <span className="font-numeric mt-0.5 block text-[10px] opacity-80">
@@ -751,9 +774,8 @@ export function ExploreTab({
                       {metrics.creatineG.toFixed(1).replace('.', ',')} g/dia
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
-                        openCalc === 'creatine' ? 'rotate-180 text-white' : ''
-                      }`}
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${openCalc === 'creatine' ? 'rotate-180 text-white' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -816,9 +838,8 @@ export function ExploreTab({
                       {(metrics.activeWaterMl / 1000).toFixed(2).replace('.', ',')} L
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
-                        openCalc === 'hydration' ? 'rotate-180 text-white' : ''
-                      }`}
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${openCalc === 'hydration' ? 'rotate-180 text-white' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -838,11 +859,10 @@ export function ExploreTab({
                             type="button"
                             whileTap={{ scale: 0.97 }}
                             onClick={() => setHydrationDay('normal')}
-                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                              hydrationDay === 'normal'
-                                ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
-                                : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
-                            }`}
+                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${hydrationDay === 'normal'
+                              ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                              : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                              }`}
                           >
                             <span className="block text-xs font-semibold">
                               Dia Comum
@@ -855,11 +875,10 @@ export function ExploreTab({
                             type="button"
                             whileTap={{ scale: 0.97 }}
                             onClick={() => setHydrationDay('intenso')}
-                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                              hydrationDay === 'intenso'
-                                ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
-                                : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
-                            }`}
+                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${hydrationDay === 'intenso'
+                              ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                              : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                              }`}
                           >
                             <span className="block text-xs font-semibold">
                               Treino Intenso
@@ -910,9 +929,8 @@ export function ExploreTab({
                       {metrics.tdee} kcal
                     </span>
                     <ChevronDown
-                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
-                        openCalc === 'calories' ? 'rotate-180 text-white' : ''
-                      }`}
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${openCalc === 'calories' ? 'rotate-180 text-white' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -1078,9 +1096,8 @@ export function ExploreTab({
                       <span className="absolute inset-0 rounded-xl border border-white/[0.06] bg-[#111115]/80" />
                     )}
                     <span
-                      className={`relative z-10 ${
-                        active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
-                      }`}
+                      className={`relative z-10 ${active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                        }`}
                     >
                       {group}
                     </span>
@@ -1149,6 +1166,8 @@ export function ExploreTab({
               exit={{ y: '100%' }}
               transition={SPRING_SHEET}
               drag="y"
+              dragListener={false}
+              dragControls={articleDragControls}
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={{ top: 0, bottom: 0.35 }}
               onDragEnd={(_, info) => {
@@ -1160,7 +1179,13 @@ export function ExploreTab({
               className="native-scroll max-h-[86dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
               style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
             >
-              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
+              <div
+                onPointerDown={(e) => articleDragControls.start(e)}
+                className="-mt-2 mb-2 flex cursor-grab touch-none justify-center py-2 active:cursor-grabbing"
+                aria-hidden="true"
+              >
+                <div className="h-1 w-10 rounded-full bg-white/20" />
+              </div>
 
               <div className="flex items-start justify-between gap-3">
                 <span className="text-xs font-medium text-[#DC2626]">

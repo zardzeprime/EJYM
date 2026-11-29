@@ -6,11 +6,21 @@ interface AppSplashProps {
   onComplete?: () => void;
 }
 
+const SPLASH_SESSION_KEY = 'egym_v4_splash_shown';
+
 export function AppSplash({ onComplete }: AppSplashProps) {
   const [visible, setVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return false;
+    }
+    try {
+      if (window.sessionStorage.getItem(SPLASH_SESSION_KEY) === '1') {
+        return false;
+      }
+      window.sessionStorage.setItem(SPLASH_SESSION_KEY, '1');
+    } catch {
+      // Ignore sessionStorage restrictions
     }
     return true;
   });

@@ -6,7 +6,10 @@ import { EXERCISE_LIBRARY } from '../data/exerciseLibrary.ts';
 let cachedClient: Sql | null = null;
 let cachedDb: PostgresJsDatabase<typeof schema> | null = null;
 let schemaInitialized = false;
+let lastSchemaFailureAt = 0;
 let lastHealthCheck: { ok: boolean; checkedAt: number; error?: string } | null = null;
+
+const DB_FAILURE_COOLDOWN_MS = 30_000;
 
 function getCleanDatabaseUrl(): string | null {
   const url = process.env.DATABASE_URL?.trim();
@@ -77,6 +80,9 @@ export async function checkDatabaseConnection(): Promise<{
  */
 export async function ensureDatabaseSchema(): Promise<boolean> {
   if (schemaInitialized) return true;
+  if (lastSchemaFailureAt > 0 && Date.now() - lastSchemaFailureAt < DB_FAILURE_COOLDOWN_MS) {
+    return false;
+  }
   const sql = getSqlClient();
   if (!sql) return false;
 
@@ -340,9 +346,14 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
     }
 
     schemaInitialized = true;
+    lastSchemaFailureAt = 0;
     return true;
   } catch (error) {
-    console.error('[Supabase] Schema ensure failed:', error);
+    const now = Date.now();
+    const msg = error instanceof Error ? error.message : String(error);
+    lastSchemaFailureAt = now;
+    lastHealthCheck = { ok: false, checkedAt: now, error: msg };
+    console.warn(`[Supabase] Offline-first fallback ativo (${msg}). Nova tentativa em 30s.`);
     return false;
   }
 }

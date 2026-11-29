@@ -32,6 +32,18 @@ function pickStr(row: Record<string, unknown>, keys: string[], fallback = ''): s
   return fallback;
 }
 
+function safeParseStringArray(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? parsed.filter((item): item is string => typeof item === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 type AlunoRow = typeof alunos.$inferSelect;
 export type PublicAlunoRow = Omit<AlunoRow, 'passwordHash'>;
 
@@ -194,14 +206,14 @@ export async function listBibliotecaExercicios() {
     nomePt: r.nomePt,
     grupoMuscular: r.grupoMuscular,
     musculoPrimario: r.musculoPrimario,
-    musculosSecundarios: JSON.parse(r.musculosSecundarios || '[]') as string[],
+    musculosSecundarios: safeParseStringArray(r.musculosSecundarios),
     equipamento: r.equipamento,
     gifUrl: r.gifUrl,
     explicacaoPratica: r.explicacaoPratica || '',
     biomecanicaTecnica: r.biomecanicaTecnica || '',
-    instrucoesExecucao: JSON.parse(r.instrucoesExecucao || '[]') as string[],
-    dicasPostura: JSON.parse(r.dicasPostura || '[]') as string[],
-    errosComuns: JSON.parse(r.errosComuns || '[]') as string[],
+    instrucoesExecucao: safeParseStringArray(r.instrucoesExecucao),
+    dicasPostura: safeParseStringArray(r.dicasPostura),
+    errosComuns: safeParseStringArray(r.errosComuns),
   }));
 }
 

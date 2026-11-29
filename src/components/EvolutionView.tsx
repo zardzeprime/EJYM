@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
@@ -104,6 +104,24 @@ export function EvolutionView({
   const [bioBmr, setBioBmr] = useState(String(profile.tmbCalories ?? 1820));
   const [bioNotes, setBioNotes] = useState('');
   const [savingBio, setSavingBio] = useState(false);
+  const bioSheetDragControls = useDragControls();
+
+  useEffect(() => {
+    setWeightInput(profile.currentWeightKg.toFixed(1));
+    setBioWeight(profile.currentWeightKg.toFixed(1));
+    if (profile.tmbCalories) {
+      setBioBmr(String(profile.tmbCalories));
+    }
+  }, [profile.currentWeightKg, profile.tmbCalories]);
+
+  useEffect(() => {
+    if (!bioFormOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setBioFormOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [bioFormOpen]);
 
   const { currMonthKey, prevMonthKey, currMonthLabel, prevMonthLabel } = useMemo(() => {
     const now = new Date();
@@ -201,6 +219,16 @@ export function EvolutionView({
   const [compareNewId, setCompareNewId] = useState<string>(sortedBio[0]?.id ?? '');
   const [compareOldId, setCompareOldId] = useState<string>(sortedBio[1]?.id ?? '');
 
+  useEffect(() => {
+    if (sortedBio.length === 0) return;
+    if (!sortedBio.some((b) => b.id === compareNewId)) {
+      setCompareNewId(sortedBio[0].id);
+    }
+    if (sortedBio.length >= 2 && !sortedBio.some((b) => b.id === compareOldId)) {
+      setCompareOldId(sortedBio[1].id);
+    }
+  }, [sortedBio, compareNewId, compareOldId]);
+
   const latestBio =
     sortedBio.find((b) => b.id === compareNewId) ?? sortedBio[0] ?? null;
   const previousBio =
@@ -253,6 +281,7 @@ export function EvolutionView({
         recordedBy: profile.role === 'PROFISSIONAL' ? 'treinador' : 'aluno',
       });
       setBioNotes('');
+      setCompareNewId('');
       setBioFormOpen(false);
     } finally {
       setSavingBio(false);
@@ -957,6 +986,8 @@ export function EvolutionView({
               exit={{ y: '100%' }}
               transition={SPRING_SHEET}
               drag="y"
+              dragListener={false}
+              dragControls={bioSheetDragControls}
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={{ top: 0, bottom: 0.35 }}
               onDragEnd={(_, info) => {
@@ -969,7 +1000,13 @@ export function EvolutionView({
               className="native-scroll max-h-[90dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
               style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
             >
-              <div className="mx-auto h-1 w-10 rounded-full bg-white/15" />
+              <div
+                onPointerDown={(e) => bioSheetDragControls.start(e)}
+                className="-mt-2 flex cursor-grab touch-none justify-center py-2 active:cursor-grabbing"
+                aria-hidden="true"
+              >
+                <div className="h-1 w-10 rounded-full bg-white/20" />
+              </div>
 
               <div className="flex items-center justify-between">
                 <h3 className="text-lg font-semibold text-[#FAFAFA]">

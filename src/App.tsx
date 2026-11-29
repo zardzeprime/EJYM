@@ -41,6 +41,8 @@ import {
   checkBackendHealth,
   fetchBioimpedanceFromServer,
   fetchCuriositiesFromServer,
+  fetchDivisionsFromServer,
+  fetchHistoryFromServer,
   fetchLeadsFromServer,
   fetchMyProfileFromServer,
   fetchRoteirosFromServer,
@@ -185,6 +187,12 @@ export function App() {
     setToast(message);
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3400);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    };
   }, []);
 
   const navigateToTab = useCallback(
@@ -399,6 +407,8 @@ export function App() {
         const isTrainer = effectiveRole === 'PROFISSIONAL';
         const [
           queueResult,
+          remoteDivisions,
+          remoteHistory,
           remoteRoteiros,
           remoteRequests,
           remoteWeights,
@@ -408,6 +418,8 @@ export function App() {
           remoteStudents,
         ] = await Promise.all([
           flushSyncQueue(),
+          fetchDivisionsFromServer(),
+          fetchHistoryFromServer(),
           fetchRoteirosFromServer(),
           fetchWorkoutRequests(),
           fetchWeightEntriesFromServer(),
@@ -419,6 +431,12 @@ export function App() {
 
         setPendingSyncCount(queueResult.remaining);
 
+        if (remoteDivisions && remoteDivisions.length > 0) {
+          setDivisions(remoteDivisions);
+        }
+        if (remoteHistory && remoteHistory.length > 0) {
+          setHistory(remoteHistory);
+        }
         if (remoteRoteiros && remoteRoteiros.length > 0) setRoteiros(remoteRoteiros);
         if (remoteRequests && remoteRequests.length > 0) {
           setWorkoutRequests(remoteRequests);
@@ -571,7 +589,10 @@ export function App() {
 
   const handleToggleSet = useCallback(
     (divisionId: string, exerciseId: string, setNumber: number) => {
-      let triggeredRest: { seconds: number; name: string } | null = null;
+      const targetDiv = divisions.find((d) => d.id === divisionId);
+      const targetEx = targetDiv?.exercises.find((e) => e.id === exerciseId);
+      const targetSet = targetEx?.sets.find((s) => s.setNumber === setNumber);
+      const willComplete = Boolean(targetSet && !targetSet.completed);
 
       setDivisions((prev) =>
         prev.map((div) => {
@@ -582,14 +603,9 @@ export function App() {
               if (ex.id !== exerciseId) return ex;
               return {
                 ...ex,
-                sets: ex.sets.map((s) => {
-                  if (s.setNumber !== setNumber) return s;
-                  const nextDone = !s.completed;
-                  if (nextDone) {
-                    triggeredRest = { seconds: ex.restSeconds, name: ex.name };
-                  }
-                  return { ...s, completed: nextDone };
-                }),
+                sets: ex.sets.map((s) =>
+                  s.setNumber === setNumber ? { ...s, completed: !s.completed } : s
+                ),
               };
             }),
           };
@@ -601,12 +617,11 @@ export function App() {
       }
 
       triggerHaptic(15);
-      if (triggeredRest && profile.autoStartRestTimer) {
-        const rest = triggeredRest as { seconds: number; name: string };
-        startRestTimer(rest.seconds, rest.name);
+      if (willComplete && targetEx && profile.autoStartRestTimer) {
+        startRestTimer(targetEx.restSeconds, targetEx.name);
       }
     },
-    [isSessionTimerRunning, profile.autoStartRestTimer, startRestTimer]
+    [divisions, isSessionTimerRunning, profile.autoStartRestTimer, startRestTimer]
   );
 
   const handleUpdateSetLoad = useCallback(

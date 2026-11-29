@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import {
   AlertTriangle,
   BookOpen,
@@ -30,6 +30,7 @@ export function ExerciseDetailSheet({
 }: ExerciseDetailSheetProps) {
   const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>('loading');
   const [retryKey, setRetryKey] = useState(0);
+  const dragControls = useDragControls();
 
   const resolvedGifUrl = exercise
     ? exercise.gifUrl || getDefaultGifForMuscleGroup(exercise.grupoMuscular)
@@ -41,6 +42,15 @@ export function ExerciseDetailSheet({
       setRetryKey(0);
     }
   }, [exercise?.id, resolvedGifUrl]);
+
+  useEffect(() => {
+    if (!exercise) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [exercise, onClose]);
 
   return (
     <AnimatePresence>
@@ -59,6 +69,8 @@ export function ExerciseDetailSheet({
             exit={{ y: '100%' }}
             transition={SPRING_SHEET}
             drag="y"
+            dragListener={false}
+            dragControls={dragControls}
             dragConstraints={{ top: 0, bottom: 0 }}
             dragElastic={{ top: 0, bottom: 0.35 }}
             onDragEnd={(_, info) => {
@@ -70,9 +82,15 @@ export function ExerciseDetailSheet({
             className="native-scroll relative max-h-[91dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] shadow-[0_-20px_60px_rgba(0,0,0,0.88)] sm:rounded-3xl"
             style={{ paddingBottom: 'calc(max(var(--sab), 1.5rem) + 0.5rem)' }}
           >
-            {/* Alça gestual */}
-            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#111115]/95 px-5 pt-2.5 pb-4 backdrop-blur-md">
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+            {/* Alça gestual isolada (não bloqueia scroll do corpo) */}
+            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#111115]/95 px-5 pt-2 pb-4 backdrop-blur-md">
+              <div
+                onPointerDown={(e) => dragControls.start(e)}
+                className="flex cursor-grab touch-none justify-center py-2 active:cursor-grabbing"
+                aria-hidden="true"
+              >
+                <div className="h-1 w-10 rounded-full bg-white/20" />
+              </div>
 
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -119,9 +137,8 @@ export function ExerciseDetailSheet({
                         decoding="async"
                         onLoad={() => setImgStatus('loaded')}
                         onError={() => setImgStatus('error')}
-                        className={`h-full w-full object-contain transition-opacity duration-300 ${
-                          imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
-                        }`}
+                        className={`h-full w-full object-contain transition-opacity duration-300 ${imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
+                          }`}
                       />
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#111115] px-5 text-center">

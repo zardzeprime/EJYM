@@ -59,6 +59,16 @@ function sanitize(value: unknown, maxLen: number): string {
     .slice(0, maxLen);
 }
 
+function safeParseJsonArray<T = unknown>(raw: string | null | undefined): T[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 interface GeneratedCuriosity {
   titulo: string;
   categoria: string;
@@ -189,6 +199,20 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '256kb' }));
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+        res.status(400).json({ error: 'Corpo JSON inválido.' });
+        return;
+      }
+      next(err);
+    }
+  );
 
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -221,7 +245,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const dbStatus = await checkDatabaseConnection();
     res.json({
       ok: true,
-      app: 'EGYM by EJ Consultoria V2',
+      app: 'EGYM by EJ Consultoria V4',
       database: dbStatus.connected ? 'supabase-connected' : 'local-fallback',
       auth: isServerAuthConfigured(options.authOptions?.supabaseUrl)
         ? 'supabase-jwks'
@@ -401,10 +425,25 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const targetKey =
       auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
     try {
-      const fichas = await listFichasTreino(targetKey);
-      res.json({ fichas });
+      const rows = await listFichasTreino(targetKey);
+      res.json({
+        fichas: rows.map((r) => ({
+          id: `div-db-${r.id}`,
+          code: r.codigo,
+          title: r.titulo,
+          focus: r.foco,
+          estimatedMinutes: r.duracaoMin,
+          prescribedBy: r.prescritoPor,
+          origin:
+            r.origem === 'ej_consultoria' || r.origem === 'terceiros'
+              ? r.origem
+              : 'proprio',
+          exercises: safeParseJsonArray(r.exerciciosJson),
+        })),
+        synced: true,
+      });
     } catch {
-      res.json({ fichas: [] });
+      res.json({ fichas: [], synced: false });
     }
   });
 
@@ -442,8 +481,26 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const targetKey =
       auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
     try {
-      const rows = await listHistoricoTreinos(targetKey, 40);
-      res.json({ historico: rows, synced: true });
+      const rows = await listHistoricoTreinos(targetKey, 60);
+      res.json({
+        historico: rows.map((r) => ({
+          id: String(r.id),
+          divisionId: `div-${r.fichaCodigo.toLowerCase()}`,
+          divisionCode: r.fichaCodigo,
+          divisionTitle: r.fichaTitulo,
+          dateIso: r.dataIso,
+          completedAt: new Date(r.createdAt).toISOString(),
+          durationSeconds: r.duracaoSegundos,
+          durationMinutes: r.duracaoMin,
+          completedSets: r.seriesConcluidas,
+          totalSets: r.totalSeries,
+          totalVolumeKg: r.volumeTotalKg,
+          notes: r.observacoes || undefined,
+          exerciseSnapshots: safeParseJsonArray(r.exerciciosSnapshotJson),
+          synced: true,
+        })),
+        synced: true,
+      });
     } catch {
       res.json({ historico: [], synced: false });
     }
@@ -522,7 +579,23 @@ export function createApp(options: CreateAppOptions = {}): Express {
         auth.role === 'PROFISSIONAL'
           ? await listSolicitacoesTreino(40)
           : await listSolicitacoesTreino(40, auth.userId);
-      res.json({ solicitacoes: rows, synced: true });
+      res.json({
+        solicitacoes: rows.map((r) => ({
+          id: String(r.id),
+          clientKey: r.clientKey,
+          alunoNome: r.alunoNome,
+          whatsapp: r.whatsapp,
+          objetivo: r.objetivo,
+          nivel: r.nivel,
+          diasSemana: r.diasSemana,
+          localTreino: r.localTreino,
+          lesoes: r.lesoes,
+          observacoes: r.observacoes,
+          status: r.status,
+          createdAt: new Date(r.createdAt).toISOString(),
+        })),
+        synced: true,
+      });
     } catch {
       res.json({ solicitacoes: [], synced: false });
     }
@@ -789,7 +862,22 @@ export function createApp(options: CreateAppOptions = {}): Express {
     async (_req: AuthenticatedRequest, res) => {
       try {
         const rows = await listNotificacoesTreinador(40);
-        res.json({ notificacoes: rows, synced: true });
+        res.json({
+          notificacoes: rows.map((r) => ({
+            id: String(r.id),
+            alunoNome: r.alunoNome,
+            alunoWhatsapp: r.alunoWhatsapp,
+            fichaCodigo: r.fichaCodigo,
+            fichaTitulo: r.fichaTitulo,
+            duracaoMin: r.duracaoMin,
+            volumeTotalKg: r.volumeTotalKg,
+            resumoCargas: r.resumoCargas,
+            mensagem: r.mensagem,
+            lida: r.lida,
+            createdAt: new Date(r.createdAt).toISOString(),
+          })),
+          synced: true,
+        });
       } catch {
         res.json({ notificacoes: [], synced: false });
       }
@@ -957,7 +1045,7 @@ async function startServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`[EGYM V2 by EJ Consultoria] running on http://${HOST}:${PORT}`);
+    console.log(`[EGYM V4 by EJ Consultoria] running on http://${HOST}:${PORT}`);
   });
 }
 

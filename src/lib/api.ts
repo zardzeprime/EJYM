@@ -10,6 +10,8 @@ import type {
   TrainerNotification,
   TrainingCuriosity,
   UserRole,
+  WorkoutDivision,
+  WorkoutHistoryEntry,
   WorkoutRequestPayload,
 } from '../types/app.ts';
 import { localStore } from './storage.ts';
@@ -412,6 +414,44 @@ export async function fetchStudentsListForTrainer(): Promise<StudentSummary[] | 
     };
     if (!data.synced || !Array.isArray(data.alunos)) return null;
     return data.alunos;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchHistoryFromServer(): Promise<WorkoutHistoryEntry[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/historico'), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      historico?: WorkoutHistoryEntry[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.historico)) return null;
+    return data.historico;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchDivisionsFromServer(): Promise<WorkoutDivision[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/fichas'), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      fichas?: WorkoutDivision[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.fichas)) return null;
+    return data.fichas.filter(
+      (f) => f && typeof f.id === 'string' && Array.isArray(f.exercises) && f.exercises.length > 0
+    );
   } catch {
     return null;
   }

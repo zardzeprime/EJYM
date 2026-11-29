@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -71,14 +71,6 @@ export function WorkoutManagerModal({
 }: WorkoutManagerModalProps) {
   const [mode, setMode] = useState<WorkoutManagerInitialMode>(initialMode);
 
-  // Sync mode when modal opens with a specific initialMode
-  const [lastOpenKey, setLastOpenKey] = useState('');
-  const currentKey = `${isOpen}-${initialMode}`;
-  if (isOpen && currentKey !== lastOpenKey) {
-    setLastOpenKey(currentKey);
-    setMode(initialMode);
-  }
-
   // ===== PATH 1: Solicitar Treino ao EJ Consultoria =====
   const [reqObjetivo, setReqObjetivo] = useState('Hipertrofia');
   const [reqNivel, setReqNivel] = useState('Intermediário');
@@ -103,6 +95,24 @@ export function WorkoutManagerModal({
   const [impRawText, setImpRawText] = useState(
     'Supino Inclinado com Halteres 4x10 26kg\nCrucifixo no Cabo 3x12 15kg\nElevação Lateral com Halteres 4x15 10kg\nTríceps Corda na Polia 3x12 25kg'
   );
+
+  // Sincroniza modo e sugestão de código de ficha ao abrir o modal (sem setState durante render)
+  useEffect(() => {
+    if (!isOpen) return;
+    setMode(initialMode);
+    setReqSubmitted(false);
+    setBuildCode(nextCodeSuggestion);
+    setImpCode(nextCodeSuggestion);
+  }, [isOpen, initialMode, nextCodeSuggestion]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   const filteredLibrary = useMemo(() => {
     const q = searchQuery
