@@ -16,28 +16,44 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Setup Java 21 (Temurin)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure preinstalled Android SDK
+        shell: bash
+        run: |
+          set +o pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Android SDK: $SDK_DIR"
+          if [ ! -d "$SDK_DIR" ]; then
+            echo "Erro: Android SDK nao encontrado em $SDK_DIR"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
 
-      - name: Accept Android SDK licenses
-        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            echo "sdkmanager: $SDKMANAGER"
+            yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+            if [ ! -d "$SDK_DIR/platforms/android-35" ] || [ ! -d "$SDK_DIR/build-tools/35.0.0" ]; then
+              yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-35" "build-tools;35.0.0"
+            fi
+          fi
 
       - name: Install dependencies
-        run: npm ci || npm install
+        run: npm ci || npm install --no-audit --no-fund
 
       - name: Build EGYM web bundle
         env:
@@ -55,10 +71,12 @@ jobs:
 
       - name: Build Debug APK with Gradle
         working-directory: android
+        env:
+          GRADLE_OPTS: "-Xmx3g -Dorg.gradle.daemon=false"
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Prepare EGYM.apk at runner root
         run: |
@@ -76,11 +94,13 @@ jobs:
           ls -lh "./EGYM.apk"
 
       - name: Publish EGYM.apk to GitHub Releases
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v1.0.0
           make_latest: true
           name: EGYM Oficial (Android)
+          overwrite_files: true
+          fail_on_unmatched_files: true
           body: |
             Versão oficial mais recente do aplicativo **EGYM** (*by EJ Consultoria*) para Android.
 
@@ -89,7 +109,7 @@ jobs:
           files: EGYM.apk
 
       - name: Upload EGYM.apk artifact (backup)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: EGYM-apk
           path: EGYM.apk
