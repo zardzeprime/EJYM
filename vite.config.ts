@@ -5,6 +5,9 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  define: {
+    __EGYM_BUILD_TIMESTAMP__: JSON.stringify(new Date().toISOString()),
+  },
   optimizeDeps: {
     entries: ['index.html'],
   },

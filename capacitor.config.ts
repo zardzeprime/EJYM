@@ -8,6 +8,28 @@ const prodUrl = (
 ).trim();
 const useLiveProdUrl = /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(prodUrl);
 
+let prodHost: string | null = null;
+if (useLiveProdUrl) {
+  try {
+    prodHost = new URL(prodUrl).hostname;
+  } catch {
+    prodHost = null;
+  }
+}
+
+const allowNavigation = Array.from(
+  new Set([
+    '*.vercel.app',
+    '*.supabase.co',
+    'tgmuzjcgrjduhcvujcoh.supabase.co',
+    'ejconsultoria.app',
+    '*.ejconsultoria.app',
+    'github.com',
+    'objects.githubusercontent.com',
+    ...(prodHost ? [prodHost] : []),
+  ])
+);
+
 const config: CapacitorConfig = {
   appId: 'com.ejconsultoria.egym',
   appName: 'EGYM',
@@ -15,7 +37,8 @@ const config: CapacitorConfig = {
   backgroundColor: '#09090B',
   server: {
     androidScheme: 'https',
-    cleartext: false,
+    cleartext: true,
+    allowNavigation,
     ...(useLiveProdUrl ? { url: prodUrl } : {}),
   },
   android: {

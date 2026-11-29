@@ -7,6 +7,7 @@ import {
   verifySupabaseAccessToken,
 } from '../src/middleware/auth.ts';
 import { normalizeAppPath, sanitizeRedirectPath } from '../src/lib/router.tsx';
+import { compareSemver } from '../src/lib/updateChecker.ts';
 
 const TEST_SUPABASE_URL = 'https://egym-test-project.supabase.co';
 const TEST_KID = 'test-es256-kid-01';
@@ -76,6 +77,10 @@ async function runTests() {
     assert.equal(sanitizeRedirectPath('/trainer'), '/trainer');
     assert.equal(normalizeAppPath('/home'), '/');
     assert.equal(normalizeAppPath('/unknown-path'), '/');
+    assert.equal(compareSemver('v1.0.2', '1.0.1'), 1);
+    assert.equal(compareSemver('v1.0.1', '1.0.1'), 0);
+    assert.equal(compareSemver('v1.0.0', '1.0.1'), -1);
+    assert.equal(compareSemver('v2.0.0', '1.9.9'), 1);
   });
 
   // 2. Testes diretos de verificação criptográfica JWT ES256
