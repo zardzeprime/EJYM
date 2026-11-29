@@ -1,37 +1,56 @@
 import {
+  APP_BUILD_NUMBER,
   APP_BUILD_TIMESTAMP,
   APP_VERSION,
   GITHUB_APK_DIRECT_URL,
   GITHUB_RELEASES_API_URL,
+  SUPABASE_APK_FALLBACK_URL,
+  SUPABASE_VERSION_JSON_URL,
 } from '../config/version.ts';
-import { isNativeMobilePlatform } from './supabaseClient.ts';
+import {
+  getSupabasePublishableKey,
+  getSupabaseUrl,
+  isNativeMobilePlatform,
+} from './supabaseClient.ts';
 
 export interface AppUpdateInfo {
   latestVersion: string;
+  buildNumber: number;
   releaseName: string;
+  notes: string;
   publishedAt: string;
   apkDownloadUrl: string;
+  fallbackApkUrl: string;
   hasApkAsset: boolean;
   releaseKey: string;
-  reason: 'semver' | 'build_timestamp' | 'service_worker';
+  source: 'supabase_storage' | 'supabase_table' | 'github_releases' | 'service_worker';
+}
+
+interface RemoteVersionManifest {
+  version?: string;
+  build?: number | string;
+  apk_url?: string;
+  fallback_apk_url?: string;
+  notas?: string;
+  updated_at?: string;
 }
 
 interface GitHubReleaseAsset {
   name?: string;
   browser_download_url?: string;
   updated_at?: string;
-  size?: number;
 }
 
 interface GitHubLatestReleaseResponse {
   tag_name?: string;
   name?: string;
+  body?: string;
   published_at?: string;
   assets?: GitHubReleaseAsset[];
 }
 
-const APPLIED_RELEASE_STORAGE_KEY = 'egym_last_applied_release_key_v1';
-const BUILD_TIMESTAMP_MARGIN_MS = 10 * 60 * 1000; // 10 min de folga para o próprio build CI
+const APPLIED_RELEASE_STORAGE_KEY = 'egym_last_applied_release_key_v2';
+const BUILD_TIMESTAMP_MARGIN_MS = 10 * 60 * 1000;
 
 function parseSemverParts(version: string): [number, number, number] | null {
   const cleaned = version.trim().replace(/^v/i, '').split(/[-+]/)[0];
@@ -45,7 +64,7 @@ function parseSemverParts(version: string): [number, number, number] | null {
 }
 
 /**
- * Compara duas versões semânticas (ex.: "v1.0.2" vs "1.0.1").
+ * Compara duas versões semânticas (ex.: "v1.0.8" vs "1.0.7").
  * Retorna > 0 se remote > local, 0 se iguais, < 0 se remote < local.
  */
 export function compareSemver(remoteVersion: string, localVersion: string): number {
@@ -58,15 +77,20 @@ export function compareSemver(remoteVersion: string, localVersion: string): numb
   return 0;
 }
 
-/**
- * Indica se estamos dentro do APK Android empacotado localmente (bundle `dist/` interno)
- * em oposição ao APK em modo Live apontando para a URL da Vercel.
- */
+export function extractBuildFromTag(tag: string): number {
+  const parts = parseSemverParts(tag);
+  return parts ? parts[2] : 0;
+}
+
 export function isEmbeddedAndroidApk(): boolean {
   if (typeof window === 'undefined') return false;
   if (!isNativeMobilePlatform()) return false;
   const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1' || window.location.protocol === 'capacitor:';
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    window.location.protocol === 'capacitor:'
+  );
 }
 
 function getLastAppliedReleaseKey(): string {
@@ -87,14 +111,122 @@ export function markReleaseKeyApplied(releaseKey: string): void {
   }
 }
 
-/**
- * Consulta silenciosamente a API pública do GitHub Releases para detectar nova versão
- * (por tag semântica maior que APP_VERSION ou por novo EGYM.apk publicado após este build).
- */
-export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
-  if (typeof window === 'undefined') return null;
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+function isRemoteNewer(remote: {
+  version: string;
+  build: number;
+  publishedAt?: string;
+}): boolean {
+  // 1. Comparação direta por número de build (ex.: CI github.run_number)
+  if (APP_BUILD_NUMBER > 0 && remote.build > 0) {
+    return remote.build > APP_BUILD_NUMBER;
+  }
 
+  // 2. Comparação semântica (ex.: "1.0.8" > "1.0.1")
+  if (remote.version && compareSemver(remote.version, APP_VERSION) > 0) {
+    return true;
+  }
+
+  // 3. Fallback por timestamp de publicação (para tags reutilizadas)
+  if (APP_BUILD_TIMESTAMP && remote.publishedAt) {
+    const localMs = Date.parse(APP_BUILD_TIMESTAMP);
+    const remoteMs = Date.parse(remote.publishedAt);
+    if (Number.isFinite(localMs) && Number.isFinite(remoteMs)) {
+      return remoteMs - localMs > BUILD_TIMESTAMP_MARGIN_MS;
+    }
+  }
+
+  return false;
+}
+
+async function fetchFromSupabaseVersionJson(): Promise<AppUpdateInfo | null> {
+  try {
+    const res = await fetch(`${SUPABASE_VERSION_JSON_URL}?t=${Date.now()}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as RemoteVersionManifest;
+    const version = (data.version || '').trim().replace(/^v/i, '');
+    const build = Number.parseInt(String(data.build ?? '0'), 10) || 0;
+    const apkUrl = (data.apk_url || '').trim();
+    if (!version || (!apkUrl && !build)) return null;
+
+    const publishedAt = data.updated_at || '';
+    const releaseKey = `supa-storage::${version}::${build}`;
+    if (getLastAppliedReleaseKey() === releaseKey) return null;
+
+    if (!isRemoteNewer({ version, build, publishedAt })) return null;
+
+    return {
+      latestVersion: version,
+      buildNumber: build,
+      releaseName: `EGYM v${version}`,
+      notes:
+        data.notas?.trim() ||
+        'Nova versão do EGYM disponível com melhorias e novidades.',
+      publishedAt,
+      apkDownloadUrl: apkUrl || GITHUB_APK_DIRECT_URL,
+      fallbackApkUrl: data.fallback_apk_url?.trim() || SUPABASE_APK_FALLBACK_URL,
+      hasApkAsset: true,
+      releaseKey,
+      source: 'supabase_storage',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromSupabaseAppConfigTable(): Promise<AppUpdateInfo | null> {
+  try {
+    const baseUrl = getSupabaseUrl();
+    const apiKey = getSupabasePublishableKey();
+    if (!baseUrl || !apiKey) return null;
+
+    const res = await fetch(
+      `${baseUrl}/rest/v1/app_config?key=eq.android_apk&select=version,build,apk_url,notas,updated_at&limit=1`,
+      {
+        method: 'GET',
+        cache: 'no-store',
+        headers: {
+          apikey: apiKey,
+          Authorization: `Bearer ${apiKey}`,
+          Accept: 'application/json',
+        },
+      }
+    );
+    if (!res.ok) return null;
+    const rows = (await res.json()) as RemoteVersionManifest[];
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (!row || !row.version) return null;
+
+    const version = row.version.trim().replace(/^v/i, '');
+    const build = Number.parseInt(String(row.build ?? '0'), 10) || 0;
+    const publishedAt = row.updated_at || '';
+    const releaseKey = `supa-table::${version}::${build}`;
+    if (getLastAppliedReleaseKey() === releaseKey) return null;
+
+    if (!isRemoteNewer({ version, build, publishedAt })) return null;
+
+    return {
+      latestVersion: version,
+      buildNumber: build,
+      releaseName: `EGYM v${version}`,
+      notes:
+        row.notas?.trim() ||
+        'Nova versão do EGYM disponível com melhorias e novidades.',
+      publishedAt,
+      apkDownloadUrl: row.apk_url?.trim() || GITHUB_APK_DIRECT_URL,
+      fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
+      hasApkAsset: true,
+      releaseKey,
+      source: 'supabase_table',
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromGitHubReleases(): Promise<AppUpdateInfo | null> {
   try {
     const res = await fetch(GITHUB_RELEASES_API_URL, {
       method: 'GET',
@@ -103,62 +235,61 @@ export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
         Accept: 'application/vnd.github+json',
       },
     });
-
     if (!res.ok) return null;
     const data = (await res.json()) as GitHubLatestReleaseResponse;
     if (!data || !data.tag_name) return null;
 
     const tagName = data.tag_name.trim();
-    const cleanRemoteVersion = tagName.replace(/^v/i, '');
+    const version = tagName.replace(/^v/i, '');
+    const build = extractBuildFromTag(tagName);
     const apkAsset = Array.isArray(data.assets)
       ? data.assets.find(
-          (a) =>
-            typeof a.name === 'string' &&
-            a.name.toLowerCase().endsWith('.apk')
+          (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk')
         )
       : undefined;
 
-    const apkDownloadUrl = apkAsset?.browser_download_url || GITHUB_APK_DIRECT_URL;
-    const remoteTimestampIso = apkAsset?.updated_at || data.published_at || '';
-    const releaseKey = `${tagName}::${remoteTimestampIso}`;
+    const publishedAt = apkAsset?.updated_at || data.published_at || '';
+    const releaseKey = `gh::${tagName}::${publishedAt}`;
+    if (getLastAppliedReleaseKey() === releaseKey) return null;
 
-    if (getLastAppliedReleaseKey() === releaseKey) {
-      return null;
-    }
-
-    const isNewerSemver = compareSemver(cleanRemoteVersion, APP_VERSION) > 0;
-
-    let isNewerBuildTimestamp = false;
-    if (APP_BUILD_TIMESTAMP && remoteTimestampIso) {
-      const localMs = Date.parse(APP_BUILD_TIMESTAMP);
-      const remoteMs = Date.parse(remoteTimestampIso);
-      if (Number.isFinite(localMs) && Number.isFinite(remoteMs)) {
-        isNewerBuildTimestamp = remoteMs - localMs > BUILD_TIMESTAMP_MARGIN_MS;
-      }
-    }
-
-    if (!isNewerSemver && !isNewerBuildTimestamp) {
-      return null;
-    }
+    if (!isRemoteNewer({ version, build, publishedAt })) return null;
 
     return {
-      latestVersion: cleanRemoteVersion,
-      releaseName: data.name?.trim() || `EGYM ${tagName}`,
-      publishedAt: remoteTimestampIso,
-      apkDownloadUrl,
+      latestVersion: version,
+      buildNumber: build,
+      releaseName: data.name?.trim() || `EGYM v${version}`,
+      notes: 'Nova versão do EGYM disponível com melhorias e novidades.',
+      publishedAt,
+      apkDownloadUrl: apkAsset?.browser_download_url || GITHUB_APK_DIRECT_URL,
+      fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
       hasApkAsset: Boolean(apkAsset),
       releaseKey,
-      reason: isNewerSemver ? 'semver' : 'build_timestamp',
+      source: 'github_releases',
     };
   } catch {
-    // Falha silenciosa em caso de rede instável, rate limit ou repositório privado
     return null;
   }
 }
 
 /**
- * Limpa caches locais do Service Worker / WebView (`caches.keys()`) e solicita atualização de SWs.
+ * Verifica atualizações em cascata silenciosa:
+ * 1) `downloads/version.json` no Supabase Storage (funciona com repo privado ou público)
+ * 2) Tabela pública `app_config` no Supabase
+ * 3) API pública do GitHub Releases
  */
+export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
+  if (typeof window === 'undefined') return null;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+
+  const fromStorage = await fetchFromSupabaseVersionJson();
+  if (fromStorage) return fromStorage;
+
+  const fromTable = await fetchFromSupabaseAppConfigTable();
+  if (fromTable) return fromTable;
+
+  return fetchFromGitHubReleases();
+}
+
 export async function clearLocalAppCaches(): Promise<void> {
   if (typeof window === 'undefined') return;
 
@@ -188,16 +319,10 @@ export async function clearLocalAppCaches(): Promise<void> {
   }
 }
 
-/**
- * Executa a ação de atualização:
- * 1. Limpa caches do Service Worker / WebView (`caches.keys()`).
- * 2. Quando `downloadApk` estiver ativo, abre o download direto do `EGYM.apk` atualizado.
- * 3. Caso contrário, força o recarregamento limpo buscando a versão mais recente ao vivo.
- */
-export async function applyAppUpdate(options: {
+export async function applyWebOrFallbackUpdate(options: {
   releaseKey?: string;
   apkDownloadUrl?: string;
-  downloadApk?: boolean;
+  openApkInBrowser?: boolean;
 }): Promise<void> {
   await clearLocalAppCaches();
 
@@ -205,7 +330,7 @@ export async function applyAppUpdate(options: {
     markReleaseKeyApplied(options.releaseKey);
   }
 
-  if (options.downloadApk) {
+  if (options.openApkInBrowser) {
     const targetUrl = options.apkDownloadUrl || GITHUB_APK_DIRECT_URL;
     const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
     if (!opened) {

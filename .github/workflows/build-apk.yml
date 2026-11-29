@@ -18,6 +18,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Compute dynamic version (1.0.<run_number>)
+        shell: bash
+        run: |
+          BUILD_NUM="${{ github.run_number }}"
+          VERSION_NAME="1.0.${BUILD_NUM}"
+          TAG_NAME="v1.0.${BUILD_NUM}"
+          echo "BUILD_NUM=${BUILD_NUM}" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
+          echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
+          echo "Versão deste build: ${VERSION_NAME} (tag ${TAG_NAME}, versionCode ${BUILD_NUM})"
+
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
         with:
@@ -45,7 +56,6 @@ jobs:
 
           SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)"
           if [ -n "$SDKMANAGER" ]; then
-            echo "sdkmanager: $SDKMANAGER"
             yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
             if [ ! -d "$SDK_DIR/platforms/android-35" ] || [ ! -d "$SDK_DIR/build-tools/35.0.0" ]; then
               yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" "platforms;android-35" "build-tools;35.0.0"
@@ -55,8 +65,17 @@ jobs:
       - name: Install dependencies
         run: npm ci || npm install --no-audit --no-fund
 
+      - name: Update Android versionCode and versionName in build.gradle
+        shell: bash
+        run: |
+          sed -i -E "s/versionCode [0-9]+/versionCode ${BUILD_NUM}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
       - name: Build EGYM web bundle
         env:
+          VITE_APP_VERSION: ${{ env.VERSION_NAME }}
+          VITE_APP_BUILD: ${{ env.BUILD_NUM }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
@@ -96,17 +115,71 @@ jobs:
       - name: Publish EGYM.apk to GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
-          tag_name: v1.0.0
+          tag_name: ${{ env.TAG_NAME }}
           make_latest: true
-          name: EGYM Oficial (Android)
+          name: EGYM v${{ env.VERSION_NAME }} (Android)
           overwrite_files: true
           fail_on_unmatched_files: true
           body: |
-            Versão oficial mais recente do aplicativo **EGYM** (*by EJ Consultoria*) para Android.
+            Versão oficial **EGYM v${{ env.VERSION_NAME }}** (*by EJ Consultoria*) para Android.
 
-            - Download direto sempre atualizado: `EGYM.apk`
+            - Build: `#${{ env.BUILD_NUM }}`
             - Commit: `${{ github.sha }}`
+            - Download direto sempre atualizado: `EGYM.apk`
           files: EGYM.apk
+
+      - name: Publish version.json & backup APK to Supabase Storage
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || 'https://tgmuzjcgrjduhcvujcoh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "Aviso: SUPABASE_SERVICE_ROLE_KEY não configurado nos Secrets do GitHub. Pulando publicação de downloads/version.json no Supabase."
+            exit 0
+          fi
+
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/EGYM.apk"
+          FALLBACK_URL="${SUPABASE_URL}/storage/v1/object/public/downloads/EGYM.apk"
+          NOW_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+          # 1. Garante que o bucket público `downloads` exista
+          curl -sS -X POST "${SUPABASE_URL}/storage/v1/bucket" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{"id":"downloads","name":"downloads","public":true}' >/dev/null || true
+
+          # 2. Publica cópia pública do EGYM.apk no bucket `downloads` (fallback para repositório privado)
+          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/EGYM.apk" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "x-upsert: true" \
+            --data-binary "@./EGYM.apk" >/dev/null || true
+
+          # 3. Gera e publica `downloads/version.json` com JSON garantido via Node
+          export APK_URL FALLBACK_URL NOW_ISO
+          node -e 'const fs=require("fs"); fs.writeFileSync("version.json", JSON.stringify({ version: process.env.VERSION_NAME, build: Number(process.env.BUILD_NUM), apk_url: process.env.APK_URL, fallback_apk_url: process.env.FALLBACK_URL, notas: "Nova versão do EGYM disponível com melhorias e novidades.", updated_at: process.env.NOW_ISO }, null, 2));'
+          cat version.json
+
+          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/version.json" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "cache-control: max-age=0" \
+            -H "x-upsert: true" \
+            --data-binary "@./version.json" >/dev/null
+
+          # 4. Atualiza tabela `public.app_config` (caso já exista no banco)
+          curl -sS -X POST "${SUPABASE_URL}/rest/v1/app_config?on_conflict=key" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates" \
+            -d "{\"key\":\"android_apk\",\"version\":\"${VERSION_NAME}\",\"build\":${BUILD_NUM},\"apk_url\":\"${APK_URL}\",\"notas\":\"Nova versão do EGYM disponível com melhorias e novidades.\",\"updated_at\":\"${NOW_ISO}\"}" >/dev/null || true
+
+          echo "Manifesto downloads/version.json publicado com sucesso no Supabase para v${VERSION_NAME} (build ${BUILD_NUM})."
 
       - name: Upload EGYM.apk artifact (backup)
         uses: actions/upload-artifact@v7

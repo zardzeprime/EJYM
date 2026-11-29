@@ -801,3 +801,33 @@ CREATE POLICY "evolucao_fotos_user_delete" ON storage.objects
     bucket_id = 'evolucao-fotos'
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
+
+-- ===================== EGYM V6: AUTO-UPDATE (DOWNLOADS + APP_CONFIG) =====================
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('downloads', 'downloads', true)
+ON CONFLICT (id) DO UPDATE SET public = true;
+
+DROP POLICY IF EXISTS "downloads_public_read" ON storage.objects;
+CREATE POLICY "downloads_public_read" ON storage.objects
+  FOR SELECT TO public
+  USING (bucket_id = 'downloads');
+
+CREATE TABLE IF NOT EXISTS public.app_config (
+  key TEXT PRIMARY KEY,
+  version TEXT NOT NULL,
+  build INTEGER NOT NULL DEFAULT 0,
+  apk_url TEXT NOT NULL,
+  notas TEXT NOT NULL DEFAULT 'Nova versão do EGYM disponível com melhorias e novidades.',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.app_config ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.app_config FROM anon, authenticated;
+GRANT SELECT ON TABLE public.app_config TO anon, authenticated;
+GRANT ALL ON TABLE public.app_config TO service_role;
+
+DROP POLICY IF EXISTS "app_config_public_read" ON public.app_config;
+CREATE POLICY "app_config_public_read" ON public.app_config
+  FOR SELECT TO anon, authenticated
+  USING (true);

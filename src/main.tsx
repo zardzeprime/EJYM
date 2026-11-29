@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
-import { UpdateAvailableBanner } from './components/UpdateAvailableBanner.tsx';
+import { UpdateModal } from './components/UpdateModal.tsx';
 import { AuthProvider } from './contexts/AuthContext.tsx';
 import { RouterProvider } from './lib/router.tsx';
 import './index.css';
@@ -29,7 +29,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider>
       <AuthProvider>
-        <UpdateAvailableBanner />
+        <UpdateModal />
         <App />
       </AuthProvider>
     </RouterProvider>

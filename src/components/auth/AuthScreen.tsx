@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { LogoEJ } from '../LogoEJ.tsx';
 import {
-  EJ_MANIFESTO,
   formatBrazilianPhone,
   normalizeBrazilianPhoneDigits,
 } from '../../config/contact.ts';
@@ -193,11 +192,8 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
           <h1 className="silver-text mt-3 font-[family-name:var(--font-display)] text-2xl font-extrabold tracking-[0.22em]">
             EGYM
           </h1>
-          <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.22em] text-[#A1A1AA]">
-            by EJ Consultoria · Esdras Oliveira
-          </p>
-          <p className="mt-2.5 max-w-xs text-xs leading-relaxed text-[#A1A1AA]">
-            {EJ_MANIFESTO}
+          <p className="mt-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.22em] text-[#A1A1AA]">
+            BY EJ CONSULTORIA • ESDRAS OLIVEIRA
           </p>
         </div>
 
