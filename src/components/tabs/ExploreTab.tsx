@@ -44,6 +44,7 @@ interface ExploreTabProps {
   profile: UserProfile;
   subTab: ExploreSubTab;
   curiosities: TrainingCuriosity[];
+  exerciseLibrary: ExerciseLibraryItem[];
   loadingCuriosities: boolean;
   generatingCuriosities: boolean;
   onChangeSubTab: (sub: ExploreSubTab) => void;
@@ -70,6 +71,7 @@ interface ExploreTabProps {
     tdeeCalories: number;
   }) => Promise<void>;
   onInspectExercise: (ex: ExerciseLibraryItem) => void;
+  onOpenAddExercise?: () => void;
 }
 
 const CURIOSITY_CATEGORIES = [
@@ -104,6 +106,7 @@ export function ExploreTab({
   profile,
   subTab,
   curiosities,
+  exerciseLibrary,
   loadingCuriosities,
   generatingCuriosities,
   onChangeSubTab,
@@ -111,6 +114,7 @@ export function ExploreTab({
   onPublishManualCuriosity,
   onSaveCalculatorTargets,
   onInspectExercise,
+  onOpenAddExercise,
 }: ExploreTabProps) {
   // ===== DICAS & CIÊNCIA =====
   const [catFilter, setCatFilter] = useState<string>('Todas');
@@ -182,13 +186,20 @@ export function ExploreTab({
     );
   }, [curiosities, catFilter]);
 
+  const activeLibrary = exerciseLibrary.length > 0 ? exerciseLibrary : EXERCISE_LIBRARY;
+
+  const availableMuscleGroups = useMemo(() => {
+    const customGroups = activeLibrary.map((ex) => ex.grupoMuscular).filter(Boolean);
+    return Array.from(new Set<string>([...MUSCLE_GROUPS, ...customGroups]));
+  }, [activeLibrary]);
+
   const filteredLibrary = useMemo(() => {
     const q = libSearch
       .trim()
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
-    return EXERCISE_LIBRARY.filter((ex) => {
+    return activeLibrary.filter((ex) => {
       if (libMuscle !== 'Todos' && ex.grupoMuscular !== libMuscle) return false;
       if (!q) return true;
       const hay = `${ex.nomePt} ${ex.grupoMuscular} ${ex.musculoPrimario} ${ex.equipamento}`
@@ -197,7 +208,7 @@ export function ExploreTab({
         .replace(/[\u0300-\u036f]/g, '');
       return hay.includes(q);
     });
-  }, [libSearch, libMuscle]);
+  }, [activeLibrary, libSearch, libMuscle]);
 
   // Cálculos científicos auditados com precisão (Mifflin-St Jeor, Whey 30g pó = ~24g proteína, Creatina 0,07g/kg)
   const metrics = useMemo(() => {
@@ -1062,6 +1073,21 @@ export function ExploreTab({
             transition={PAGE_TRANSITION.transition}
             className="space-y-4"
           >
+            {profile.role === 'PROFISSIONAL' && onOpenAddExercise && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.975 }}
+                onClick={() => {
+                  triggerHaptic(10);
+                  onOpenAddExercise();
+                }}
+                className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-semibold"
+              >
+                <Plus className="h-4 w-4" />
+                + Novo Exercício na Biblioteca
+              </motion.button>
+            )}
+
             <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.06] bg-[#111115]/90 px-4 py-3">
               <Search className="h-4 w-4 text-[#A1A1AA]" />
               <input
@@ -1074,7 +1100,7 @@ export function ExploreTab({
             </div>
 
             <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-              {(['Todos', ...MUSCLE_GROUPS] as const).map((group) => {
+              {(['Todos', ...availableMuscleGroups] as const).map((group) => {
                 const active = libMuscle === group;
                 return (
                   <button

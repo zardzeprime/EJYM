@@ -217,11 +217,66 @@ export async function listBibliotecaExercicios() {
   }));
 }
 
+export async function upsertBibliotecaExercicio(input: {
+  id: string;
+  nomePt: string;
+  grupoMuscular: string;
+  musculoPrimario: string;
+  musculosSecundarios: string[];
+  equipamento: string;
+  gifUrl: string;
+  explicacaoPratica: string;
+  biomecanicaTecnica: string;
+  instrucoesExecucao: string[];
+  dicasPostura: string[];
+  errosComuns: string[];
+}) {
+  const ready = await ensureDatabaseSchema();
+  const sql = getSqlClient();
+  if (!ready || !sql) return null;
+
+  const rows = await sql`
+    INSERT INTO public.biblioteca_exercicios (
+      id, nome_pt, grupo_muscular, musculo_primario, musculos_secundarios,
+      equipamento, gif_url, explicacao_pratica, biomecanica_tecnica,
+      instrucoes_execucao, dicas_postura, erros_comuns
+    ) VALUES (
+      ${input.id},
+      ${input.nomePt},
+      ${input.grupoMuscular},
+      ${input.musculoPrimario},
+      ${JSON.stringify(input.musculosSecundarios)},
+      ${input.equipamento},
+      ${input.gifUrl},
+      ${input.explicacaoPratica},
+      ${input.biomecanicaTecnica},
+      ${JSON.stringify(input.instrucoesExecucao)},
+      ${JSON.stringify(input.dicasPostura)},
+      ${JSON.stringify(input.errosComuns)}
+    )
+    ON CONFLICT (id) DO UPDATE SET
+      nome_pt = EXCLUDED.nome_pt,
+      grupo_muscular = EXCLUDED.grupo_muscular,
+      musculo_primario = EXCLUDED.musculo_primario,
+      musculos_secundarios = EXCLUDED.musculos_secundarios,
+      equipamento = EXCLUDED.equipamento,
+      gif_url = EXCLUDED.gif_url,
+      explicacao_pratica = EXCLUDED.explicacao_pratica,
+      biomecanica_tecnica = EXCLUDED.biomecanica_tecnica,
+      instrucoes_execucao = EXCLUDED.instrucoes_execucao,
+      dicas_postura = EXCLUDED.dicas_postura,
+      erros_comuns = EXCLUDED.erros_comuns
+    RETURNING id
+  `;
+  return rows[0]?.id ? input : null;
+}
+
 export async function saveFichaTreino(input: {
   clientKey: string;
   userId?: string | null;
   codigo: string;
   titulo: string;
+  categoria?: string;
   foco: string;
   duracaoMin: number;
   prescritoPor: string;
@@ -236,6 +291,7 @@ export async function saveFichaTreino(input: {
     .insert(fichasTreino)
     .values({
       ...input,
+      categoria: input.categoria || 'Personalizado',
       userId: toUuidOrNull(input.userId ?? input.clientKey),
     })
     .returning();

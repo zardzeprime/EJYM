@@ -37,9 +37,11 @@ interface WorkoutManagerModalProps {
   isOpen: boolean;
   initialMode?: WorkoutManagerInitialMode;
   profile: UserProfile;
+  exerciseLibrary: ExerciseLibraryItem[];
   nextCodeSuggestion: string;
   onClose: () => void;
   onInspectExercise: (ex: ExerciseLibraryItem) => void;
+  onOpenAddExercise?: () => void;
   onCreateDivision: (division: WorkoutDivision) => void;
   onSubmitWorkoutRequest: (payload: {
     objetivo: string;
@@ -50,6 +52,17 @@ interface WorkoutManagerModalProps {
     observacoes: string;
   }) => Promise<void>;
 }
+
+const CATEGORY_PRESETS = [
+  'Hipertrofia',
+  'Upper / Lower',
+  'Glúteo Isolado',
+  'Cardio & Core',
+  'Reabilitação',
+  'Treino de Viagem',
+  'Força',
+  'Full Body',
+];
 
 interface BuilderDraftExercise {
   libraryItem: ExerciseLibraryItem;
@@ -63,9 +76,11 @@ export function WorkoutManagerModal({
   isOpen,
   initialMode = 'menu',
   profile,
+  exerciseLibrary,
   nextCodeSuggestion,
   onClose,
   onInspectExercise,
+  onOpenAddExercise,
   onCreateDivision,
   onSubmitWorkoutRequest,
 }: WorkoutManagerModalProps) {
@@ -81,17 +96,19 @@ export function WorkoutManagerModal({
   const [reqSubmitted, setReqSubmitted] = useState(false);
   const [reqSaving, setReqSaving] = useState(false);
 
-  // ===== PATH 2: Montar Meu Próprio Treino =====
+  // ===== PATH 2: Montar Meu Próprio Treino (Ilimitado) =====
   const [buildCode, setBuildCode] = useState(nextCodeSuggestion);
   const [buildTitle, setBuildTitle] = useState('');
+  const [buildCategory, setBuildCategory] = useState('Hipertrofia');
   const [buildFocus, setBuildFocus] = useState('Hipertrofia Personalizada');
   const [searchQuery, setSearchQuery] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<MuscleGroup | 'Todos'>('Todos');
   const [draftExercises, setDraftExercises] = useState<BuilderDraftExercise[]>([]);
 
-  // ===== PATH 3: Importar Treino de Terceiros =====
+  // ===== PATH 3: Importar Treino de Terceiros (Ilimitado) =====
   const [impCode, setImpCode] = useState(nextCodeSuggestion);
   const [impTitle, setImpTitle] = useState('');
+  const [impCategory, setImpCategory] = useState('Importado');
   const [impRawText, setImpRawText] = useState(
     'Supino Inclinado com Halteres 4x10 26kg\nCrucifixo no Cabo 3x12 15kg\nElevação Lateral com Halteres 4x15 10kg\nTríceps Corda na Polia 3x12 25kg'
   );
@@ -114,6 +131,13 @@ export function WorkoutManagerModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen, onClose]);
 
+  const activeLibrary = exerciseLibrary.length > 0 ? exerciseLibrary : EXERCISE_LIBRARY;
+
+  const availableMuscleGroups = useMemo(() => {
+    const dynamic = activeLibrary.map((ex) => ex.grupoMuscular).filter(Boolean);
+    return Array.from(new Set<string>([...MUSCLE_GROUPS, ...dynamic]));
+  }, [activeLibrary]);
+
   const filteredLibrary = useMemo(() => {
     const q = searchQuery
       .trim()
@@ -121,7 +145,7 @@ export function WorkoutManagerModal({
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '');
 
-    return EXERCISE_LIBRARY.filter((ex) => {
+    return activeLibrary.filter((ex) => {
       if (muscleFilter !== 'Todos' && ex.grupoMuscular !== muscleFilter) {
         return false;
       }
@@ -132,7 +156,7 @@ export function WorkoutManagerModal({
         .replace(/[\u0300-\u036f]/g, '');
       return hay.includes(q);
     });
-  }, [searchQuery, muscleFilter]);
+  }, [activeLibrary, searchQuery, muscleFilter]);
 
   const parsedImportPreview = useMemo(() => {
     return impRawText
@@ -224,12 +248,14 @@ export function WorkoutManagerModal({
       })),
     }));
 
+    const cleanCode = (buildCode.trim().slice(0, 24) || nextCodeSuggestion);
     onCreateDivision({
       id: `div-own-${Date.now()}`,
-      code: (buildCode.trim().slice(0, 2) || nextCodeSuggestion).toUpperCase(),
-      title: buildTitle.trim() || `Treino ${buildCode.toUpperCase()} Personalizado`,
-      focus: buildFocus.trim() || 'Ficha Própria · EGYM',
-      estimatedMinutes: Math.max(30, exercises.length * 10),
+      code: cleanCode,
+      title: buildTitle.trim() || `${cleanCode} · Personalizado`,
+      category: buildCategory.trim() || 'Personalizado',
+      focus: buildFocus.trim() || buildCategory.trim() || 'Ficha Própria · EGYM',
+      estimatedMinutes: Math.max(20, exercises.length * 9),
       prescribedBy: `Montado por ${profile.displayName}`,
       origin: 'proprio',
       exercises,
@@ -262,12 +288,14 @@ export function WorkoutManagerModal({
       })),
     }));
 
+    const cleanCode = (impCode.trim().slice(0, 24) || nextCodeSuggestion);
     onCreateDivision({
       id: `div-imp-${Date.now()}`,
-      code: (impCode.trim().slice(0, 2) || nextCodeSuggestion).toUpperCase(),
-      title: impTitle.trim() || `Treino ${impCode.toUpperCase()} Importado`,
+      code: cleanCode,
+      title: impTitle.trim() || `${cleanCode} · Importado`,
+      category: impCategory.trim() || 'Importado',
       focus: 'Treino Externo Importado',
-      estimatedMinutes: Math.max(30, exercises.length * 9),
+      estimatedMinutes: Math.max(20, exercises.length * 9),
       prescribedBy: 'Importado pelo Aluno · EGYM',
       origin: 'terceiros',
       exercises,
@@ -589,32 +617,60 @@ export function WorkoutManagerModal({
                   </form>
                 ))}
 
-              {/* CAMINHO 2: CONSTRUTOR VISUAL COM BIBLIOTECA ANATÔMICA */}
+              {/* CAMINHO 2: CONSTRUTOR VISUAL ILIMITADO */}
               {mode === 'build' && (
                 <div className="space-y-3.5">
-                  <div className="grid grid-cols-[68px_1fr] gap-2">
+                  <div className="grid grid-cols-[106px_1fr] gap-2">
                     <input
                       type="text"
-                      maxLength={2}
+                      maxLength={24}
                       value={buildCode}
                       onChange={(e) => setBuildCode(e.target.value)}
-                      placeholder="D"
-                      className="rounded-xl border border-white/[0.08] bg-[#09090B] px-2 py-2.5 text-center font-[family-name:var(--font-mono)] text-sm font-bold uppercase text-white focus:border-[#DC2626]/70 focus:outline-none"
+                      placeholder="Ex.: Lower 1"
+                      className="font-numeric rounded-xl border border-white/[0.08] bg-[#09090B] px-2.5 py-2.5 text-center text-xs font-bold text-white focus:border-[#DC2626]/70 focus:outline-none"
                     />
                     <input
                       type="text"
                       value={buildTitle}
                       onChange={(e) => setBuildTitle(e.target.value)}
-                      placeholder="Nome (ex.: Treino D - Superiores)"
+                      placeholder="Nome livre (ex.: Glúteo Isolado, Upper 2...)"
                       className="rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white placeholder:text-[#A1A1AA]/55 focus:border-[#DC2626]/70 focus:outline-none"
                     />
+                  </div>
+
+                  {/* Categoria Livre Ilimitada + Atalhos Rápidos */}
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      maxLength={60}
+                      value={buildCategory}
+                      onChange={(e) => setBuildCategory(e.target.value)}
+                      placeholder="Categoria personalizada (ex.: Reabilitação, Treino de Viagem...)"
+                      className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white placeholder:text-[#A1A1AA]/55 focus:border-[#DC2626]/70 focus:outline-none"
+                    />
+                    <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-0.5">
+                      {CATEGORY_PRESETS.map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setBuildCategory(preset)}
+                          className={`shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-medium transition-colors ${
+                            buildCategory === preset
+                              ? 'border-[#DC2626]/65 bg-[#991B1B]/25 text-white'
+                              : 'border-white/[0.06] bg-[#09090B] text-[#A1A1AA]'
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <input
                     type="text"
                     value={buildFocus}
                     onChange={(e) => setBuildFocus(e.target.value)}
-                    placeholder="Foco do ciclo (ex.: Hipertrofia / Força)"
+                    placeholder="Foco do ciclo (ex.: Hipertrofia / Força / Mobilidade)"
                     className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
                   />
 
@@ -652,10 +708,10 @@ export function WorkoutManagerModal({
                               <input
                                 type="number"
                                 min={1}
-                                max={8}
+                                max={20}
                                 value={draft.setsCount}
                                 onChange={(e) => {
-                                  const val = Math.min(8, Math.max(1, Number(e.target.value) || 3));
+                                  const val = Math.min(20, Math.max(1, Number(e.target.value) || 3));
                                   setDraftExercises((prev) =>
                                     prev.map((item, i) =>
                                       i === idx ? { ...item, setsCount: val } : item
@@ -718,22 +774,33 @@ export function WorkoutManagerModal({
                     />
                   </div>
 
-                  {/* Filtro de Grupo Muscular */}
-                  <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-                    {(['Todos', ...MUSCLE_GROUPS] as const).map((group) => (
+                  {/* Filtro de Grupo Muscular (inclui categorias customizadas) */}
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="no-scrollbar flex flex-1 gap-1.5 overflow-x-auto pb-1">
+                      {(['Todos', ...availableMuscleGroups] as const).map((group) => (
+                        <button
+                          key={group}
+                          type="button"
+                          onClick={() => setMuscleFilter(group)}
+                          className={`shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-semibold ${
+                            muscleFilter === group
+                              ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
+                              : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
+                          }`}
+                        >
+                          {group}
+                        </button>
+                      ))}
+                    </div>
+                    {profile.role === 'PROFISSIONAL' && onOpenAddExercise && (
                       <button
-                        key={group}
                         type="button"
-                        onClick={() => setMuscleFilter(group)}
-                        className={`shrink-0 rounded-lg border px-2.5 py-1 text-[10px] font-semibold ${
-                          muscleFilter === group
-                            ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                            : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                        }`}
+                        onClick={onOpenAddExercise}
+                        className="shrink-0 rounded-lg border border-[#DC2626]/55 bg-[#991B1B]/25 px-2.5 py-1 text-[10px] font-semibold text-white"
                       >
-                        {group}
+                        + Exercício
                       </button>
-                    ))}
+                    )}
                   </div>
 
                   {/* Lista com prévia do GIF anatômico */}
@@ -816,17 +883,17 @@ export function WorkoutManagerModal({
                 </div>
               )}
 
-              {/* CAMINHO 3: IMPORTAR TREINO DE TERCEIROS */}
+              {/* CAMINHO 3: IMPORTAR TREINO DE TERCEIROS (ILIMITADO) */}
               {mode === 'import' && (
                 <div className="space-y-3.5">
-                  <div className="grid grid-cols-[68px_1fr] gap-2">
+                  <div className="grid grid-cols-[106px_1fr] gap-2">
                     <input
                       type="text"
-                      maxLength={2}
+                      maxLength={24}
                       value={impCode}
                       onChange={(e) => setImpCode(e.target.value)}
-                      placeholder="D"
-                      className="rounded-xl border border-white/[0.08] bg-[#09090B] px-2 py-2.5 text-center font-[family-name:var(--font-mono)] text-sm font-bold uppercase text-white focus:border-[#DC2626]/70 focus:outline-none"
+                      placeholder="Ex.: Upper 2"
+                      className="font-numeric rounded-xl border border-white/[0.08] bg-[#09090B] px-2.5 py-2.5 text-center text-xs font-bold text-white focus:border-[#DC2626]/70 focus:outline-none"
                     />
                     <input
                       type="text"
@@ -836,6 +903,15 @@ export function WorkoutManagerModal({
                       className="rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white placeholder:text-[#A1A1AA]/55 focus:border-[#DC2626]/70 focus:outline-none"
                     />
                   </div>
+
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={impCategory}
+                    onChange={(e) => setImpCategory(e.target.value)}
+                    placeholder="Categoria (ex.: Hipertrofia, Cardio & Core, Viagem...)"
+                    className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white placeholder:text-[#A1A1AA]/55 focus:border-[#DC2626]/70 focus:outline-none"
+                  />
 
                   <div>
                     <label className="block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">

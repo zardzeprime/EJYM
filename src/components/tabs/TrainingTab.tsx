@@ -52,6 +52,7 @@ interface TrainingTabProps {
   profile: UserProfile;
   divisions: WorkoutDivision[];
   activeDivisionId: string;
+  exerciseLibrary: ExerciseLibraryItem[];
   history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
   bioAssessments: BioimpedanceAssessment[];
@@ -93,6 +94,7 @@ export function TrainingTab({
   profile,
   divisions,
   activeDivisionId,
+  exerciseLibrary,
   history,
   weightEntries,
   bioAssessments,
@@ -115,6 +117,7 @@ export function TrainingTab({
   onTrackWhatsAppClick,
 }: TrainingTabProps) {
   const [viewMode, setViewMode] = useState<'workout' | 'history' | 'evolution'>('workout');
+  const [categoryFilter, setCategoryFilter] = useState<string>('Todas');
   const [expandedExId, setExpandedExId] = useState<string | null>(null);
   const [sessionNotes, setSessionNotes] = useState('');
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
@@ -130,8 +133,28 @@ export function TrainingTab({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [confirmFinishOpen]);
 
+  const divisionCategories = useMemo(() => {
+    const cats = divisions
+      .map((d) => d.category?.trim())
+      .filter((c): c is string => Boolean(c));
+    return Array.from(new Set(cats));
+  }, [divisions]);
+
+  const visibleDivisions = useMemo(() => {
+    if (categoryFilter === 'Todas' || divisionCategories.length <= 1) {
+      return divisions;
+    }
+    const filtered = divisions.filter(
+      (d) => (d.category || 'Personalizado') === categoryFilter
+    );
+    return filtered.length > 0 ? filtered : divisions;
+  }, [divisions, categoryFilter, divisionCategories.length]);
+
   const activeDivision =
-    divisions.find((d) => d.id === activeDivisionId) ?? divisions[0];
+    visibleDivisions.find((d) => d.id === activeDivisionId) ??
+    divisions.find((d) => d.id === activeDivisionId) ??
+    visibleDivisions[0] ??
+    divisions[0];
 
   const effectiveExpandedId = useMemo(() => {
     if (expandedExId !== null) return expandedExId;
@@ -164,7 +187,12 @@ export function TrainingTab({
 
   const handleOpenExerciseGuide = (exercise: ExerciseItem) => {
     triggerHaptic(10);
-    const lib = findLibraryExercise(exercise.libraryId || exercise.name);
+    const customMatch = exerciseLibrary.find(
+      (item) =>
+        (exercise.libraryId && item.id === exercise.libraryId) ||
+        item.nomePt.toLowerCase() === exercise.name.toLowerCase()
+    );
+    const lib = customMatch ?? findLibraryExercise(exercise.libraryId || exercise.name);
     if (lib) {
       onInspectExercise(lib);
       return;
@@ -359,10 +387,35 @@ export function TrainingTab({
               </div>
             </div>
 
-            {/* Seletor Deslizante Limpo de Divisões (Treino A, B, C...) */}
+            {/* Filtro de Categorias (aparece automaticamente quando há múltiplas categorias de treino) */}
+            {divisionCategories.length > 1 && (
+              <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                {(['Todas', ...divisionCategories] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setCategoryFilter(cat);
+                    }}
+                    className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-medium transition-colors ${
+                      categoryFilter === cat
+                        ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                        : 'border-white/[0.06] bg-[#111115]/85 text-[#A1A1AA]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Seletor Deslizante Ilimitado de Divisões (A, B, Lower 1, Glúteo, Reabilitação...) */}
             <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-              {divisions.map((div) => {
+              {visibleDivisions.map((div) => {
                 const selected = div.id === activeDivision.id;
+                const displayCode =
+                  div.code.length <= 2 ? `Treino ${div.code}` : div.code;
                 return (
                   <motion.button
                     key={div.id}
@@ -385,8 +438,8 @@ export function TrainingTab({
                       <span className="absolute inset-0 rounded-xl border border-white/[0.06] bg-[#111115]/90" />
                     )}
                     <div className="relative z-10">
-                      <span className="font-numeric block text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
-                        Treino {div.code}
+                      <span className="font-numeric block max-w-[138px] truncate text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                        {displayCode}
                       </span>
                       <span className="mt-0.5 block max-w-[138px] truncate text-xs font-semibold text-[#FAFAFA]">
                         {div.title}
@@ -402,15 +455,18 @@ export function TrainingTab({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className="font-numeric text-[11px] font-medium text-[#DC2626]">
-                    {activeDivision.origin === 'ej_consultoria'
-                      ? 'Prescrição EJ'
-                      : activeDivision.origin === 'proprio'
-                        ? 'Ficha Própria'
-                        : 'Ficha Importada'}{' '}
+                    {activeDivision.category ||
+                      (activeDivision.origin === 'ej_consultoria'
+                        ? 'Prescrição EJ'
+                        : activeDivision.origin === 'proprio'
+                          ? 'Ficha Própria'
+                          : 'Ficha Importada')}{' '}
                     · {activeDivision.exercises.length} exercícios
                   </span>
                   <h2 className="mt-1 text-lg font-semibold text-[#FAFAFA]">
-                    Treino {activeDivision.code} · {activeDivision.title}
+                    {activeDivision.code.length <= 2
+                      ? `Treino ${activeDivision.code} · ${activeDivision.title}`
+                      : activeDivision.title}
                   </h2>
                 </div>
 

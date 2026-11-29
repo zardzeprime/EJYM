@@ -113,6 +113,7 @@ interface ProfileTabProps {
   onMarkNotificationRead: (id: string) => void;
   onManualSync: () => Promise<void>;
   onOpenRequestWorkout: () => void;
+  onOpenAddExercise: () => void;
   onOpenResetPassword: () => void;
   onRedoDiagnostic: () => void;
   onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
@@ -187,6 +188,7 @@ export function ProfileTab({
   onMarkNotificationRead,
   onManualSync,
   onOpenRequestWorkout,
+  onOpenAddExercise,
   onOpenResetPassword,
   onRedoDiagnostic,
   onTrackWhatsAppClick,
@@ -1159,19 +1161,33 @@ export function ProfileTab({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(10);
-                  setTrainerBioOpen((v) => !v);
-                }}
-                className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
-              >
-                <Activity className="h-4 w-4" />
-                {trainerBioOpen
-                  ? 'Fechar Lançamento de Bioimpedância'
-                  : '+ Lançar Bioimpedância para Aluno'}
-              </button>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(10);
+                    onOpenAddExercise();
+                  }}
+                  className="btn-metallic-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
+                >
+                  <Plus className="h-4 w-4" />
+                  Novo Exercício na Biblioteca
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(10);
+                    setTrainerBioOpen((v) => !v);
+                  }}
+                  className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
+                >
+                  <Activity className="h-4 w-4" />
+                  {trainerBioOpen
+                    ? 'Fechar Bioimpedância'
+                    : '+ Lançar Bioimpedância'}
+                </button>
+              </div>
 
               {/* Formulário do Treinador: Lançar Bioimpedância para qualquer aluno cadastrado */}
               <AnimatePresence>

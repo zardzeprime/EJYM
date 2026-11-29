@@ -240,6 +240,7 @@ async function runTests() {
         ['POST', '/api/leads'],
         ['GET', '/api/roteiros'],
         ['POST', '/api/roteiros'],
+        ['POST', '/api/biblioteca'],
         ['POST', '/api/curiosidades/generate'],
         ['POST', '/api/curiosidades'],
       ];
@@ -282,6 +283,7 @@ async function runTests() {
         ['GET', '/api/notificacoes'],
         ['POST', '/api/notificacoes/1/read'],
         ['GET', '/api/leads'],
+        ['POST', '/api/biblioteca', { nomePt: 'Teste Não Autorizado', grupoMuscular: 'Peito' }],
         ['POST', '/api/curiosidades/generate'],
         [
           'POST',
@@ -344,6 +346,23 @@ async function runTests() {
         }),
       });
       assert.equal(pubRes.status, 201);
+
+      const newExRes = await fetch(`${baseUrl}/api/biblioteca`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${trainerToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          nomePt: 'Mobilidade Torácica Guiada',
+          grupoMuscular: 'Mobilidade',
+          musculoPrimario: 'Coluna Torácica',
+          equipamento: 'Peso Corporal',
+          explicacaoPratica: 'Execute rotações controladas mantendo a pelve estável.',
+          biomecanicaTecnica: 'Aumento de amplitude de rotação torácica sem compensação lombar.',
+        }),
+      });
+      assert.equal(newExRes.status, 201);
     });
 
     await check('Endpoints legados inseguros (/api/auth/login, /api/auth/register) foram removidos (404)', async () => {

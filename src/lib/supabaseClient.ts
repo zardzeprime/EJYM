@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import {
   createClient,
   type EmailOtpType,
@@ -9,6 +10,22 @@ import type { AuthSession, UserRole } from '../types/app.ts';
 const OAUTH_POPUP_NAME = 'egym_supabase_google_oauth';
 const OAUTH_CHANNEL_NAME = 'egym-supabase-oauth-channel';
 const OAUTH_RESULT_STORAGE_KEY = 'egym_supabase_oauth_result_v1';
+export const ANDROID_OAUTH_REDIRECT_URL = 'com.ejconsultoria.egym://login-callback';
+
+export function isNativeMobilePlatform(): boolean {
+  try {
+    return Capacitor.isNativePlatform();
+  } catch {
+    return false;
+  }
+}
+
+export function getOAuthRedirectUrl(): string {
+  if (isNativeMobilePlatform()) {
+    return ANDROID_OAUTH_REDIRECT_URL;
+  }
+  return `${window.location.origin}/auth-callback`;
+}
 
 let cachedSupabase: SupabaseClient | null = null;
 
@@ -385,6 +402,34 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
     };
   }
 
+  const isNative = isNativeMobilePlatform();
+  const redirectTo = getOAuthRedirectUrl();
+
+  // No Android nativo (Capacitor APK/AAB), usa deep link com.ejconsultoria.egym://login-callback
+  if (isNative) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo,
+        skipBrowserRedirect: true,
+        queryParams: {
+          prompt: 'select_account',
+        },
+      },
+    });
+
+    if (error || !data?.url) {
+      return {
+        errorMessage:
+          error?.message ||
+          'Não foi possível iniciar o login com Google no Android.',
+      };
+    }
+
+    window.open(data.url, '_blank', 'noopener,noreferrer');
+    return { redirected: true };
+  }
+
   const width = 500;
   const height = 660;
   const left = Math.max(
@@ -404,8 +449,6 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
   if (popup) {
     renderPopupLoadingShell(popup);
   }
-
-  const redirectTo = `${window.location.origin}/auth-callback`;
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
@@ -576,4 +619,53 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
       });
     }, 180_000);
   });
+}
+
+
+/**
+ * Conclui o retorno do Google OAuth via Deep Link Android (`com.ejconsultoria.egym://login-callback`).
+ */
+export async function handleNativeOAuthCallbackUrl(
+  callbackUrl: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!callbackUrl || !callbackUrl.startsWith('com.ejconsultoria.egym://')) {
+    return { ok: false };
+  }
+  const supabase = getSupabaseClient();
+  if (!supabase) return { ok: false, error: 'Supabase Auth não configurado.' };
+
+  try {
+    const parsed = new URL(callbackUrl);
+    const errDesc =
+      parsed.searchParams.get('error_description') ||
+      parsed.searchParams.get('error');
+    if (errDesc) {
+      return { ok: false, error: decodeURIComponent(errDesc.replace(/\+/g, ' ')) };
+    }
+
+    const code = parsed.searchParams.get('code');
+    if (code) {
+      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    }
+
+    const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+    const accessToken = hashParams.get('access_token');
+    const refreshToken = hashParams.get('refresh_token');
+    if (accessToken && refreshToken) {
+      const { error } = await supabase.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken,
+      });
+      if (error) return { ok: false, error: error.message };
+      return { ok: true };
+    }
+    return { ok: false };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Erro ao concluir deep link OAuth.',
+    };
+  }
 }

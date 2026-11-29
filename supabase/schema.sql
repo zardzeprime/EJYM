@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS public.fichas_treino (
   client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
   codigo TEXT NOT NULL,
   titulo TEXT NOT NULL,
+  categoria TEXT NOT NULL DEFAULT 'Personalizado',
   foco TEXT NOT NULL DEFAULT 'Hipertrofia',
   duracao_min INTEGER NOT NULL DEFAULT 55,
   prescrito_por TEXT NOT NULL DEFAULT 'Esdras Oliveira · EJ Consultoria',

@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { App as CapacitorApp } from '@capacitor/app';
+import { StatusBar, Style } from '@capacitor/status-bar';
 import { AppHeader } from './components/AppHeader.tsx';
 import { AppSplash } from './components/AppSplash.tsx';
 import { BottomTabBar } from './components/BottomTabBar.tsx';
 import { RestTimerPill } from './components/RestTimerPill.tsx';
+import {
+  AddExerciseModal,
+  type NewExerciseFormInput,
+} from './components/AddExerciseModal.tsx';
 import { AuthScreen } from './components/auth/AuthScreen.tsx';
 import { CompleteWhatsAppScreen } from './components/auth/CompleteWhatsAppScreen.tsx';
 import { DiagnosticOnboardingScreen } from './components/auth/DiagnosticOnboardingScreen.tsx';
@@ -39,9 +45,11 @@ import {
 } from './data/defaultData.ts';
 import {
   checkBackendHealth,
+  createLibraryExerciseOnServer,
   fetchBioimpedanceFromServer,
   fetchCuriositiesFromServer,
   fetchDivisionsFromServer,
+  fetchExerciseLibraryFromServer,
   fetchHistoryFromServer,
   fetchLeadsFromServer,
   fetchMyProfileFromServer,
@@ -57,6 +65,8 @@ import {
   syncOrQueue,
   type HealthStatus,
 } from './lib/api.ts';
+import { EXERCISE_LIBRARY } from './data/exerciseLibrary.ts';
+import { isNativeMobilePlatform } from './lib/supabaseClient.ts';
 import {
   SPRING_NATIVE,
   playRestCompleteBeep,
@@ -143,6 +153,22 @@ export function App() {
   const [roteiros, setRoteiros] = useState<SavedRoteiro[]>(() =>
     localStore.loadRoteiros()
   );
+  const [customExercises, setCustomExercises] = useState<ExerciseLibraryItem[]>(() =>
+    localStore.loadCustomExercises()
+  );
+
+  // Biblioteca completa combinada (135 nativos + novos exercícios cadastrados sob demanda)
+  const fullExerciseLibrary = useMemo(() => {
+    const map = new Map<string, ExerciseLibraryItem>();
+    for (const ex of EXERCISE_LIBRARY) map.set(ex.id, ex);
+    for (const ex of customExercises) map.set(ex.id, ex);
+    return Array.from(map.values());
+  }, [customExercises]);
+
+  const allExerciseCategories = useMemo(
+    () => Array.from(new Set(fullExerciseLibrary.map((e) => e.grupoMuscular))),
+    [fullExerciseLibrary]
+  );
 
   // Modais & Sheets globais
   const [inspectedExercise, setInspectedExercise] =
@@ -150,6 +176,7 @@ export function App() {
   const [workoutManagerOpen, setWorkoutManagerOpen] = useState(false);
   const [workoutManagerMode, setWorkoutManagerMode] =
     useState<WorkoutManagerInitialMode>('menu');
+  const [addExerciseOpen, setAddExerciseOpen] = useState(false);
   const [completedModalEntry, setCompletedModalEntry] =
     useState<WorkoutHistoryEntry | null>(null);
 
@@ -247,6 +274,79 @@ export function App() {
   useEffect(() => {
     if (authSession) localStore.saveRoteiros(roteiros);
   }, [authSession, roteiros]);
+  useEffect(() => {
+    localStore.saveCustomExercises(customExercises);
+  }, [customExercises]);
+
+  // Integração nativa Android: StatusBar escura (#09090B) + Botão físico Voltar
+  const lastBackPressRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!isNativeMobilePlatform()) return;
+    void StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
+    void StatusBar.setBackgroundColor({ color: '#09090B' }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!isNativeMobilePlatform()) return;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+    void CapacitorApp.addListener('backButton', () => {
+      if (addExerciseOpen) {
+        setAddExerciseOpen(false);
+        return;
+      }
+      if (inspectedExercise) {
+        setInspectedExercise(null);
+        return;
+      }
+      if (workoutManagerOpen) {
+        setWorkoutManagerOpen(false);
+        return;
+      }
+      if (completedModalEntry) {
+        setCompletedModalEntry(null);
+        return;
+      }
+      if (redoingDiagnostic) {
+        setRedoingDiagnostic(false);
+        setProfileSubView('diagnostic');
+        navigate('/profile', { replace: true });
+        return;
+      }
+      if (activeTab === 'profile' && profileSubView !== 'menu') {
+        setProfileSubView('menu');
+        navigate('/profile', { replace: true });
+        return;
+      }
+      if (activeTab !== 'home') {
+        navigate('/', { replace: true });
+        return;
+      }
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        void CapacitorApp.minimizeApp();
+      } else {
+        lastBackPressRef.current = now;
+        showToast('Pressione Voltar novamente para sair do EGYM.');
+      }
+    }).then((handle) => {
+      listenerHandle = handle;
+    });
+
+    return () => {
+      void listenerHandle?.remove();
+    };
+  }, [
+    addExerciseOpen,
+    inspectedExercise,
+    workoutManagerOpen,
+    completedModalEntry,
+    redoingDiagnostic,
+    activeTab,
+    profileSubView,
+    navigate,
+    showToast,
+  ]);
 
   // Sincroniza dados da sessão Supabase Auth + perfil autoritativo do servidor (`/api/alunos/me`)
   const applyAuthenticatedProfile = useCallback(
@@ -409,6 +509,7 @@ export function App() {
           queueResult,
           remoteDivisions,
           remoteHistory,
+          remoteLibrary,
           remoteRoteiros,
           remoteRequests,
           remoteWeights,
@@ -420,6 +521,7 @@ export function App() {
           flushSyncQueue(),
           fetchDivisionsFromServer(),
           fetchHistoryFromServer(),
+          fetchExerciseLibraryFromServer(),
           fetchRoteirosFromServer(),
           fetchWorkoutRequests(),
           fetchWeightEntriesFromServer(),
@@ -430,6 +532,19 @@ export function App() {
         ]);
 
         setPendingSyncCount(queueResult.remaining);
+
+        if (remoteLibrary && remoteLibrary.length > 0) {
+          const seedIds = new Set(EXERCISE_LIBRARY.map((e) => e.id));
+          const extraFromServer = remoteLibrary.filter((e) => !seedIds.has(e.id));
+          if (extraFromServer.length > 0) {
+            setCustomExercises((prev) => {
+              const map = new Map<string, ExerciseLibraryItem>();
+              for (const item of prev) map.set(item.id, item);
+              for (const item of extraFromServer) map.set(item.id, item);
+              return Array.from(map.values());
+            });
+          }
+        }
 
         if (remoteDivisions && remoteDivisions.length > 0) {
           setDivisions(remoteDivisions);
@@ -571,10 +686,15 @@ export function App() {
     return uniqueDays.size;
   }, [history]);
 
+  // Sugestão infinita de códigos de treino (A..Z, depois T1, T2, T3... sem limite)
   const nextDivisionCode = useMemo(() => {
-    const alphabet = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-    const used = new Set(divisions.map((d) => d.code.toUpperCase()));
-    return alphabet.find((letter) => !used.has(letter)) ?? 'D';
+    const used = new Set(divisions.map((d) => d.code.trim().toUpperCase()));
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    const nextLetter = alphabet.find((letter) => !used.has(letter));
+    if (nextLetter) return nextLetter;
+    let n = 1;
+    while (used.has(`T${n}`)) n += 1;
+    return `T${n}`;
   }, [divisions]);
 
   const startRestTimer = useCallback((seconds: number, label: string) => {
@@ -843,15 +963,53 @@ export function App() {
       void syncOrQueue('/api/fichas', {
         code: created.code,
         title: created.title,
+        category: created.category || 'Personalizado',
         focus: created.focus,
         estimatedMinutes: created.estimatedMinutes,
         prescribedBy: created.prescribedBy,
         origin: created.origin,
         exercises: created.exercises,
       }).then((res) => setPendingSyncCount(res.pendingCount));
-      showToast(`Treino ${created.code} adicionado com sucesso!`);
+      showToast(`Treino "${created.title}" adicionado com sucesso!`);
     },
     [navigateToTab, showToast]
+  );
+
+  const handleAddLibraryExercise = useCallback(
+    async (input: NewExerciseFormInput) => {
+      const serverRes = await createLibraryExerciseOnServer(input);
+      const created: ExerciseLibraryItem = serverRes.exercise ?? {
+        id: `custom-${Date.now().toString(36)}`,
+        nomePt: input.nomePt,
+        grupoMuscular: input.grupoMuscular,
+        musculoPrimario: input.musculoPrimario,
+        musculosSecundarios: input.musculosSecundarios,
+        equipamento: input.equipamento,
+        gifUrl: input.gifUrl,
+        mediaType:
+          /\.(mp4|webm)(\?|$)/i.test(input.gifUrl) ||
+          input.gifUrl.startsWith('data:video/')
+            ? 'video'
+            : 'gif',
+        explicacaoPratica: input.explicacaoPratica,
+        biomecanicaTecnica: input.biomecanicaTecnica,
+        instrucoesExecucao: input.instrucoesExecucao,
+        dicasPostura: input.dicasPostura,
+        errosComuns: input.errosComuns,
+        createdBy: 'treinador',
+      };
+
+      setCustomExercises((prev) => [
+        created,
+        ...prev.filter((e) => e.id !== created.id),
+      ]);
+      showToast(
+        serverRes.synced
+          ? `"${created.nomePt}" salvo na biblioteca do Supabase!`
+          : `"${created.nomePt}" adicionado à biblioteca imediatamente!`
+      );
+    },
+    [showToast]
   );
 
   const handleSubmitWorkoutRequest = useCallback(
@@ -1371,6 +1529,7 @@ export function App() {
                     profile={profile}
                     divisions={divisions}
                     activeDivisionId={activeDivisionId}
+                    exerciseLibrary={fullExerciseLibrary}
                     history={history}
                     weightEntries={weightEntries}
                     bioAssessments={bioAssessments}
@@ -1412,6 +1571,7 @@ export function App() {
                     profile={profile}
                     subTab={exploreSubTab}
                     curiosities={curiosities}
+                    exerciseLibrary={fullExerciseLibrary}
                     loadingCuriosities={loadingCuriosities}
                     generatingCuriosities={generatingCuriosities}
                     onChangeSubTab={setExploreSubTab}
@@ -1419,6 +1579,11 @@ export function App() {
                     onPublishManualCuriosity={handlePublishManualCuriosity}
                     onSaveCalculatorTargets={handleSaveCalculatorTargets}
                     onInspectExercise={setInspectedExercise}
+                    onOpenAddExercise={
+                      effectiveRole === 'PROFISSIONAL'
+                        ? () => setAddExerciseOpen(true)
+                        : undefined
+                    }
                   />
                 )}
 
@@ -1456,6 +1621,7 @@ export function App() {
                       setWorkoutManagerMode('request_ej');
                       setWorkoutManagerOpen(true);
                     }}
+                    onOpenAddExercise={() => setAddExerciseOpen(true)}
                     onOpenResetPassword={() => navigate('/reset-password')}
                     onRedoDiagnostic={() => {
                       setRedoingDiagnostic(true);
@@ -1527,16 +1693,30 @@ export function App() {
           onClose={() => setInspectedExercise(null)}
         />
 
-        {/* Modal "+ Adicionar / Gerenciar Treino" (3 caminhos completos) */}
+        {/* Modal "+ Adicionar / Gerenciar Treino" (Treinos Infinitos & Categorias Ilimitadas) */}
         <WorkoutManagerModal
           isOpen={workoutManagerOpen}
           initialMode={workoutManagerMode}
           profile={profile}
+          exerciseLibrary={fullExerciseLibrary}
           nextCodeSuggestion={nextDivisionCode}
           onClose={() => setWorkoutManagerOpen(false)}
           onInspectExercise={setInspectedExercise}
+          onOpenAddExercise={
+            effectiveRole === 'PROFISSIONAL'
+              ? () => setAddExerciseOpen(true)
+              : undefined
+          }
           onCreateDivision={handleCreateDivision}
           onSubmitWorkoutRequest={handleSubmitWorkoutRequest}
+        />
+
+        {/* Modal Treinador: "+ Novo Exercício na Biblioteca" (Sob Demanda) */}
+        <AddExerciseModal
+          isOpen={addExerciseOpen}
+          existingCategories={allExerciseCategories}
+          onClose={() => setAddExerciseOpen(false)}
+          onSave={handleAddLibraryExercise}
         />
 
         {/* Pop-up de Conquista ao Finalizar Treino */}

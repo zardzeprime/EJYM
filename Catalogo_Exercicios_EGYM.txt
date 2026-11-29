@@ -1,0 +1,1008 @@
+==================================================================================
+EGYM — by EJ CONSULTORIA (Esdras Oliveira)
+CATALOGO OFICIAL DE EXERCICIOS — EXECUCAO PRATICA & BIOMECANICA
+==================================================================================
+Gerado em: 29/11/2026
+Total de exercicios: 135 | Grupos musculares: 10
+
+INDICE POR GRUPO MUSCULAR
+----------------------------------------------------------------------------------
+01. Peito                    (18 exercicios)
+02. Costas                   (20 exercicios)
+03. Ombros                   (18 exercicios)
+04. Bíceps                   (16 exercicios)
+05. Tríceps                  (15 exercicios)
+06. Quadríceps               (14 exercicios)
+07. Posteriores              (7 exercicios)
+08. Glúteos                  (8 exercicios)
+09. Panturrilhas             (5 exercicios)
+10. Abdômen                  (14 exercicios)
+
+==================================================================================
+GRUPO MUSCULAR: PEITO (18 EXERCICIOS)
+==================================================================================
+
+001. Cross Over Médio (Polia)
+     Musculo Principal : Peitoral Maior (Fibras Mediais)
+     Sinergistas       : Deltoide Anterior, Bíceps (Estabilizador)
+     Equipamento       : Polia Dupla / Cross Over
+     Execucao Pratica  : Coloque as polias na altura do peito, dê um passo à frente para estabilizar o corpo e incline levemente o tronco. Com os cotovelos semiflexionados em posição fixa, feche os braços à frente do peito como se estivesse abraçando um tronco largo, segure 1 segundo apertando o peitoral e abra devagar sem deixar o cabo puxar seus ombros para trás.
+     Biomecanica       : Movimento monoarticular no plano transversal sob tensão constante do cabo: realiza adução horizontal do ombro (peitoral maior porção esternocostal e deltoide anterior), mantendo braço de momento eficiente tanto na fase alongada quanto no pico de encurtamento.
+
+002. Cross Over Polia Alta (Peitoral Inferior)
+     Musculo Principal : Peitoral Inferior e Esternocostal
+     Sinergistas       : Deltoide Anterior, Serrátil Anterior
+     Equipamento       : Polia Alta / Cross Over
+     Execucao Pratica  : Ajuste as polias acima da cabeça, dê um passo firme à frente e incline levemente o tronco. Puxe as alças em arco de cima para baixo até as mãos se encontrarem na frente da linha do umbigo, mantendo o peito alto e os ombros abaixados durante todo o trajeto.
+     Biomecanica       : Isolamento monoarticular com linha de tração diagonal descendente: realiza adução e adução horizontal do ombro em alinhamento direto com as fibras inferiores/abdominais do peitoral maior, exigindo estabilização isométrica de core e escápulas.
+
+003. Cross Over Polia Baixa (Peitoral Superior)
+     Musculo Principal : Peitoral Superior (Porção Clavicular)
+     Sinergistas       : Deltoide Anterior, Bíceps (Cabeça Curta)
+     Equipamento       : Polia Baixa / Cross Over
+     Execucao Pratica  : Coloque as polias no ponto mais baixo, segure com as palmas viradas para frente/cima e firme um pé à frente. Eleve os braços em arco diagonal até as mãos se encontrarem na altura do peitoral superior (abaixo do queixo), sentindo a parte de cima do peito contrair firme sem balançar as costas.
+     Biomecanica       : Ação monoarticular com vetor ascendente convergente: combina flexão de ombro e adução horizontal alinhadas ao sentido anatômico das fibras claviculares do peitoral maior, com deltoide anterior como sinergista direto.
+
+004. Crucifixo Inclinado com Halteres
+     Musculo Principal : Peitoral Superior (Clavicular)
+     Sinergistas       : Deltoide Anterior
+     Equipamento       : Halteres e Banco 30°
+     Execucao Pratica  : No banco em 30°, mantenha as costas e ombros apoiados e uma pequena dobrinha fixa nos cotovelos. Abra os braços devagar em arco amplo até sentir o peitoral superior alongar confortavelmente, e feche o arco pensando em aproximar os cotovelos acima do peito.
+     Biomecanica       : Isolamento monoarticular no plano transversal inclinado: realiza adução horizontal glenoumeral enfatizando fibras claviculares do peitoral maior com pico de torque na posição alongada.
+
+005. Crucifixo Reto com Halteres
+     Musculo Principal : Peitoral Maior
+     Sinergistas       : Deltoide Anterior
+     Equipamento       : Halteres e Banco Reto
+     Execucao Pratica  : Deite no banco reto com as escápulas firmes e os halteres acima do peito, palmas voltadas uma para a outra. Abra os braços devagar em arco amplo mantendo uma leve dobrinha fixa nos cotovelos até sentir o peito alongar sem desconforto no ombro, e feche o arco trazendo os braços de volta sobre o peitoral.
+     Biomecanica       : Movimento monoarticular no plano transversal com pico de torque na posição alongada: realiza adução horizontal glenoumeral (peitoral maior e deltoide anterior), gerando alta tensão mecânica excêntrica no comprimento máximo das fibras peitorais.
+
+006. Flexão de Braço (Push-Up)
+     Musculo Principal : Peitoral Maior
+     Sinergistas       : Tríceps Braquial, Deltoide Anterior, Core, Serrátil Anterior
+     Equipamento       : Peso Corporal
+     Execucao Pratica  : Apoie as mãos um pouco mais abertas que os ombros, trave abdômen e glúteos para manter o corpo reto feito uma prancha (não deixe o quadril cair!). Desça o peito até quase encostar no chão mantendo os cotovelos em diagonal para trás (~45°) e empurre o chão com força até estender os braços.
+     Biomecanica       : Empurrada horizontal multiarticular em cadeia cinética fechada: combina adução horizontal glenoumeral (peitoral maior e deltoide anterior), extensão de cotovelo (tríceps), protração escapular livre (serrátil anterior) e antiextensão isométrica do core.
+
+007. Mergulho nas Paralelas (Foco Peitoral)
+     Musculo Principal : Peitoral Inferior
+     Sinergistas       : Tríceps Braquial, Deltoide Anterior
+     Equipamento       : Barras Paralelas
+     Execucao Pratica  : Segure firme nas barras, incline o tronco levemente para frente (~20°) e mantenha os ombros longe das orelhas. Desça devagar até os ombros ficarem na linha dos cotovelos (ou ligeiramente abaixo, sem dor) e empurre o corpo para cima mantendo o tronco inclinado para concentrar o trabalho no peitoral.
+     Biomecanica       : Exercício multiarticular em cadeia cinética fechada: combina flexão/adução horizontal glenoumeral (ênfase nas fibras esternocostais e abdominais do peitoral maior + deltoide anterior) com extensão de cotovelo (tríceps braquial) e depressão escapular ativa.
+
+008. Peck Deck / Voador (Máquina)
+     Musculo Principal : Peitoral Maior (Fibras Mediais)
+     Sinergistas       : Deltoide Anterior, Bíceps (Cabeça Curta)
+     Equipamento       : Máquina Peck Deck / Voador
+     Execucao Pratica  : Regule o banco para que as mãos fiquem na mesma linha do meio do peito e destrave a amplitude até um ponto confortável para os ombros. Mantenha o peito aberto, cotovelos levemente dobrados e pense em juntar os cotovelos na frente do corpo — não apenas as mãos — segurando 1 segundo no centro antes de abrir devagar.
+     Biomecanica       : Exercício monoarticular de isolamento no plano transversal: executa adução horizontal pura da articulação glenoumeral (agonista: peitoral maior em toda a extensão de fibras; sinergista: deltoide anterior) com torque contínuo fornecido pelo sistema de polia/came, eliminando o ponto morto gravitacional dos halteres.
+
+009. Supino Declinado Articulado (Máquina)
+     Musculo Principal : Peitoral Inferior (Porção Abdominal)
+     Sinergistas       : Peitoral Esternocostal, Tríceps Braquial
+     Equipamento       : Máquina Declinada
+     Execucao Pratica  : Ajuste o assento de modo que as pegadas saiam da linha inferior do peito. Mantenha o peito alto, ombros encaixados no encosto e empurre para baixo e para frente acompanhando o arco natural da máquina, segurando 1 segundo na contração antes de voltar devagar.
+     Biomecanica       : Padrão multiarticular com vetor descendente: enfatiza adução horizontal e extensão parcial do ombro (recrutamento prioritário das fibras inferiores/abdominais e esternocostais do peitoral maior) combinada à extensão de cotovelo (tríceps braquial).
+
+010. Supino Declinado com Barra
+     Musculo Principal : Peitoral Inferior e Esternocostal
+     Sinergistas       : Tríceps Braquial, Deltoide Anterior
+     Equipamento       : Barra Livre e Banco Declinado
+     Execucao Pratica  : Trave bem as pernas no apoio do banco declinado e mantenha as escápulas coladas ao encosto. Desça a barra de forma controlada até a parte baixa do peitoral mantendo cotovelos alinhados e empurre com firmeza sem perder o encaixe dos ombros.
+     Biomecanica       : Empurrada horizontal declinada no plano transversal/frontal: alinha a linha de força às fibras abdominais e esternocostais inferiores do peitoral maior por meio de adução horizontal glenoumeral e extensão de cotovelo.
+
+011. Supino Inclinado Articulado (Máquina)
+     Musculo Principal : Peitoral Superior (Clavicular)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Máquina Articulada Inclinada
+     Execucao Pratica  : Ajuste o assento para que as alças fiquem na altura da linha superior do peitoral. Pressione o tronco e a cabeça contra o encosto, mantenha os cotovelos levemente abaixo da linha dos ombros e empurre para cima e para frente de forma fluida, controlando bem a descida para sentir o peitoral superior alongar.
+     Biomecanica       : Padrão de empurrada inclinada guiada: promove flexão de ombro associada à adução horizontal convergente (agonista: porção clavicular do peitoral maior e deltoide anterior) e extensão de cotovelo (tríceps braquial), com curva de torque constante na fase concêntrica.
+
+012. Supino Inclinado com Barra
+     Musculo Principal : Peitoral Superior (Clavicular)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Barra Livre e Banco Inclinado
+     Execucao Pratica  : Apoie os pés com firmeza no chão, feche as escápulas contra o encosto e segure a barra pouco além da largura dos ombros. Desça a barra em controle até a região logo abaixo da clavícula mantendo os cotovelos ligeiramente à frente da barra, e suba sem descolar os ombros do banco.
+     Biomecanica       : Exercício multiarticular em cadeia cinética aberta no plano sagital/transversal: combina flexão e adução horizontal glenoumeral (agonista principal: fibras claviculares do peitoral maior; sinergista anterior: deltoide anterior) com extensão de cotovelo pelo tríceps braquial.
+
+013. Supino Inclinado com Halteres
+     Musculo Principal : Peitoral Superior (Porção Clavicular)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Halteres e Banco 30°
+     Execucao Pratica  : Regule o banco em 30° (não muito em pé), apoie bem as costas e encaixe os ombros para trás e para baixo no encosto — não desencoste os ombros ao empurrar os halteres para cima. Desça controlando com os cotovelos levemente fechados (~45° em relação ao tronco, nunca abertos em 90°) até a linha do peitoral superior e empurre em arco firme sem bater um halter no outro.
+     Biomecanica       : Movimento multiarticular predominante no plano transversal/sagital inclinado: realiza flexão e adução horizontal do ombro (agonistas: peitoral maior — ênfase na porção clavicular — e deltoide anterior), associadas à extensão de cotovelo (sinergista: tríceps braquial), com estabilização escapular isométrica em retração e depressão.
+
+014. Supino Inclinado no Smith
+     Musculo Principal : Peitoral Superior (Porção Clavicular)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Máquina Smith e Banco 30°
+     Execucao Pratica  : Coloque o banco inclinado a 30° alinhado para a barra descer na parte alta do peitoral (dois dedos abaixo da clavícula). Encoste bem os ombros no encosto, desça devagar sem abrir os cotovelos em 90° e suba mantendo foco total na contração do peitoral superior.
+     Biomecanica       : Empurrada inclinada guiada: recruta prioritariamente as fibras claviculares do peitoral maior e deltoide anterior via flexão/adução horizontal do ombro, com extensão de cotovelo pelo tríceps e estabilidade máxima de trajetória.
+
+015. Supino Reto Articulado (Máquina)
+     Musculo Principal : Peitoral Maior Medial
+     Sinergistas       : Tríceps Braquial, Deltoide Anterior
+     Equipamento       : Máquina Articulada
+     Execucao Pratica  : Regule a altura do assento para que as pegadas fiquem exatamente na linha média do peito (nunca na altura do pescoço). Cole as costas e os ombros no encosto e empurre para frente pensando em aproximar os bíceps do peito, parando um pouco antes de travar os cotovelos para não tirar a tensão do músculo.
+     Biomecanica       : Movimento multiarticular guiado com perfil de resistência convergente no plano transversal: executa adução horizontal da articulação glenoumeral (peitoral maior esternocostal e deltoide anterior) acoplada à extensão de cotovelo (tríceps braquial), reduzindo demanda estabilizadora para maximizar recrutamento motor próximo à falha.
+
+016. Supino Reto com Barra
+     Musculo Principal : Peitoral Maior (Esternocostal)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Barra Livre e Banco Reto
+     Execucao Pratica  : Deite-se apoiando bem as costas e mantenha as escápulas (ombros) firmes encostadas no banco durante todo o movimento — não desencoste os ombros ao empurrar o peso para cima. Alinhe os cotovelos na direção da linha do peitoral (levemente fechados, sem abrir em 90°) para ativar o peito ao máximo e proteger a articulação.
+     Biomecanica       : Movimento multiarticular predominante no plano transversal/sagital: realiza adução horizontal e flexão do ombro (agonistas: peitoral maior — porções esternocostal e clavicular — e deltoide anterior), associadas à extensão de cotovelo (sinergista: tríceps braquial), com estabilização escapular isométrica.
+
+017. Supino Reto com Halteres
+     Musculo Principal : Peitoral Maior (Esternocostal)
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Halteres e Banco Reto
+     Execucao Pratica  : Deite no banco reto apoiando bem as costas e mantendo os ombros encaixados no banco o tempo todo. Desça os halteres ao lado do peito com os cotovelos levemente fechados (~45°, nunca abertos a 90°) até sentir alongar bem o peitoral e empurre para cima em arco controlado sem bater um halter no outro.
+     Biomecanica       : Empurrada horizontal multiarticular bilateral independente no plano transversal: executa adução horizontal glenoumeral em amplitude ampliada (peitoral maior e deltoide anterior) acoplada à extensão de cotovelo (tríceps braquial), com maior demanda de estabilização escapular e correção de assimetrias.
+
+018. Supino Reto no Smith
+     Musculo Principal : Peitoral Maior Medial
+     Sinergistas       : Deltoide Anterior, Tríceps Braquial
+     Equipamento       : Máquina Smith e Banco Reto
+     Execucao Pratica  : Posicione o banco de forma que a barra guiada desça exatamente na linha média/inferior do peitoral. Feche as escápulas contra o banco, desça em controle até próximo ao peito com cotovelos levemente fechados e empurre de forma contínua aproveitando a estabilidade do trilho.
+     Biomecanica       : Empurrada horizontal guiada em plano único fixo: combina adução horizontal glenoumeral (peitoral maior esternocostal) e extensão de cotovelo (tríceps braquial) com redução da demanda estabilizadora, favorecendo hipertrofia próxima à falha com segurança.
+
+==================================================================================
+GRUPO MUSCULAR: COSTAS (20 EXERCICIOS)
+==================================================================================
+
+019. Barra Fixa (Pull-Up / Graviton)
+     Musculo Principal : Latíssimo do Dorso
+     Sinergistas       : Trapézio Inferior, Romboides, Bíceps
+     Equipamento       : Barra Fixa / Graviton
+     Execucao Pratica  : Segure a barra um pouco mais aberta que os ombros, partindo dos braços totalmente estendidos. Antes de subir, encaixe os ombros para baixo e puxe o peito em direção à barra conduzindo o corpo pelos cotovelos; desça devagar em 2–3 segundos sem despencar no final.
+     Biomecanica       : Puxada vertical multiarticular em cadeia cinética fechada: executa adução e extensão glenoumeral (latíssimo do dorso, redondo maior), depressão/retração escapular (trapézio inferior e romboides) e flexão de cotovelo (bíceps, braquial e braquiorradial), com forte estabilização de core.
+
+020. Barra Fixa Livre (Pull-Up)
+     Musculo Principal : Latíssimo do Dorso (Grande Dorsal)
+     Sinergistas       : Redondo Maior, Trapézio Inferior, Bíceps, Core
+     Equipamento       : Barra Fixa
+     Execucao Pratica  : Segure a barra com as palmas voltadas para frente pouco além da largura dos ombros, braços estendidos e corpo firme sem balançar. Abaixe os ombros primeiro e puxe o peito em direção à barra levando os cotovelos para baixo, descendo em 2–3 segundos até esticar completamente os braços.
+     Biomecanica       : Puxada vertical multiarticular em cadeia cinética fechada: executa adução glenoumeral (latíssimo do dorso e redondo maior), depressão escapular (trapézio inferior) e flexão de cotovelo (bíceps e braquial) com alta demanda de estabilidade do core.
+
+021. Extensão Lombar no Banco 45°
+     Musculo Principal : Eretores da Espinha (Lombar)
+     Sinergistas       : Glúteo Máximo, Isquiotibiais
+     Equipamento       : Banco Romano 45°
+     Execucao Pratica  : Regule a almofada logo abaixo do osso do quadril para conseguir dobrar o tronco livremente. Desça devagar mantendo as costas alinhadas e suba apertando glúteos e lombar até o corpo formar uma linha reta — não precisa jogar as costas lá para trás.
+     Biomecanica       : Extensão da coluna lombar e extensão de quadril no plano sagital: trabalha concentricamente os eretores da espinha (iliocostal, longuíssimo e espinal) em sinergia direta com glúteo máximo e isquiotibiais.
+
+022. Levantamento Terra Convencional (Deadlift)
+     Musculo Principal : Cadeia Posterior (Eretores, Glúteos e Isquiotibiais)
+     Sinergistas       : Latíssimo do Dorso, Trapézio, Quadríceps, Antebraços
+     Equipamento       : Barra Olímpica
+     Execucao Pratica  : Aproxime as canelas bem perto da barra (barra alinhada sobre o meio do pé), segure firme por fora das pernas, abra o peito ativando as costas como se quisesse "amassar uma laranja nas axilas" e puxe o ar travando o abdômen. Empurre o chão com as pernas mantendo a barra colada às pernas até ficar totalmente em pé, sem jogar a lombar para trás.
+     Biomecanica       : Exercício multiarticular composto de extensão simultânea de quadril e joelho em cadeia fechada: recruta glúteo máximo, isquiotibiais e quadríceps dinamicamente, sob máxima estabilização isométrica dos eretores da espinha, latíssimo do dorso, trapézio e core.
+
+023. Pulldown na Polia Alta (Braço Estendido)
+     Musculo Principal : Latíssimo do Dorso (Isolamento)
+     Sinergistas       : Redondo Maior, Cabeça Longa do Tríceps, Core
+     Equipamento       : Polia Alta com Corda ou Barra
+     Execucao Pratica  : Fique em pé de frente para a polia alta, incline levemente o tronco com a coluna reta e mantenha os braços quase estendidos (só uma micro dobra fixa no cotovelo). Desça a corda/barra em arco amplo até encostar na frente das coxas usando a força das axilas/dorsais, sem dobrar os cotovelos, e suba devagar até a altura da cabeça.
+     Biomecanica       : Exercício monoarticular de isolamento no plano sagital: promove extensão pura da articulação glenoumeral (agonista: latíssimo do dorso e redondo maior; estabilizador: cabeça longa do tríceps) sem flexão dinâmica de cotovelo, retirando o bíceps como fator limitante.
+
+024. Pulldown na Polia Alta com Barra
+     Musculo Principal : Latíssimo do Dorso
+     Sinergistas       : Redondo Maior, Tríceps (Cabeça Longa), Core
+     Equipamento       : Polia Alta com Barra Reta
+     Execucao Pratica  : Segure a barra reta na largura dos ombros com os braços quase estendidos e tronco levemente inclinado com coluna neutra. Desça a barra em arco amplo até tocar a frente das coxas sem dobrar os cotovelos, apertando as costas embaixo, e suba devagar até sentir alongar bem.
+     Biomecanica       : Extensão pura glenoumeral monoarticular no plano sagital: recruta diretamente o latíssimo do dorso e redondo maior sob tensão constante do cabo, sem a limitação de fadiga do bíceps.
+
+025. Puxada Alta Articulada (Máquina)
+     Musculo Principal : Latíssimo do Dorso (Grande Dorsal)
+     Sinergistas       : Redondo Maior, Romboides, Bíceps Braquial
+     Equipamento       : Máquina Puxada Articulada
+     Execucao Pratica  : Ajuste o assento para alcançar as alavancas com os braços estendidos e trave as coxas. Puxe as alças para baixo e ligeiramente para dentro acompanhando o arco da máquina, levando os cotovelos em direção à cintura, segure 1 segundo contraindo a dorsal e suba devagar.
+     Biomecanica       : Puxada vertical guiada em arco divergente-convergente: combina extensão e adução glenoumeral (latíssimo do dorso e redondo maior) com depressão escapular (trapézio inferior) e flexão de cotovelo, permitindo trabalho bilateral ou unilateral de altíssima estabilidade.
+
+026. Puxada Alta Frontal na Polia
+     Musculo Principal : Latíssimo do Dorso (Grande Dorsal)
+     Sinergistas       : Redondo Maior, Romboides, Bíceps Braquial
+     Equipamento       : Polia Alta / Puxador
+     Execucao Pratica  : Trave bem as coxas no apoio, segure a barra pouco além da largura dos ombros e comece abaixando os ombros longe das orelhas antes mesmo de dobrar os braços. Puxe pensando em levar os cotovelos para baixo em direção às costelas até a barra chegar perto da clavícula, segure 1 segundo e suba devagar deixando as costas alongarem por completo.
+     Biomecanica       : Movimento multiarticular de puxada vertical no plano frontal: realiza adução do ombro (agonistas: latíssimo do dorso e redondo maior), depressão e rotação inferior da escápula (trapézio inferior e romboides) e flexão do cotovelo (sinergistas: bíceps braquial e braquial).
+
+027. Puxada Alta Supinada na Polia
+     Musculo Principal : Latíssimo do Dorso e Bíceps
+     Sinergistas       : Redondo Maior, Trapézio Inferior, Braquial
+     Equipamento       : Polia Alta / Barra Reta
+     Execucao Pratica  : Segure a barra com as palmas viradas para você na largura dos ombros. Abaixe os ombros, mantenha o peito alto e puxe os cotovelos para baixo passando bem perto do tronco até a barra chegar na parte superior do peito, controlando a volta até estender totalmente os braços.
+     Biomecanica       : Puxada vertical no plano sagital com antebraço supinado: executa extensão glenoumeral (latíssimo do dorso e deltoide posterior) e flexão de cotovelo em posição mecânica otimizada para o bíceps braquial, gerando grande amplitude de estiramento dorsal.
+
+028. Puxada Alta Unilateral na Polia
+     Musculo Principal : Latíssimo do Dorso (Unilateral)
+     Sinergistas       : Redondo Maior, Bíceps Braquial, Core
+     Equipamento       : Polia Alta com Pegador Unilateral
+     Execucao Pratica  : Segure o pegador com uma mão, comece com o braço bem esticado lá em cima e incline minimamente o tronco para alinhar o ombro ao cabo. Abaixe o ombro e puxe o cotovelo em direção à cintura girando suavemente a palma para você no final, sentindo toda a lateral da dorsal contrair.
+     Biomecanica       : Puxada vertical unilateral no plano sagital/frontal: permite alinhar individualmente o úmero à linha de ação do latíssimo do dorso, maximizando o encurtamento e corrigindo assimetrias direita/esquerda.
+
+029. Puxada Fechada com Triângulo (Polia)
+     Musculo Principal : Latíssimo do Dorso (Fibras Inferiores)
+     Sinergistas       : Braquial, Bíceps Braquial, Trapézio Inferior
+     Equipamento       : Polia Alta com Triângulo
+     Execucao Pratica  : Com o pegador triângulo (palmas voltadas uma para a outra), trave as pernas e mantenha o peito erguido. Puxe o triângulo em direção ao centro do peito mantendo os cotovelos colados à frente do corpo, esprema as costas por 1 segundo e volte devagar até sentir toda a lateral das costas alongar.
+     Biomecanica       : Puxada vertical em pegada neutra no plano sagital: executa extensão do ombro com maior braço de momento para o latíssimo do dorso (especialmente fibras torácicas/lombares), combinada à flexão de cotovelo com forte participação do músculo braquial.
+
+030. Remada Alta Articulada (Máquina High Row)
+     Musculo Principal : Latíssimo do Dorso e Trapézio Inferior
+     Sinergistas       : Romboides, Redondo Maior, Bíceps
+     Equipamento       : Máquina High Row Articulada
+     Execucao Pratica  : Apoie o peito no encosto e segure as alavancas altas com os braços estendidos na diagonal. Puxe os cotovelos para baixo e para trás junto às costelas, abrindo o peito e contraindo firme o meio e a lateral das costas antes de retornar devagar até esticar completamente.
+     Biomecanica       : Puxada diagonal híbrida (45° entre vertical e horizontal): alinha o vetor de resistência simultaneamente às fibras superiores/médias do latíssimo do dorso, redondo maior e trapézio médio/inferior por meio de extensão glenoumeral e retração-depressão escapular.
+
+031. Remada Articulada Sentada (Máquina)
+     Musculo Principal : Trapézio Médio, Romboides e Dorsais
+     Sinergistas       : Deltoide Posterior, Bíceps Braquial
+     Equipamento       : Máquina de Remada Articulada
+     Execucao Pratica  : Ajuste o banco e o apoio do peito para alcançar as alças com os braços estendidos mantendo o peito colado na almofada. Puxe trazendo os cotovelos para trás e juntando bem as escápulas por 1 segundo, sem descolar o peito do apoio, e volte devagar.
+     Biomecanica       : Remada horizontal guiada com suporte torácico (chest-supported): elimina a fadiga limitante da lombar para isolar a extensão/abdução horizontal do ombro e a retração escapular concêntrica (trapézio médio, romboides e latíssimo do dorso).
+
+032. Remada Baixa Aberta na Polia
+     Musculo Principal : Trapézio Médio, Romboides e Posterior de Ombro
+     Sinergistas       : Latíssimo do Dorso, Bíceps Braquial
+     Equipamento       : Polia Baixa com Barra Aberta
+     Execucao Pratica  : Use uma barra longa na polia baixa com pegada pronada mais aberta que os ombros. Com a coluna ereta, puxe a barra em direção à parte alta do abdômen/peito abrindo os cotovelos (~60° do tronco) e fechando bem o meio das costas, voltando devagar sem curvar a lombar.
+     Biomecanica       : Puxada horizontal aberta no plano transversal: prioriza abdução horizontal do ombro e retração escapular intensa, concentrando o recrutamento em trapézio médio, romboides, redondo menor e deltoide posterior.
+
+033. Remada Baixa Sentada na Polia
+     Musculo Principal : Latíssimo do Dorso e Romboides
+     Sinergistas       : Trapézio Médio, Bíceps Braquial
+     Equipamento       : Polia Baixa / Triângulo
+     Execucao Pratica  : Sente-se com os joelhos levemente dobrados, coluna reta e peito aberto. Puxe o triângulo em direção à barriga mantendo os cotovelos passando bem perto do corpo e fechando as costas atrás; na volta, deixe os ombros avançarem suavemente para alongar as costas sem dobrar a lombar.
+     Biomecanica       : Padrão de puxada horizontal sob resistência constante do cabo: realiza extensão glenoumeral no plano sagital (latíssimo do dorso) associada à retração escapular (romboides e trapézio médio) e flexão de cotovelo (bíceps e braquial).
+
+034. Remada Cavalinho (T-Bar Máquina)
+     Musculo Principal : Trapézio Médio, Romboides e Dorsais
+     Sinergistas       : Deltoide Posterior, Eretores da Espinha, Braquial
+     Equipamento       : Máquina Cavalinho / T-Bar
+     Execucao Pratica  : Apoie firmemente os pés na plataforma (ou o peito no encosto se for cavalinho apoiado), mantenha a coluna neutra e segure a pegada escolhida. Puxe a carga em direção ao peito/abdômen espremendo bem o meio das costas no topo e desça em 2–3 segundos sem arredondar os ombros ou a lombar.
+     Biomecanica       : Remada horizontal multiarticular de alta sobrecarga mecânica: realiza extensão e abdução horizontal glenoumeral combinadas à forte retração escapular (trapézio médio/inferior e romboides) e flexão de cotovelo.
+
+035. Remada Curvada com Barra
+     Musculo Principal : Dorsais e Trapézio Médio
+     Sinergistas       : Romboides, Deltoide Posterior, Eretores da Espinha
+     Equipamento       : Barra Livre
+     Execucao Pratica  : Dobre levemente os joelhos, empurre o quadril para trás inclinando o tronco em cerca de 45° e mantenha as costas totalmente retas (nunca curvadas). Puxe a barra em direção à linha do umbigo fechando as escápulas no topo e desça com controle mantendo o ângulo das costas parado.
+     Biomecanica       : Remada horizontal multiarticular em peso livre: combina extensão/abdução horizontal do ombro (latíssimo do dorso, deltoide posterior), retração escapular (trapézio médio e romboides) e flexão de cotovelo, sob alta demanda isométrica dos eretores da espinha, glúteos e isquiotibiais.
+
+036. Remada Curvada com Halteres
+     Musculo Principal : Latíssimo do Dorso e Trapézio Médio
+     Sinergistas       : Romboides, Deltoide Posterior, Lombar
+     Equipamento       : Halteres
+     Execucao Pratica  : Com um halter em cada mão, dobre levemente os joelhos e empurre o quadril para trás mantendo as costas retas. Puxe os dois halteres simultaneamente em direção à cintura fechando as escápulas no topo por 1 segundo e desça devagar sem arredondar a coluna.
+     Biomecanica       : Remada bilateral livre independente: realiza extensão glenoumeral e retração escapular (latíssimo do dorso, romboides e trapézio médio) com pegada neutra confortável para ombros e punhos.
+
+037. Remada Curvada Supinada com Barra
+     Musculo Principal : Latíssimo do Dorso (Porção Baixa)
+     Sinergistas       : Bíceps Braquial, Romboides, Eretores da Espinha
+     Equipamento       : Barra Livre
+     Execucao Pratica  : Segure a barra com as palmas viradas para cima na largura dos ombros, incline o tronco a ~45° mantendo a coluna totalmente reta. Puxe a barra rente às coxas levando os cotovelos colados ao tronco até tocar a região baixa do abdômen e desça em controle.
+     Biomecanica       : Remada horizontal multiarticular com pegada supinada: mantém o úmero próximo ao tronco no plano sagital, aumentando o braço de momento para extensão glenoumeral do latíssimo do dorso e fortalecendo a alavanca do bíceps.
+
+038. Remada Unilateral com Halter (Serrote)
+     Musculo Principal : Latíssimo do Dorso (Porção Inferior)
+     Sinergistas       : Romboides, Deltoide Posterior, Core
+     Equipamento       : Halter e Banco
+     Execucao Pratica  : Apoie uma mão firme no banco com a coluna reta e paralela ao chão. Em vez de puxar o halter reto para cima em direção ao ombro, leve o halter em um arco suave na direção do bolso lateral da sua calça, mantendo o cotovelo próximo ao corpo e controlando a descida até alongar toda a lateral das costas.
+     Biomecanica       : Remada unilateral multiarticular no plano sagital: maximiza a extensão do ombro ao longo da linha de fibras do latíssimo do dorso, combinada à retração escapular unilateral e forte estabilização antirrotacional dos oblíquos e quadrado lombar.
+
+==================================================================================
+GRUPO MUSCULAR: OMBROS (18 EXERCICIOS)
+==================================================================================
+
+039. Crucifixo Inverso Curvado com Halteres
+     Musculo Principal : Deltoide Posterior
+     Sinergistas       : Romboides, Trapézio Médio, Infraespinhal
+     Equipamento       : Halteres
+     Execucao Pratica  : Incline o tronco bem à frente com a coluna reta (ou apoie o peito em um banco inclinado) deixando os braços pendurados com leve dobra nos cotovelos. Abra os braços para fora em arco pensando em empurrar os halteres para longe nas laterais até a linha das costas, sem dar tranco, e desça devagar.
+     Biomecanica       : Abdução horizontal glenoumeral no plano transversal em peso livre: recruta intensamente o deltoide posterior (porção espinal) e os rotadores externos/retratores escapulares.
+
+040. Crucifixo Inverso na Máquina (Peck Deck)
+     Musculo Principal : Deltoide Posterior
+     Sinergistas       : Romboides, Trapézio Médio, Infraespinhal
+     Equipamento       : Máquina Peck Deck Inverso
+     Execucao Pratica  : Sente-se de frente para o encosto apoiando bem o peito, regule a altura para as mãos ficarem na linha dos ombros e mantenha os ombros baixos. Abra os braços para trás pensando em empurrar as mãos para longe nas laterais — sem esmagar exageradamente as costas — para concentrar o trabalho na parte de trás do ombro.
+     Biomecanica       : Movimento monoarticular no plano transversal: executa abdução horizontal glenoumeral com agonismo principal do deltoide posterior (porção espinal) e sinergismo de infraespinhal, redondo menor, romboides e trapézio médio.
+
+041. Desenvolvimento Arnold com Halteres
+     Musculo Principal : Deltoide Anterior e Medial
+     Sinergistas       : Tríceps Braquial, Serrátil Anterior
+     Equipamento       : Halteres e Banco 80°
+     Execucao Pratica  : Comece sentado segurando os halteres na frente do rosto com as palmas viradas para você (como o topo de uma rosca bíceps). Conforme empurra os halteres para cima, abra os cotovelos e gire as palmas suavemente para frente até estender os braços acima da cabeça, revertendo o giro na descida.
+     Biomecanica       : Empurrada vertical multiarticular com rotação externa e abdução glenoumeral combinadas: amplia o tempo sob tensão e o recrutamento integrado das porções clavicular (anterior) e acromial (medial) do deltoide junto ao tríceps.
+
+042. Desenvolvimento Articulado (Máquina)
+     Musculo Principal : Deltoide Anterior e Medial
+     Sinergistas       : Tríceps Braquial, Serrátil Anterior
+     Equipamento       : Máquina Desenvolvimento
+     Execucao Pratica  : Regule o banco para que as manoplas comecem na linha do queixo/ombros. Encoste totalmente costas e cabeça no apoio, mantenha os cotovelos logo abaixo dos punhos e empurre para cima até quase estender totalmente os braços, descendo com controle sem deixar os pesos baterem.
+     Biomecanica       : Empurrada vertical multiarticular guiada em cadeia cinética aberta: executa flexão/abdução do ombro (deltoide anterior e porção acromial) e extensão do cotovelo (tríceps braquial) com trajetória fixa, reduzindo demanda estabilizadora e favorecendo sobrecarga segura.
+
+043. Desenvolvimento na Polia
+     Musculo Principal : Deltoide Anterior e Medial
+     Sinergistas       : Tríceps Braquial, Core
+     Equipamento       : Polia Baixa / Cross Over
+     Execucao Pratica  : Posicione as polias baixas atrás ou ao lado, segure as alças na altura dos ombros com os cotovelos apontados levemente para frente e firme o abdômen. Empurre para cima de forma contínua aproveitando a resistência constante dos cabos e controle toda a descida até a altura das orelhas.
+     Biomecanica       : Empurrada vertical sob resistência vetorial contínua do cabo: mantém tensão elevada no deltoide anterior e medial durante todo o arco, especialmente no trecho inicial onde pesos livres apresentam menor alavanca.
+
+044. Desenvolvimento Sentado com Halteres
+     Musculo Principal : Deltoide Anterior e Medial
+     Sinergistas       : Tríceps Braquial, Trapézio Superior, Serrátil Anterior
+     Equipamento       : Halteres e Banco 80°
+     Execucao Pratica  : Apoie bem a lombar e as costas no banco (quase reto, ~80°) e segure os halteres na altura das orelhas com os cotovelos apontando levemente para frente (não totalmente abertos para os lados). Empurre acima da cabeça em controle sem arquear a lombar e desça devagar até a linha das orelhas.
+     Biomecanica       : Empurrada vertical multiarticular no plano escapular: combina abdução e flexão glenoumeral (deltoide anterior e medial), rotação superior escapular (trapézio superior/inferior e serrátil anterior) e extensão de cotovelo (tríceps braquial).
+
+045. Desenvolvimento Sentado no Smith
+     Musculo Principal : Deltoide Anterior e Medial
+     Sinergistas       : Tríceps Braquial, Peitoral Superior
+     Equipamento       : Máquina Smith e Banco 80°
+     Execucao Pratica  : Posicione o banco de forma que a barra desça exatamente à frente do queixo/clavícula sem bater no nariz. Segure pouco além dos ombros com os cotovelos levemente à frente, desça com controle até a altura do queixo e empurre reto para cima mantendo a lombar firme no encosto.
+     Biomecanica       : Padrão vertical guiado em plano único fixo: promove flexão e abdução glenoumeral (deltoide anterior, medial e fibras claviculares do peitoral) acoplada à extensão de cotovelo (tríceps braquial), garantindo máxima estabilidade mecânica.
+
+046. Elevação Frontal com Barra
+     Musculo Principal : Deltoide Anterior
+     Sinergistas       : Peitoral Superior, Trapézio
+     Equipamento       : Barra Reta ou W
+     Execucao Pratica  : Segure a barra na largura dos ombros com as palmas voltadas para baixo, abdômen e glúteos travados. Eleve a barra à frente do corpo com os braços quase estendidos até a altura dos ombros e desça devagar sem balançar a lombar.
+     Biomecanica       : Flexão bilateral glenoumeral no plano sagital: recruta prioritariamente a porção clavicular do deltoide com estabilização isométrica de core contra extensão lombar.
+
+047. Elevação Frontal com Halteres
+     Musculo Principal : Deltoide Anterior
+     Sinergistas       : Peitoral Superior, Serrátil Anterior
+     Equipamento       : Halteres
+     Execucao Pratica  : Segure os halteres na frente das coxas com o abdômen travado. Eleve os braços à frente do corpo até a altura dos ombros (sem balançar o quadril) e desça devagar em 2–3 segundos mantendo os ombros encaixados.
+     Biomecanica       : Movimento monoarticular de flexão glenoumeral no plano sagital: recruta principalmente a porção clavicular (anterior) do deltoide, com sinergia das fibras claviculares do peitoral maior e estabilização escapular pelo serrátil anterior.
+
+048. Elevação Frontal na Polia com Corda
+     Musculo Principal : Deltoide Anterior
+     Sinergistas       : Peitoral Superior, Serrátil Anterior
+     Equipamento       : Polia Baixa com Corda
+     Execucao Pratica  : Fique de costas para a polia baixa passando a corda entre as pernas (ou de lado com pegador), segure em pegada neutra (polegares para cima) e eleve os braços à frente até a linha dos ombros mantendo o tronco firme e descendo devagar sob tensão constante.
+     Biomecanica       : Flexão glenoumeral em pegada neutra sob resistência constante do cabo: garante pico de tensão desde o início da amplitude no deltoide anterior com maior espaço subacromial.
+
+049. Elevação Lateral com Halteres
+     Musculo Principal : Deltoide Lateral (Medial)
+     Sinergistas       : Supraespinhal, Trapézio Superior
+     Equipamento       : Halteres
+     Execucao Pratica  : Fique em pé com o tronco firme, ombros relaxados para baixo e segure os halteres ao lado do corpo. Eleve os braços levemente à frente da linha lateral (em forma de "V" bem aberto, não totalmente para o lado reto) pensando em empurrar os pesos para longe até a altura dos ombros, e desça devagar sem balançar o corpo.
+     Biomecanica       : Exercício monoarticular de abdução glenoumeral no plano escapular (~30° anterior ao plano frontal): recruta prioritariamente a porção acromial (lateral) do deltoide com assistência inicial do supraespinhal, reduzindo risco de impacto subacromial.
+
+050. Elevação Lateral na Máquina
+     Musculo Principal : Deltoide Lateral (Medial)
+     Sinergistas       : Supraespinhal, Trapézio
+     Equipamento       : Máquina Elevação Lateral
+     Execucao Pratica  : Regule o banco para que o eixo de giro da máquina fique exatamente alinhado aos seus ombros. Apoie os antebraços/cotovelos nas almofadas mantendo os ombros relaxados e abaixados, empurre as almofadas para cima pelos cotovelos até a altura dos ombros, segure 1 segundo e desça devagar.
+     Biomecanica       : Abdução glenoumeral bilateral guiada em arco fixo: isola o deltoide medial com perfil de resistência uniforme por came, minimizando compensações de tronco e permitindo progressão de carga com alta precisão.
+
+051. Elevação Lateral na Polia Baixa
+     Musculo Principal : Deltoide Lateral
+     Sinergistas       : Supraespinhal, Deltoide Anterior
+     Equipamento       : Polia Baixa Unilateral
+     Execucao Pratica  : Ajuste a polia na altura do punho (ou baixa), fique de lado para a máquina e segure a estrutura com a mão livre. Eleve o braço para fora e levemente à frente até a altura do ombro, sentindo a tensão puxar o ombro desde o primeiro centímetro do movimento, e volte devagar.
+     Biomecanica       : Abdução glenoumeral unilateral no plano escapular com linha de tração horizontalizada: elimina o ponto morto gravitacional inicial dos halteres, impondo alto torque já na posição alongada do deltoide medial.
+
+052. Elevação Lateral Sentado com Halteres
+     Musculo Principal : Deltoide Lateral (Medial)
+     Sinergistas       : Supraespinhal, Trapézio Superior
+     Equipamento       : Halteres e Banco
+     Execucao Pratica  : Sente-se na ponta do banco com a coluna reta — ficar sentado tira o impulso das pernas e do quadril! Eleve os halteres para os lados (levemente à frente da linha do corpo) conduzindo pelos cotovelos até a altura dos ombros, e desça devagar em 3 segundos.
+     Biomecanica       : Abdução glenoumeral estrita no plano escapular em posição sentada: neutraliza compensações de membros inferiores e quadril, isolando ao máximo a porção acromial do deltoide.
+
+053. Encolhimento de Ombros com Barra
+     Musculo Principal : Trapézio Superior
+     Sinergistas       : Levantador da Escápula, Antebraços
+     Equipamento       : Barra Livre ou Smith
+     Execucao Pratica  : Segure a barra na frente das coxas com os braços estendidos e postura reta. Eleve os ombros verticalmente em direção às orelhas, segure 1 segundo apertando bem o trapézio no topo e desça completamente até alongar — sem dobrar os braços nem girar os ombros.
+     Biomecanica       : Elevação escapular bilateral no plano frontal com alta sobrecarga axial: trabalha fibras superiores do trapézio e levantador da escápula com forte isometria de preensão manual.
+
+054. Encolhimento de Ombros com Halteres
+     Musculo Principal : Trapézio Superior
+     Sinergistas       : Levantador da Escápula, Antebraços
+     Equipamento       : Halteres
+     Execucao Pratica  : Em pé com os braços estendidos segurando os halteres ao lado do corpo, suba os ombros reto para cima em direção às orelhas, segure 1 segundo apertando bem o trapézio e desça completamente até alongar. Não gire os ombros em círculos — o movimento é reto para cima e para baixo.
+     Biomecanica       : Ação monoarticular da cintura escapular: realiza elevação pura da escápula no plano frontal (agonistas: fibras superiores do trapézio e levantador da escápula) com isometria de preensão dos flexores do antebraço.
+
+055. Face Pull na Polia com Corda
+     Musculo Principal : Deltoide Posterior e Manguito Rotador
+     Sinergistas       : Trapézio Médio/Inferior, Romboides
+     Equipamento       : Polia Média/Alta com Corda
+     Execucao Pratica  : Posicione a polia na altura do rosto, segure a corda com os polegares apontando para trás e dê dois passos atrás em base firme. Puxe a corda em direção à testa abrindo as mãos para fora no final (como se mostrasse um "duplo bíceps"), segure 1 segundo e volte devagar.
+     Biomecanica       : Exercício multiarticular de saúde escapuloumeral: combina abdução horizontal e rotação externa glenoumeral (deltoide posterior, infraespinhal e redondo menor) com retração escapular (trapézio médio e romboides).
+
+056. Remada Alta com Barra (Pegada Aberta)
+     Musculo Principal : Deltoide Lateral e Trapézio Superior
+     Sinergistas       : Deltoide Anterior, Bíceps Braquial
+     Equipamento       : Barra Livre ou Barra W
+     Execucao Pratica  : Segure a barra um pouco mais aberta que a largura dos ombros (evite pegada muito fechada, que espreme o ombro!). Puxe a barra rente ao corpo conduzindo pelos cotovelos até a altura do peito/ombros — mantendo os cotovelos sempre na linha ou ligeiramente acima dos punhos — e desça devagar.
+     Biomecanica       : Movimento multiarticular de abdução glenoumeral no plano frontal/escapular acoplada à flexão de cotovelo e elevação escapular: recruta fortemente deltoide medial e trapézio superior.
+
+==================================================================================
+GRUPO MUSCULAR: BÍCEPS (16 EXERCICIOS)
+==================================================================================
+
+057. Rosca Alternada com Halteres
+     Musculo Principal : Bíceps Braquial (Supinação)
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Halteres
+     Execucao Pratica  : Comece com os halteres ao lado das coxas (palmas voltadas para o corpo) e, à medida que dobrar o cotovelo, gire o punho virando a palma da mão totalmente para cima (como se olhasse o relógio). Aperte o bíceps no topo por 1 segundo e desça devagar antes de subir o outro braço.
+     Biomecanica       : Flexão unilateral do cotovelo acoplada à supinação radioulnar ativa: explora as duas funções anatômicas primárias do bíceps braquial simultaneamente, maximizando o encurtamento muscular no pico da fase concêntrica.
+
+058. Rosca Bíceps na Máquina
+     Musculo Principal : Bíceps Braquial
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Máquina Bíceps
+     Execucao Pratica  : Ajuste o banco para alinhar seus cotovelos exatamente ao eixo de giro da máquina. Apoie os braços no suporte, suba as manoplas com força controlada sem encolher os ombros, segure 1 segundo no ponto mais alto e desça devagar mantendo o bíceps ativo o tempo todo.
+     Biomecanica       : Flexão de cotovelo guiada por alavanca e came: proporciona curva de torque adaptada à curva de força do bíceps braquial e braquial, com isolamento completo e zero compensação lombar.
+
+059. Rosca Concentrada com Halter
+     Musculo Principal : Bíceps Braquial (Pico de Contração)
+     Sinergistas       : Braquial
+     Equipamento       : Halter e Banco
+     Execucao Pratica  : Sente-se no banco com as pernas afastadas e encoste a parte de trás do braço (acima do cotovelo) na parte interna da coxa — a coxa serve de trava para o braço não balançar. Suba o halter girando levemente o dedo mindinho para cima no topo, segure 1 segundo e desça devagar.
+     Biomecanica       : Flexão unilateral de cotovelo com estabilização mecânica do úmero em flexão e supinação plena: reduz quase a zero o recrutamento auxiliar do deltoide anterior, produzindo altíssima ativação eletromiográfica do bíceps.
+
+060. Rosca Direta com Barra Reta
+     Musculo Principal : Bíceps Braquial (Cabeças Longa e Curta)
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Barra Reta
+     Execucao Pratica  : Segure a barra reta na largura dos ombros com as palmas totalmente viradas para cima e trave os cotovelos ao lado do corpo. Suba a barra dobrando apenas os cotovelos até a contração máxima do bíceps sem jogar as costas para trás, e desça devagar em 3 segundos.
+     Biomecanica       : Flexão bilateral de cotovelo em supinação completa no plano sagital: maximiza o recrutamento simultâneo das cabeças longa e curta do bíceps braquial com alta capacidade de progressão de carga.
+
+061. Rosca Direta com Barra W
+     Musculo Principal : Bíceps Braquial
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Barra W (EZ)
+     Execucao Pratica  : Segure a barra W no encaixe natural das mãos, cole os cotovelos ao lado do tronco e trave o abdômen. Suba a barra dobrando apenas os cotovelos até contrair firme o bíceps — sem jogar a lombar para trás nem levantar os cotovelos demais — e desça devagar em 3 segundos até quase esticar totalmente os braços.
+     Biomecanica       : Movimento monoarticular de flexão de cotovelo no plano sagital com antebraço em semissupinação: recruta bíceps braquial (cabeças longa e curta), braquial e braquiorradial, reduzindo o estresse em valgo sobre punhos e cotovelos frente à barra reta.
+
+062. Rosca Direta na Polia Baixa
+     Musculo Principal : Bíceps Braquial
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Polia Baixa com Barra
+     Execucao Pratica  : Fique a um passo da polia baixa, segure a barra reta ou W com as palmas para cima e trave os cotovelos ao lado das costelas. Suba a barra em controle sem perder a tensão no topo (o cabo continua puxando mesmo lá em cima!) e desça devagar segurando o peso até estender os braços.
+     Biomecanica       : Flexão de cotovelo sob vetor contínuo do cabo: ao contrário dos halteres (que perdem tensão no topo), a polia mantém braço de momento relevante durante todo o arco, maximizando o tempo sob tensão do bíceps braquial.
+
+063. Rosca Inclinada no Banco 45°
+     Musculo Principal : Bíceps Braquial (Cabeça Longa)
+     Sinergistas       : Braquial
+     Equipamento       : Halteres e Banco 45°
+     Execucao Pratica  : Encoste bem as costas e a cabeça no banco a 45° e deixe os braços caírem retos atrás da linha do tronco. Dobre os cotovelos sem puxá-los para frente — mantendo-os sempre apontados para o chão — para sentir um alongamento forte e diferente na cabeça longa do bíceps.
+     Biomecanica       : Flexão de cotovelo com o ombro mantido em extensão (~30°–45°): aproveita o caráter biarticular da cabeça longa do bíceps braquial para colocá-la em estiramento máximo (hipertrofia mediada por alongamento), exigindo alta produção de tensão.
+
+064. Rosca Inversa com Barra (Antebraço & Braquiorradial)
+     Musculo Principal : Braquiorradial e Extensores do Antebraço
+     Sinergistas       : Braquial, Bíceps Braquial
+     Equipamento       : Barra Reta ou W
+     Execucao Pratica  : Segure a barra com as palmas viradas para baixo (pegada pronada) e cole os cotovelos ao lado do corpo. Suba a barra mantendo os punhos firmes e retos (sem deixar os punhos dobrarem para baixo) até a altura do peito e desça devagar sentindo trabalhar forte o topo do antebraço.
+     Biomecanica       : Flexão de cotovelo em pronação radioulnar completa: reduz a alavanca mecânica do bíceps braquial e transfere o protagonismo ao braquiorradial, braquial e extensores de punho.
+
+065. Rosca Martelo com Corda na Polia
+     Musculo Principal : Braquiorradial e Braquial
+     Sinergistas       : Bíceps Braquial
+     Equipamento       : Polia Baixa com Corda
+     Execucao Pratica  : Encaixe a corda na polia baixa, segure com os polegares apontando para cima e firme os cotovelos junto ao corpo. Puxe a corda para cima mantendo as mãos paralelas e abrindo levemente no topo para contrair forte braquial e antebraços, voltando devagar.
+     Biomecanica       : Flexão de cotovelo em pegada neutra sob resistência contínua de cabo: combina recrutamento prioritário de braquial e braquiorradial com tensão mecânica sustentada em toda a amplitude.
+
+066. Rosca Martelo com Halteres
+     Musculo Principal : Braquial e Braquiorradial
+     Sinergistas       : Bíceps Braquial (Cabeça Longa)
+     Equipamento       : Halteres
+     Execucao Pratica  : Segure os halteres com os polegares apontando para cima (como se segurasse dois martelos) durante todo o exercício. Dobre os cotovelos levando os halteres em direção aos ombros sem abrir os cotovelos para fora e desça em 2–3 segundos controlados.
+     Biomecanica       : Flexão de cotovelo no plano sagital em posição radioulnar neutra: otimiza a alavanca mecânica do músculo braquiorradial e do braquial (profundo ao bíceps), além de estimular a cabeça longa do bíceps braquial.
+
+067. Rosca Punho com Barra (Flexores do Antebraço)
+     Musculo Principal : Flexores do Punho e Antebraço
+     Sinergistas       : Flexores dos Dedos
+     Equipamento       : Barra e Banco
+     Execucao Pratica  : Apoie os antebraços sobre o banco (ou sobre as coxas) com as palmas viradas para cima e as mãos livres passando um pouco da borda. Deixe a barra descer devagar abrindo levemente os punhos e enrole os punhos para cima contraindo a parte interna do antebraço.
+     Biomecanica       : Flexão monoarticular do punho no plano sagital: isola os músculos flexores radiais e ulnares do carpo e flexores dos dedos, fortalecendo a pegada para remadas, puxadas e levantamento terra.
+
+068. Rosca Punho Inversa com Barra
+     Musculo Principal : Extensores do Punho e Antebraço
+     Sinergistas       : Braquiorradial
+     Equipamento       : Barra e Banco
+     Execucao Pratica  : Apoie os antebraços no banco com as palmas viradas para baixo e as mãos livres além da borda. Eleve as costas das mãos para cima dobrando apenas os punhos, segure 1 segundo no topo e desça devagar controlando o peso.
+     Biomecanica       : Extensão monoarticular do punho no plano sagital: fortalece os extensores radiais e ulnar do carpo, equilibrando a musculatura do antebraço e prevenindo epicondilites laterais.
+
+069. Rosca Scott com Barra W
+     Musculo Principal : Bíceps Braquial e Braquial
+     Sinergistas       : Braquiorradial
+     Equipamento       : Banco Scott e Barra W
+     Execucao Pratica  : Encaixe bem as axilas no topo do banco Scott com toda a parte traseira dos braços apoiada. Suba a barra W controladamente sem tirar os cotovelos do estofado e desça devagar parando um pouquinho antes de travar totalmente os cotovelos embaixo para proteger o tendão.
+     Biomecanica       : Flexão de cotovelo em peso livre com ombro flexionado a ~45°: impõe pico máximo de torque na porção alongada do bíceps braquial e braquial, impedindo compensação do tronco.
+
+070. Rosca Scott na Máquina
+     Musculo Principal : Bíceps Braquial (Cabeça Curta e Braquial)
+     Sinergistas       : Braquiorradial
+     Equipamento       : Máquina Scott
+     Execucao Pratica  : Regule o banco para encaixar as axilas confortavelmente no topo do apoio e mantenha toda a parte de trás do braço colada na almofada. Suba dobrando os cotovelos até contrair firme o bíceps, sem levantar o quadril do assento, e desça devagar parando um pouquinho antes de travar totalmente o braço embaixo.
+     Biomecanica       : Flexão de cotovelo guiada com o ombro estabilizado em flexão (~45°): elimina qualquer impulso de tronco, concentrando o torque de resistência no início e meio da amplitude sobre a cabeça curta do bíceps braquial e o músculo braquial.
+
+071. Rosca Scott Unilateral com Halter
+     Musculo Principal : Bíceps Braquial (Unilateral)
+     Sinergistas       : Braquial, Braquiorradial
+     Equipamento       : Banco Scott e Halter
+     Execucao Pratica  : Apoie um braço de cada vez totalmente encostado no banco Scott com a palma virada para cima. Flexione o cotovelo subindo o halter até contrair firme o bíceps e desça devagar mantendo controle total no fundo sem estender bruscamente o braço.
+     Biomecanica       : Flexão unilateral isolada de cotovelo com suporte umeral em flexão: maximiza foco neural, corrige assimetrias entre braço direito e esquerdo e concentra tensão na fase alongada.
+
+072. Rosca Spider no Banco Inclinado (Barra W)
+     Musculo Principal : Bíceps Braquial (Cabeça Curta / Pico)
+     Sinergistas       : Braquial
+     Equipamento       : Banco 45° e Barra W
+     Execucao Pratica  : Deite de barriga para baixo apoiando o peito no banco inclinado a 45° e deixe os braços pendurados retos para baixo. Flexione os cotovelos subindo a barra W sem puxar os cotovelos para trás, aperte forte o bíceps por 1 segundo lá em cima e desça devagar.
+     Biomecanica       : Flexão de cotovelo com ombro à frente da linha do tronco: desloca o pico máximo de torque gravitacional para a posição encurtada do bíceps braquial, complementando perfeitamente a rosca inclinada.
+
+==================================================================================
+GRUPO MUSCULAR: TRÍCEPS (15 EXERCICIOS)
+==================================================================================
+
+073. Supino Fechado com Barra (Foco Tríceps)
+     Musculo Principal : Tríceps Braquial (Alta Sobrecarga)
+     Sinergistas       : Peitoral Maior, Deltoide Anterior
+     Equipamento       : Barra Livre e Banco Reto
+     Execucao Pratica  : Deite no banco reto e segure a barra na largura exata dos ombros (não precisa juntar as mãos totalmente, pois isso machuca os punhos!). Desça a barra controladamente mantendo os cotovelos bem fechados junto às costelas até a linha baixa do peito e empurre forte estendendo os tríceps.
+     Biomecanica       : Empurrada horizontal multiarticular no plano sagital: reduz a abdução horizontal e maximiza a amplitude de flexão/extensão do cotovelo, tornando-se um dos exercícios com maior potencial de sobrecarga absoluta para o tríceps braquial.
+
+074. Tríceps Coice com Halter
+     Musculo Principal : Tríceps Braquial (Pico Encurtado)
+     Sinergistas       : Ancôneo, Deltoide Posterior
+     Equipamento       : Halter e Banco
+     Execucao Pratica  : Apoie uma mão e joelho no banco com as costas retas e levante o cotovelo do outro braço até alinhá-lo ao lado das costas. Mantendo esse cotovelo totalmente imóvel lá em cima, estenda o antebraço para trás até esticar completamente o braço, segure 1 segundo e volte até 90°.
+     Biomecanica       : Extensão de cotovelo com extensão estática do ombro em peso livre: gera pico máximo de torque gravitacional exatamente na extensão completa do cotovelo (posição encurtada máxima do tríceps).
+
+075. Tríceps Coice na Polia (Kickback Cabo)
+     Musculo Principal : Tríceps Braquial (Cabeça Longa e Lateral)
+     Sinergistas       : Deltoide Posterior (Estabilizador)
+     Equipamento       : Polia Baixa/Média Unilateral
+     Execucao Pratica  : Incline o tronco à frente com a coluna reta, segure o cabo e fixe o cotovelo alto colado ao lado das costas (braço paralelo ao chão). Sem baixar o cotovelo, estique totalmente o braço para trás contraindo forte o tríceps por 1 segundo e volte controlando até ~90°.
+     Biomecanica       : Extensão unilateral de cotovelo com ombro em extensão ativa sob resistência constante: diferente do halter (que perde tensão no início), o cabo mantém torque contínuo e produz pico máximo de encurtamento na cabeça longa do tríceps.
+
+076. Tríceps Extensão na Máquina
+     Musculo Principal : Tríceps Braquial
+     Sinergistas       : Ancôneo
+     Equipamento       : Máquina de Tríceps
+     Execucao Pratica  : Ajuste o banco para que seus cotovelos fiquem alinhados ao eixo de rotação da máquina e bem apoiados na almofada. Empurre as manoplas até esticar quase completamente os braços, segure 1 segundo apertando o tríceps e volte devagar deixando o cotovelo dobrar bem sem soltar o peso.
+     Biomecanica       : Extensão de cotovelo monoarticular guiada com suporte umeral fixo: isola todas as três cabeças do tríceps braquial com curva de resistência contínua e zero oscilação de ombro.
+
+077. Tríceps Francês na Polia (Corda Acima da Cabeça)
+     Musculo Principal : Tríceps Braquial (Cabeça Longa)
+     Sinergistas       : Cabeça Medial e Lateral
+     Equipamento       : Polia com Corda
+     Execucao Pratica  : Fique de costas para a polia, coloque um pé à frente para ter base firme e leve os braços acima e ligeiramente à frente da cabeça. Deixe a corda dobrar os seus cotovelos atrás da cabeça até sentir o tríceps alongar bem, e estique os braços para frente/cima sem abrir demais os cotovelos.
+     Biomecanica       : Extensão de cotovelo com o ombro elevado em flexão (~135°–160°): posiciona a cabeça longa do tríceps braquial (músculo biarticular) em estiramento máximo, estratégia comprovada pela literatura para hipertrofia superior do tríceps.
+
+078. Tríceps Francês Sentado com Halter
+     Musculo Principal : Tríceps Braquial (Cabeça Longa)
+     Sinergistas       : Cabeça Medial e Lateral
+     Equipamento       : Halter e Banco
+     Execucao Pratica  : Sente-se firme com a coluna reta e segure um halter pelas duas mãos acima da cabeça. Dobre os cotovelos descendo o halter bem atrás da nuca até sentir o tríceps alongar completamente — mantendo os cotovelos fechados apontando para cima — e estenda os braços de volta sem arquear a lombar.
+     Biomecanica       : Extensão de cotovelo com flexão máxima do ombro (~160°–175°): gera alongamento profundo da cabeça longa biarticular do tríceps braquial, promovendo elevado estímulo hipertrófico.
+
+079. Tríceps Francês Unilateral na Polia
+     Musculo Principal : Tríceps Braquial (Cabeça Longa Unilateral)
+     Sinergistas       : Cabeça Medial e Lateral
+     Equipamento       : Polia Baixa/Média Unilateral
+     Execucao Pratica  : De costas para a polia, eleve um braço acima da cabeça segurando o cabo. Dobre o cotovelo atrás da cabeça deixando o cabo alongar ao máximo o tríceps e estenda o braço para cima e ligeiramente à frente sem mover o ombro.
+     Biomecanica       : Extensão unilateral acima da cabeça sob tensão constante do cabo: combina alongamento da cabeça longa com alinhamento individual do cotovelo e correção de assimetrias.
+
+080. Tríceps Mergulho no Banco (Bench Dip)
+     Musculo Principal : Tríceps Braquial
+     Sinergistas       : Deltoide Anterior, Peitoral Inferior
+     Equipamento       : Banco Reto / Peso Corporal
+     Execucao Pratica  : Apoie as mãos na borda do banco com os dedos apontando para frente, mantenha o quadril bem próximo ao banco e os ombros encaixados para trás (não deixe os ombros subirem para as orelhas). Desça devagar até os braços formarem ~90° e empurre de volta estendendo os cotovelos.
+     Biomecanica       : Extensão de cotovelo em cadeia cinética fechada com extensão glenoumeral: recruta globalmente o tríceps braquial com participação auxiliar do deltoide anterior e peitoral.
+
+081. Tríceps Mergulho Sentado (Máquina Dip)
+     Musculo Principal : Tríceps Braquial (Global)
+     Sinergistas       : Peitoral Inferior, Deltoide Anterior
+     Equipamento       : Máquina Dip Sentada
+     Execucao Pratica  : Ajuste o cinto ou trava das pernas e encoste as costas firmes no encosto com o tronco bem reto (ereto foca tríceps). Empurre as alavancas para baixo mantendo os cotovelos apontados para trás junto ao corpo e suba devagar até um ponto confortável sem deixar os ombros subirem para as orelhas.
+     Biomecanica       : Padrão composto de empurrada vertical inferior guiada: combina extensão de cotovelo (recrutamento intenso de todas as cabeças do tríceps braquial) com extensão/adução glenoumeral (peitoral inferior e deltoide anterior) sob alta estabilidade.
+
+082. Tríceps Pulley Barra Reta / V
+     Musculo Principal : Tríceps Braquial (Cabeça Lateral e Medial)
+     Sinergistas       : Ancôneo
+     Equipamento       : Polia Alta com Barra Reta ou V
+     Execucao Pratica  : Segure a barra na largura dos ombros com punhos retos e firme os cotovelos ao lado do corpo. Empurre a barra para baixo até estender completamente os braços travando firme o tríceps no final, e suba devagar até a barra chegar perto da linha do peito sem tirar os cotovelos do lugar.
+     Biomecanica       : Extensão bilateral de cotovelo em cadeia aberta com pegada rígida: oferece alta estabilidade para sobrecarga progressiva das cabeças lateral e medial do tríceps braquial, exigindo controle isométrico de punho e cintura escapular.
+
+083. Tríceps Pulley Barra V
+     Musculo Principal : Tríceps Braquial (Cabeças Lateral e Medial)
+     Sinergistas       : Ancôneo
+     Equipamento       : Polia Alta com Barra V
+     Execucao Pratica  : Segure a barra V em pegada semipronada natural, incline minimamente o tronco e cole os cotovelos ao lado das costelas. Empurre a barra até estender totalmente os braços apertando firme o tríceps no final e suba devagar até passar um pouco dos 90° sem deixar os cotovelos andarem à frente.
+     Biomecanica       : Extensão bilateral de cotovelo com antebraço em ângulo anatômico intermediário: oferece excelente estabilidade para progressão de carga nas cabeças lateral e medial do tríceps com menor estresse ulnar nos punhos.
+
+084. Tríceps Pulley com Corda
+     Musculo Principal : Tríceps Braquial (Cabeça Lateral e Medial)
+     Sinergistas       : Ancôneo
+     Equipamento       : Polia Alta com Corda
+     Execucao Pratica  : Incline levemente o tronco à frente e cole os cotovelos ao lado das costelas — eles funcionam como dobradiças fixas e não podem andar para frente ou para trás. Empurre a corda para baixo até esticar totalmente os braços, abrindo suavemente as pontas da corda ao lado das coxas por 1 segundo, e suba devagar até passar um pouco de 90°.
+     Biomecanica       : Movimento monoarticular de extensão de cotovelo no plano sagital com ombro em posição neutra: prioriza as cabeças lateral e medial do tríceps braquial (e ancôneo), com estabilização isométrica dos extensores de ombro para manter o úmero fixo.
+
+085. Tríceps Testa com Barra W
+     Musculo Principal : Tríceps Braquial (Cabeça Longa e Medial)
+     Sinergistas       : Ancôneo
+     Equipamento       : Barra W e Banco Reto
+     Execucao Pratica  : Deite no banco reto segurando a barra W e incline os braços levemente para trás (~15° em relação à vertical — isso mantém tensão mesmo no topo). Dobre os cotovelos descendo a barra devagar em direção ao topo/atrás da cabeça e estenda os cotovelos com firmeza sem deixar os braços abrirem para fora.
+     Biomecanica       : Extensão de cotovelo no plano sagital com flexão sustentada de ombro (~105°): mantém braço de resistência positivo no topo do arco e alongamento elevado da cabeça longa e medial do tríceps braquial.
+
+086. Tríceps Testa com Halteres
+     Musculo Principal : Tríceps Braquial (Cabeça Longa e Medial)
+     Sinergistas       : Ancôneo
+     Equipamento       : Halteres e Banco Reto
+     Execucao Pratica  : Deite no banco reto segurando os halteres com as palmas viradas uma para a outra e os braços levemente inclinados para trás. Dobre os cotovelos descendo os halteres ao lado das orelhas até sentir alongar bem o tríceps, e estique os cotovelos de volta sem deixar os braços abrirem para fora.
+     Biomecanica       : Extensão bilateral independente de cotovelo em pegada neutra com ombro flexionado: reduz o torque em valgo no cotovelo, aumenta o conforto articular e trabalha intensamente a cabeça longa em alongamento.
+
+087. Tríceps Unilateral na Polia
+     Musculo Principal : Tríceps Braquial
+     Sinergistas       : Ancôneo, Estabilizadores do Ombro
+     Equipamento       : Polia Alta Unilateral
+     Execucao Pratica  : Segure o cabo (ou pegador unilateral) com o braço alinhado ao lado do corpo e o cotovelo travado. Empurre para baixo e ligeiramente para o lado até estender completamente o cotovelo, aperte o tríceps por 1 segundo e suba devagar sentindo cada repetição.
+     Biomecanica       : Extensão unilateral de cotovelo sob tensão constante: permite alinhar individualmente o plano do braço ao ângulo natural de carregamento do cotovelo, ideal para corrigir assimetrias de força e desenvolvimento entre os braços.
+
+==================================================================================
+GRUPO MUSCULAR: QUADRÍCEPS (14 EXERCICIOS)
+==================================================================================
+
+088. Afundo / Avanço com Halteres
+     Musculo Principal : Quadríceps e Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Glúteo Médio, Core
+     Equipamento       : Halteres
+     Execucao Pratica  : Mantenha os pés afastados na largura do quadril (como trilhos de trem) ao dar o passo à frente. Desça dobrando os dois joelhos de forma controlada até o joelho de trás quase encostar no chão, mantendo o tronco firme, e empurre pelo pé da frente para retornar.
+     Biomecanica       : Exercício multiarticular unilateral/assimétrico no plano sagital: executa extensão de joelho (quadríceps) e extensão de quadril (glúteo máximo), exigindo controle excêntrico de desaceleração e estabilização lombopélvica.
+
+089. Agachamento Búlgaro com Halteres
+     Musculo Principal : Quadríceps e Glúteo Máximo
+     Sinergistas       : Glúteo Médio (Estabilizador), Adutores, Core
+     Equipamento       : Halteres e Banco
+     Execucao Pratica  : Apoie o peito do pé de trás em um banco e dê um passo firme à frente mantendo os pés alinhados na largura do quadril (não um exatamente atrás do outro, para não perder equilíbrio). Desça levando o joelho de trás em direção ao chão com o peso concentrado na perna da frente, e empurre o chão com o pé da frente para subir.
+     Biomecanica       : Padrão unilateral multiarticular de membros inferiores: promove extensão de joelho e quadril em grande amplitude na perna de apoio (quadríceps e glúteo máximo), com recrutamento elevado de glúteo médio e adutores para estabilização pélvica no plano frontal.
+
+090. Agachamento Frontal com Barra (Front Squat)
+     Musculo Principal : Quadríceps Femoral
+     Sinergistas       : Glúteo Máximo, Core, Eretores Torácicos
+     Equipamento       : Barra Livre e Rack
+     Execucao Pratica  : Apoie a barra na frente dos ombros (com braços cruzados ou pegada limpa de dedos sob a barra) mantendo os cotovelos apontados bem altos para frente para a barra não rolar. Desça fundo mantendo o tronco bem ereto e os calcanhares colados no chão, subindo empurrando o solo com os cotovelos sempre altos.
+     Biomecanica       : Agachamento com carga anterior ao centro de massa: impõe postura mais vertical do tronco, aumentando a flexão de joelho e o braço de momento sobre o quadríceps enquanto reduz torque de cisalhamento lombar e fortalece extensores torácicos.
+
+091. Agachamento Goblet com Halter
+     Musculo Principal : Quadríceps e Glúteo Máximo
+     Sinergistas       : Core, Adutores
+     Equipamento       : Halter ou Kettlebell
+     Execucao Pratica  : Segure um halter verticalmente bem colado ao peito com os cotovelos apontados para baixo. Desça agachando fundo levando os cotovelos por dentro dos joelhos mantendo o peito alto e os calcanhares no chão, e suba empurrando o solo com força.
+     Biomecanica       : Agachamento com contrapeso frontal: facilita o equilíbrio do centro de massa, permitindo tronco verticalizado, excelente profundidade de flexão de joelho/quadril e recrutamento equilibrado de quadríceps, glúteos e core.
+
+092. Agachamento Livre com Barra
+     Musculo Principal : Quadríceps e Glúteo Máximo
+     Sinergistas       : Adutores, Eretores da Espinha, Core
+     Equipamento       : Barra Livre e Rack
+     Execucao Pratica  : Apoie a barra firme no trapézio (nunca no pescoço), posicione os pés na largura dos ombros com pontas levemente abertas e sinta o pé inteiro grudado no chão. Puxe o ar travando o abdômen, desça dobrando joelhos e quadril juntos deixando os joelhos seguirem a mesma direção das pontas dos pés, e empurre o chão com força para subir mantendo o peito firme.
+     Biomecanica       : Movimento multiarticular axial em cadeia cinética fechada (plano sagital): realiza extensão simultânea de joelho (quadríceps femoral) e quadril (glúteo máximo e adutor magno), acoplada à flexão plantar controlada (tríceps sural) e forte estabilização isométrica do core e eretores da espinha.
+
+093. Agachamento no Smith
+     Musculo Principal : Quadríceps Femoral
+     Sinergistas       : Glúteo Máximo, Adutores
+     Equipamento       : Máquina Smith
+     Execucao Pratica  : Encaixe a barra no trapézio e dê um pequeno passo à frente com os pés (cerca de 15–20 cm à frente da linha da barra) para conseguir descer com o tronco mais ereto. Desça devagar dobrando bem os joelhos mantendo os calcanhares firmes no solo e suba empurrando com controle sem travar os joelhos no topo.
+     Biomecanica       : Agachamento guiado em trajetória vertical fixa: reduz a demanda de equilíbrio anteroposterior, permitindo maior deslocamento anterior do joelho e tronco verticalizado para maximizar o braço de momento sobre o quadríceps femoral.
+
+094. Agachamento Sumô no Smith
+     Musculo Principal : Adutores, Quadríceps e Glúteos
+     Sinergistas       : Core, Isquiotibiais
+     Equipamento       : Máquina Smith
+     Execucao Pratica  : Afaste bem os pés além da largura dos ombros com as pontas apontadas para fora (~35°–45°). Desça mantendo o tronco mais ereto e empurrando os joelhos sempre na direção exata das pontas dos pés (nunca deixando os joelhos caírem para dentro), subindo apertando parte interna das coxas e glúteos.
+     Biomecanica       : Agachamento guiado em abdução e rotação externa de quadril: amplia expressivamente o recrutamento do adutor magno e glúteo máximo em conjunto com o quadríceps femoral.
+
+095. Cadeira Adutora
+     Musculo Principal : Adutores do Quadril (Magno, Longo e Curto)
+     Sinergistas       : Grácil, Pectíneo
+     Equipamento       : Máquina Adutora
+     Execucao Pratica  : Ajuste a abertura inicial em um ângulo que alongue bem a parte interna das coxas sem causar dor na virilha e apoie bem as costas no banco. Feche as pernas de forma firme até os apoios se encontrarem, segure 1 segundo apertando a parte interna das coxas e abra devagar controlando o peso até o final.
+     Biomecanica       : Movimento monoarticular no plano frontal: realiza adução pura do quadril sob torque constante (agonistas: adutor magno, adutor longo, adutor curto, grácil e pectíneo), contribuindo para volume interno de coxa e estabilidade de quadril em agachamentos.
+
+096. Cadeira Extensora
+     Musculo Principal : Quadríceps (Ênfase Reto Femoral e Vastos)
+     Sinergistas       : Sartório
+     Equipamento       : Máquina Extensora
+     Execucao Pratica  : Ajuste o encosto para que a dobra do joelho encoste na borda do banco e o eixo de giro da máquina fique alinhado ao seu joelho, com o rolo apoiado logo acima do tornozelo. Segure firme nas alças para colar o bumbum no banco, estique as pernas até o topo segurando 1 segundo firme e desça devagar em 2–3 segundos.
+     Biomecanica       : Isolamento monoarticular de extensão de joelho em cadeia cinética aberta (plano sagital): é o principal exercício para recrutar integralmente o reto femoral (que trabalha com baixa ativação em agachamentos por ser biarticular), além dos vastos medial, lateral e intermédio.
+
+097. Hack Squat (Agachamento Hack Máquina)
+     Musculo Principal : Quadríceps (Vasto Lateral, Medial e Reto Femoral)
+     Sinergistas       : Glúteo Máximo, Adutores
+     Equipamento       : Máquina Hack Squat
+     Execucao Pratica  : Encaixe bem os ombros sob as almofadas e cole costas e quadril no encosto. Posicione os pés na plataforma de modo que você consiga descer fundo mantendo os calcanhares totalmente apoiados; desça devagar em 3 segundos deixando os joelhos dobrarem bem e suba firme sem travar os joelhos no topo.
+     Biomecanica       : Agachamento inclinado guiado com máxima estabilidade de tronco: permite flexão profunda de joelho com tronco fixo, maximizando o braço de momento externo sobre o joelho e gerando altíssimo estímulo hipertrófico para todos os vastos do quadríceps.
+
+098. Leg Press 45°
+     Musculo Principal : Quadríceps Femoral
+     Sinergistas       : Glúteo Máximo, Adutores
+     Equipamento       : Máquina Leg Press 45°
+     Execucao Pratica  : Apoie totalmente o bumbum e a lombar no encosto e segure firme nas alças laterais puxando o quadril contra o banco. Posicione os pés na plataforma na largura do quadril, desça controlando até o limite antes de a lombar começar a descolar do encosto e empurre de volta parando um pouco antes de esticar e travar totalmente os joelhos.
+     Biomecanica       : Extensão multiarticular de membros inferiores em cadeia fechada inclinada (45°): promove extensão de joelho (quadríceps) e quadril (glúteo máximo e adutores) sem compressão axial da coluna. Pés mais baixos aumentam o braço de momento do joelho (mais quadríceps).
+
+099. Leg Press 45° Unilateral
+     Musculo Principal : Quadríceps e Glúteo Máximo (Unilateral)
+     Sinergistas       : Adutores, Estabilizadores Pélvicos
+     Equipamento       : Máquina Leg Press 45°
+     Execucao Pratica  : Apoie um pé firme no centro-baixo da plataforma e mantenha a outra perna descansando fora da trajetória com o quadril totalmente colado ao banco. Desça devagar controlando o alinhamento do joelho e empurre sem travar totalmente o joelho no topo — perfeito para igualar força entre as pernas.
+     Biomecanica       : Extensão unilateral de joelho e quadril em cadeia fechada inclinada: elimina compensação do membro dominante, corrige assimetrias musculares e exige controle pélvico isométrico contra rotação do quadril.
+
+100. Leg Press Horizontal (Máquina)
+     Musculo Principal : Quadríceps Femoral
+     Sinergistas       : Glúteo Máximo, Adutores
+     Equipamento       : Máquina Leg Press Horizontal
+     Execucao Pratica  : Regule a distância do assento para começar com os joelhos próximos a 90°–100° sem a lombar arredondar. Apoie bem os pés na plataforma, empurre para frente mantendo os joelhos alinhados aos pés (sem travar totalmente no final) e volte devagar controlando o peso sem bater as placas.
+     Biomecanica       : Padrão multiarticular de extensão de joelho e quadril em plano horizontal guiado: excelente estabilidade lombar e menor sobrecarga hemodinâmica/articular que o Leg 45°, permitindo trabalho bilateral ou unilateral focado em quadríceps e glúteos.
+
+101. Passada Caminhando (Walking Lunge)
+     Musculo Principal : Quadríceps e Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Glúteo Médio, Core
+     Equipamento       : Halteres ou Peso Corporal
+     Execucao Pratica  : Caminhe dando passos firmes e espaçados na largura do quadril (nunca em linha única), descendo o joelho de trás em controle até quase tocar o chão. Empurre pelo calcanhar e meio do pé da frente para avançar para a próxima passada mantendo o tronco estável.
+     Biomecanica       : Locomoção multiarticular em extensão alternada de joelho e quadril: combina desaceleração excêntrica unilateral com propulsão concêntrica intensa de quadríceps e glúteo máximo, além de forte estabilização de glúteo médio.
+
+==================================================================================
+GRUPO MUSCULAR: POSTERIORES (7 EXERCICIOS)
+==================================================================================
+
+102. Cadeira Flexora (Sentado)
+     Musculo Principal : Isquiotibiais (Maior Alongamento)
+     Sinergistas       : Gastrocnêmio
+     Equipamento       : Máquina Cadeira Flexora
+     Execucao Pratica  : Alinhe o eixo da máquina ao centro dos joelhos e aperte bem a trava sobre as coxas para que elas não saiam do lugar. Puxe o rolo inferior para baixo e para trás com máxima amplitude até sentir a parte de trás da coxa contrair forte, segure 1 segundo e volte devagar aproveitando o alongamento completo lá na frente.
+     Biomecanica       : Flexão monoarticular de joelho com o quadril mantido em flexão (~90°): coloca os isquiotibiais biarticulares em maior comprimento sarcomérico inicial, promovendo hipertrofia significativamente superior (evidência de stretch-mediated hypertrophy) frente à variação deitada.
+
+103. Flexora Unilateral (Máquina)
+     Musculo Principal : Isquiotibiais (Unilateral)
+     Sinergistas       : Gastrocnêmio, Glúteo Médio (Perna de Apoio)
+     Equipamento       : Máquina Flexora Unilateral
+     Execucao Pratica  : Apoie bem a coxa e o tronco na almofada com o joelho alinhado ao pivô da máquina e o rolo atrás do tornozelo. Flexione uma perna de cada vez trazendo o calcanhar em direção ao glúteo sem girar ou levantar o quadril, segure 1 segundo no topo e desça devagar.
+     Biomecanica       : Flexão unilateral de joelho em cadeia cinética aberta: isola os isquiotibiais de cada membro individualmente, otimizando foco neural e corrigindo desequilíbrios de força entre posterior direito e esquerdo.
+
+104. Flexora Vertical em Pé (Unilateral)
+     Musculo Principal : Isquiotibiais (Unilateral)
+     Sinergistas       : Gastrocnêmio, Glúteo Médio (Apoio)
+     Equipamento       : Máquina Flexora Vertical / Unilateral
+     Execucao Pratica  : Fique em pé apoiando bem a coxa e o tronco na almofada com o quadril firme. Flexione um joelho de cada vez levando o calcanhar em direção ao glúteo sem jogar o quadril para trás ou arquear a lombar, segure 1 segundo no pico e desça em 3 segundos.
+     Biomecanica       : Flexão unilateral isolada de joelho com quadril neutro: proporciona recrutamento focado dos isquiotibiais em encurtamento máximo, corrigindo assimetrias entre perna direita e esquerda.
+
+105. Mesa Flexora (Deitado)
+     Musculo Principal : Isquiotibiais (Bíceps Femoral e Semitendíneo)
+     Sinergistas       : Gastrocnêmio (Panturrilha)
+     Equipamento       : Máquina Mesa Flexora
+     Execucao Pratica  : Deite alinhando os joelhos à dobra da almofada e posicione o rolo logo acima dos calcanhares. Aperte o quadril contra o banco o tempo todo — não deixe o bumbum levantar quando puxar o peso! Dobre os joelhos trazendo o rolo em direção aos glúteos, segure 1 segundo e desça devagar em 3 segundos.
+     Biomecanica       : Flexão monoarticular de joelho em cadeia aberta com quadril estendido (plano sagital): trabalha as quatro porções dos isquiotibiais (incluindo cabeça curta do bíceps femoral) com pico de contração encurtada, exigindo estabilização pélvica contra anteversão compensatória.
+
+106. Stiff / Levantamento Terra Romeno (RDL)
+     Musculo Principal : Isquiotibiais e Glúteo Máximo
+     Sinergistas       : Eretores da Espinha, Latíssimo do Dorso (Estabilização)
+     Equipamento       : Barra Livre
+     Execucao Pratica  : Fique em pé segurando a barra encostada nas coxas com os joelhos apenas destravados (leve dobra fixa). Em vez de pensar em "descer a barra até o chão", pense em empurrar o bumbum lá para trás mantendo a barra raspando nas pernas e as costas 100% retas; assim que o quadril parar de ir para trás e você sentir os posteriores bem alongados, empurre o quadril para frente apertando os glúteos para subir.
+     Biomecanica       : Padrão dominante de dobradiça de quadril (hip hinge) no plano sagital: executa extensão de quadril sob alta tensão excêntrica em posição alongada dos isquiotibiais e glúteo máximo, com estabilização isométrica intensa de eretores da espinha e dorsais.
+
+107. Stiff Clássico com Barra (Pernas Quase Estendidas)
+     Musculo Principal : Isquiotibiais (Alongamento Máximo)
+     Sinergistas       : Glúteo Máximo, Eretores da Espinha
+     Equipamento       : Barra Livre
+     Execucao Pratica  : Com os joelhos quase retos (apenas destravados, sem hiperestender), segure a barra colada às pernas e empurre o quadril para trás mantendo a coluna totalmente reta. Desça até sentir um forte alongamento na parte de trás das coxas sem curvar as costas, e suba contraindo posteriores e glúteos.
+     Biomecanica       : Dobradiça de quadril com mínima flexão de joelho (~5°–10°): maximiza o estiramento distal e proximal dos isquiotibiais (semitendíneo, semimembranoso e cabeça longa do bíceps femoral) durante toda a fase excêntrica.
+
+108. Stiff com Halteres
+     Musculo Principal : Isquiotibiais
+     Sinergistas       : Glúteo Máximo, Eretores da Espinha, Antebraços
+     Equipamento       : Halteres
+     Execucao Pratica  : Segure os halteres bem colados na frente das coxas com os ombros encaixados para trás. Empurre o bumbum para trás deslizando os halteres rente às pernas com os joelhos levemente destravados até sentir alongar bem a parte de trás da coxa, e suba contraindo posteriores e glúteos.
+     Biomecanica       : Extensão de quadril dominante no plano sagital com carga bilateral livre: gera grande tensão excêntrica em posição alongada dos isquiotibiais com ajuste confortável da linha dos ombros.
+
+==================================================================================
+GRUPO MUSCULAR: GLÚTEOS (8 EXERCICIOS)
+==================================================================================
+
+109. Afundo Reverso / Recuo com Halteres
+     Musculo Principal : Glúteo Máximo e Quadríceps
+     Sinergistas       : Isquiotibiais, Glúteo Médio, Core
+     Equipamento       : Halteres
+     Execucao Pratica  : Em pé segurando os halteres, dê um passo firme para trás mantendo o peso quase inteiro na perna da frente e inclinando o tronco levemente à frente (~15° com coluna reta). Desça o joelho de trás em direção ao chão sentindo o glúteo da perna da frente alongar, e empurre pelo calcanhar da frente para voltar.
+     Biomecanica       : Padrão unilateral de extensão de quadril e joelho com recuo posterior: reduz forças de cisalhamento anterior no joelho em relação ao avanço frontal e enfatiza a extensão de quadril em amplitude alongada do glúteo máximo.
+
+110. Cadeira Abdutora
+     Musculo Principal : Glúteo Médio e Máximo (Fibras Superiores)
+     Sinergistas       : Glúteo Mínimo, Tensor da Fáscia Lata
+     Equipamento       : Máquina Abdutora
+     Execucao Pratica  : Sente-se firme (costas retas ou levemente inclinadas à frente mantendo a coluna alinhada) e apoie a lateral dos joelhos nas almofadas. Empurre os joelhos para fora abrindo as pernas com força controlada, segure 1 segundo na abertura máxima sentindo a lateral superior do glúteo e volte devagar sem deixar as placas baterem.
+     Biomecanica       : Movimento monoarticular de abdução de quadril com quadril flexionado (~90°): recruta intensamente o glúteo médio, glúteo mínimo e fibras superiores do glúteo máximo, fortalecendo o contorno lateral e a estabilidade pélvica.
+
+111. Coice / Extensão de Quadril na Polia
+     Musculo Principal : Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Glúteo Médio (Apoio)
+     Equipamento       : Polia Baixa com Tornozeleira
+     Execucao Pratica  : Prenda a tornozeleira na polia baixa, segure a estrutura da máquina inclinando levemente o tronco à frente com a coluna neutra. Empurre a perna para trás (e levemente para fora em ~15°) pensando em levar o calcanhar para trás usando o glúteo — pare antes de a lombar arquear — segure 1 segundo e volte devagar.
+     Biomecanica       : Extensão unilateral de quadril no plano sagital/oblíquo sob tensão contínua do cabo: isola o glúteo máximo sem fadiga axial, com glúteo médio contralateral estabilizando a pelve na perna de apoio.
+
+112. Elevação Pélvica / Extensão de Quadril Máquina
+     Musculo Principal : Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Estabilizadores do Core
+     Equipamento       : Máquina de Glúteo / Hip Thrust
+     Execucao Pratica  : Ajuste o apoio ou cinto da máquina confortavelmente na linha do quadril e firme os pés na plataforma com os joelhos alinhados. Empurre o quadril até a extensão completa contraindo firme os glúteos por 1 segundo — sem compensar jogando a lombar — e retorne devagar mantendo o músculo sob tensão.
+     Biomecanica       : Extensão de quadril guiada com perfil de carga contínuo: concentra torque mecânico sobre o glúteo máximo durante todo o arco articular com setup rápido, seguro e sem deslocamento de barra livre.
+
+113. Elevação Pélvica com Barra (Hip Thrust)
+     Musculo Principal : Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Quadríceps, Core
+     Equipamento       : Barra, Almofada e Banco
+     Execucao Pratica  : Apoie a base das escápulas (meio das costas) no banco, coloque a almofada com a barra sobre a dobra do quadril e posicione os pés para que as canelas fiquem retas (90°) quando você subir. Olhe sempre para frente (queixo levemente recolhido), empurre pelos calcanhares subindo o quadril até alinhar com o tronco, aperte forte os glúteos por 1 segundo sem arquear a lombar e desça controlado.
+     Biomecanica       : Extensão de quadril com vetor de força anteroposterior (horizontal): gera pico máximo de torque exatamente na extensão completa do quadril, maximizando a ativação do glúteo máximo com menor participação limitante da lombar.
+
+114. Elevação Pélvica no Solo (Glute Bridge)
+     Musculo Principal : Glúteo Máximo
+     Sinergistas       : Isquiotibiais, Core
+     Equipamento       : Barra ou Peso Corporal no Solo
+     Execucao Pratica  : Deite de costas no colchonete com joelhos dobrados, pés firmes no chão e a barra acolchoada sobre o quadril. Empurre pelos calcanhares elevando o quadril até formar uma linha reta dos ombros aos joelhos, aperte forte os glúteos por 1–2 segundos mantendo as costelas fechadas e desça devagar.
+     Biomecanica       : Extensão de quadril em cadeia fechada com suporte dorsal no solo: foca diretamente o glúteo máximo no arco final de extensão com menor exigência de mobilidade e excelente segurança lombar.
+
+115. Levantamento Terra Sumô com Barra
+     Musculo Principal : Glúteo Máximo, Adutores e Quadríceps
+     Sinergistas       : Isquiotibiais, Eretores da Espinha, Trapézio
+     Equipamento       : Barra Olímpica
+     Execucao Pratica  : Afaste bem os pés com pontas apontadas para fora (~40°), segure a barra por dentro dos joelhos com os braços retos e o tronco mais vertical. Abra os joelhos na direção dos pés, trave o abdômen e empurre o chão com as pernas subindo a barra colada ao corpo até travar os glúteos no topo.
+     Biomecanica       : Levantamento composto em abdução e rotação externa de quadril: reduz a inclinação do tronco e o torque lombar comparado ao terra convencional, elevando o recrutamento de glúteo máximo, adutores e quadríceps.
+
+116. Terra Romeno com Halteres (Foco Glúteos)
+     Musculo Principal : Glúteo Máximo e Isquiotibiais
+     Sinergistas       : Eretores da Espinha, Core
+     Equipamento       : Halteres
+     Execucao Pratica  : Segure os halteres colados à frente/lateral das coxas, abra o peito e dobre levemente os joelhos (um pouco mais que no stiff reto). Empurre o quadril bem para trás mantendo as costas retas e os halteres próximos às pernas; quando sentir o glúteo alongar ao máximo, empurre o chão subindo e apertando os glúteos.
+     Biomecanica       : Dobradiça de quadril com leve aumento da flexão de joelho (~20°–25°): reduz a insuficiência passiva dos isquiotibiais e amplia o braço de momento para a extensão de quadril pelo glúteo máximo em grande amplitude alongada.
+
+==================================================================================
+GRUPO MUSCULAR: PANTURRILHAS (5 EXERCICIOS)
+==================================================================================
+
+117. Panturrilha Burrinho (Donkey Calf Máquina)
+     Musculo Principal : Gastrocnêmio (Alongamento Máximo)
+     Sinergistas       : Sóleo
+     Equipamento       : Máquina Donkey Calf
+     Execucao Pratica  : Apoie os antebraços no suporte à frente com o tronco inclinado e o quadril sob a almofada, mantendo os joelhos estendidos. Desça os calcanhares até o alongamento máximo por 2 segundos e suba o mais alto que conseguir contraindo forte no topo.
+     Biomecanica       : Flexão plantar com joelhos estendidos e quadril flexionado a ~90°: proporciona alto estiramento da cadeia posterior/gastrocnêmio sem carga axial na coluna vertebral.
+
+118. Panturrilha em Pé na Máquina
+     Musculo Principal : Gastrocnêmio (Cabeça Medial e Lateral)
+     Sinergistas       : Sóleo
+     Equipamento       : Máquina Panturrilha em Pé
+     Execucao Pratica  : Apoie a parte da frente dos pés na plataforma mantendo os joelhos estendidos (sem travar com força). Desça os calcanhares até o máximo lá embaixo e faça uma pausa real de 2 segundos antes de subir — isso impede o tendão de funcionar como mola — e suba o mais alto possível apertando a panturrilha por 1 segundo.
+     Biomecanica       : Flexão plantar monoarticular do tornozelo no plano sagital com joelho em extensão: posiciona o gastrocnêmio (biarticular) em estiramento ideal para máximo recrutamento, enquanto a pausa isométrica inferior dissipa a energia elástica do tendão de Aquiles.
+
+119. Panturrilha em Pé no Smith
+     Musculo Principal : Gastrocnêmio
+     Sinergistas       : Sóleo
+     Equipamento       : Máquina Smith e Step
+     Execucao Pratica  : Coloque um step firme sob a barra do Smith, apoie apenas a parte da frente dos pés na borda com a barra no trapézio. Desça os calcanhares ao máximo pausando 2 segundos lá embaixo, e suba o mais alto possível apertando a panturrilha por 1 segundo.
+     Biomecanica       : Flexão plantar bilateral guiada com joelhos estendidos: recruta as cabeças medial e lateral do gastrocnêmio em alta amplitude sob trajetória segura e fácil progressão de anilhas.
+
+120. Panturrilha no Leg Press 45°
+     Musculo Principal : Gastrocnêmio (Medial e Lateral)
+     Sinergistas       : Sóleo
+     Equipamento       : Máquina Leg Press 45°
+     Execucao Pratica  : Apoie apenas a parte anterior dos pés na borda inferior da plataforma do Leg Press com as pernas quase estendidas (nunca hiperestendidas) e travas de segurança posicionadas. Deixe a plataforma empurrar seus pés para baixo até alongar bem, segure 2 segundos e empurre com as pontas dos pés até contrair ao máximo.
+     Biomecanica       : Flexão plantar com joelhos estendidos sem compressão axial nos ombros/coluna: recruta prioritariamente o gastrocnêmio com excelente estabilidade corporal para sobrecarga progressiva.
+
+121. Panturrilha Sentada (Sóleo)
+     Musculo Principal : Sóleo
+     Sinergistas       : Gastrocnêmio
+     Equipamento       : Máquina Panturrilha Sentada
+     Execucao Pratica  : Sente-se com os joelhos dobrados a 90° e apoie a almofada logo acima dos joelhos. Desça os calcanhares devagar até sentir alongar fundo na parte baixa da panturrilha, pause 2 segundos embaixo e suba o máximo possível contraindo firme por 1 segundo.
+     Biomecanica       : Flexão plantar do tornozelo com joelho flexionado a 90°: coloca o gastrocnêmio em insuficiência ativa relativa, transferindo a demanda primária para o músculo sóleo (monoarticular profundo), responsável por largura e densidade da perna.
+
+==================================================================================
+GRUPO MUSCULAR: ABDÔMEN (14 EXERCICIOS)
+==================================================================================
+
+122. Abdominal Bicicleta / Cruzado
+     Musculo Principal : Oblíquos e Reto Abdominal
+     Sinergistas       : Flexores do Quadril
+     Equipamento       : Colchonete / Peso Corporal
+     Execucao Pratica  : Deite com a lombar bem apoiada e leve o ombro (não apenas o cotovelo!) em direção ao joelho oposto enquanto solta o ar, alternando os lados com controle e sem pressa. Girar o tronco de verdade é o que ativa os oblíquos.
+     Biomecanica       : Flexão espinhal combinada à rotação axial dinâmica: promove coativação simultânea do reto abdominal e das cadeias cruzadas de oblíquos internos e externos.
+
+123. Abdominal Crunch na Máquina
+     Musculo Principal : Reto Abdominal
+     Sinergistas       : Oblíquos
+     Equipamento       : Máquina Abdominal
+     Execucao Pratica  : Ajuste o banco para que o eixo de giro da máquina fique alinhado à linha do seu abdômen/lombar. Segure as alças sem puxar com força pelos braços, solte o ar e enrole o tronco para frente aproximando as costelas do quadril, segure 1 segundo e volte devagar controlando o peso.
+     Biomecanica       : Flexão espinhal guiada com resistência ajustável: concentra a ação concêntrica e excêntrica no reto abdominal com trajetória padronizada e mínimo recrutamento compensatório de iliopsoas.
+
+124. Abdominal Infra Deitado (Elevação de Pernas)
+     Musculo Principal : Reto Abdominal (Porção Inferior)
+     Sinergistas       : Flexores do Quadril, Transverso Abdominal
+     Equipamento       : Banco Reto ou Colchonete
+     Execucao Pratica  : Deite de costas colando a lombar firme no banco/chão (não deixe abrir um vão nas costas!). Eleve as pernas juntas e, lá no topo, tire levemente o bumbum do apoio enrolando o quadril em direção ao peito; desça devagar só até o ponto onde você consegue manter a lombar colada.
+     Biomecanica       : Flexão de quadril associada à retroversão pélvica ativa: a estabilização antiextensão na descida e o enrolamento pélvico superior recrutam intensamente a região infraumbilical do reto abdominal e o transverso.
+
+125. Abdominal Infra na Paralela (Apoio de Antebraços)
+     Musculo Principal : Reto Abdominal (Infra) e Flexores do Quadril
+     Sinergistas       : Oblíquos, Serrátil Anterior
+     Equipamento       : Cadeira Abdominal / Paralela
+     Execucao Pratica  : Apoie os antebraços nas almofadas empurrando os ombros para baixo (longe das orelhas) e cole a lombar no encosto. Eleve as pernas (ou joelhos dobrados) fazendo o giro do quadril para cima no topo soltando o ar, e desça devagar freando qualquer balanço.
+     Biomecanica       : Flexão de quadril seguida de flexão lombar reversa em suspensão apoiada: o encosto dorsal estabiliza o tronco, facilitando foco isolado na retroversão pélvica pelo reto abdominal.
+
+126. Abdominal na Polia Alta (Crunch Cabo)
+     Musculo Principal : Reto Abdominal
+     Sinergistas       : Oblíquos Externos
+     Equipamento       : Polia Alta com Corda
+     Execucao Pratica  : Ajoelhe-se firme mantendo o quadril parado (não sente nos calcanhares) e segure a corda encostada ao lado da cabeça. Em vez de apenas abaixar o corpo reto, enrole as costas aproximando as costelas do quadril enquanto solta todo o ar — como se estivesse espremendo uma esponja na barriga — e volte devagar.
+     Biomecanica       : Flexão dinâmica da coluna toracolombar no plano sagital com sobrecarga progressiva: isola o reto abdominal aproximando o processo xifoide da sínfise púbica, reduzindo a dominância dos flexores do quadril.
+
+127. Abdominal Oblíquo no Solo
+     Musculo Principal : Oblíquos Externo e Interno
+     Sinergistas       : Reto Abdominal
+     Equipamento       : Colchonete / Peso Corporal
+     Execucao Pratica  : Deite com as pernas caídas para um lado e os ombros apoiados no chão. Solte o ar subindo o tronco na direção do teto/quadril apertando a lateral da barriga — sem puxar a cabeça com as mãos — segure 1 segundo e desça devagar.
+     Biomecanica       : Flexão lateral e rotação parcial do tronco: isola os oblíquos externos e internos do lado trabalhado mantendo proteção lombar pelo apoio no solo.
+
+128. Abdominal Supra no Banco Declinado
+     Musculo Principal : Reto Abdominal
+     Sinergistas       : Oblíquos, Flexores do Quadril
+     Equipamento       : Banco Declinado
+     Execucao Pratica  : Prenda os pés no apoio superior do banco declinado, apoie as mãos cruzadas no peito e desça controladamente até a lombar aproximar do banco sem relaxar o abdômen. Solte o ar enrolando o tronco para frente aproximando as costelas do quadril e segure 1 segundo antes de descer devagar.
+     Biomecanica       : Flexão espinhal no plano sagital com maior vetor gravitacional resistente: intensifica a carga mecânica sobre o reto abdominal com possibilidade de segurar anilha ao peito para sobrecarga progressiva.
+
+129. Abdominal Supra no Solo (Crunch)
+     Musculo Principal : Reto Abdominal
+     Sinergistas       : Oblíquos
+     Equipamento       : Colchonete / Peso Corporal
+     Execucao Pratica  : Deite de barriga para cima com os joelhos dobrados e os pés apoiados no chão, mantendo um espaço de um punho entre o queixo e o peito. Solte o ar e tire apenas as escápulas (parte de cima das costas) do chão aproximando as costelas do quadril, sem puxar o pescoço com as mãos, e desça devagar.
+     Biomecanica       : Flexão espinhal torácica/lombar superior no plano sagital: recruta seletivamente o reto abdominal mantendo a lombar apoiada ao solo para minimizar o recrutamento dos flexores de quadril.
+
+130. Elevação de Pernas na Barra Fixa
+     Musculo Principal : Reto Abdominal (Infra) e Flexores do Quadril
+     Sinergistas       : Oblíquos, Antebraços
+     Equipamento       : Barra Fixa ou Paralela
+     Execucao Pratica  : Pendure-se firme estabilizando o corpo sem balançar. Eleve as pernas (ou joelhos dobrados para começar) e, no topo, faça o detalhe mais importante: enrole o quadril para cima apontando o bumbum ligeiramente à frente — é isso que realmente ativa o abdômen — e desça freando para não balançar.
+     Biomecanica       : Flexão de quadril seguida de retroversão pélvica ativa (flexão lombar reversa): enquanto o iliopsoas e reto femoral elevam os membros até ~90°, a retroversão pélvica acima desse ponto impõe alta tensão concêntrica sobre o reto abdominal e oblíquos.
+
+131. Prancha Abdominal Isométrica
+     Musculo Principal : Transverso do Abdômen e Core Profundo
+     Sinergistas       : Reto Abdominal, Glúteos, Serrátil Anterior
+     Equipamento       : Peso Corporal
+     Execucao Pratica  : Apoie os antebraços exatamente abaixo dos ombros, contraia forte os glúteos e puxe o umbigo para dentro encaixando o quadril (como se quisesse esconder o bumbum) para a lombar ficar totalmente firme. Mantenha o corpo em linha reta respirando de forma calma e contínua.
+     Biomecanica       : Exercício isométrico de antiextensão lombar: gera alta coativação do transverso do abdômen, reto abdominal, oblíquos e glúteo máximo para resistir ao torque gravitacional de extensão espinhal, fortalecendo a transferência de força para exercícios compostos.
+
+132. Prancha Dinâmica com Rotação de Quadril
+     Musculo Principal : Transverso Abdominal e Oblíquos
+     Sinergistas       : Reto Abdominal, Glúteos
+     Equipamento       : Peso Corporal
+     Execucao Pratica  : Entre na posição de prancha nos antebraços com o abdômen travado e gire o quadril devagar para um lado até quase encostar no chão, volte pelo centro apertando firme a barriga e gire para o outro lado sempre com controle.
+     Biomecanica       : Estabilização de antiextensão combinada à rotação controlada lombopélvica: recruta transverso do abdômen, oblíquos internos e externos em trabalho dinâmico de core.
+
+133. Prancha Lateral (Side Plank)
+     Musculo Principal : Oblíquos e Quadrado Lombar
+     Sinergistas       : Glúteo Médio, Transverso Abdominal
+     Equipamento       : Peso Corporal
+     Execucao Pratica  : Deite de lado apoiando o cotovelo exatamente abaixo do ombro e empilhe os pés (ou coloque um na frente do outro). Eleve o quadril até formar uma linha reta dos tornozelos aos ombros, contraia abdômen e glúteos e mantenha o corpo firme sem deixar o quadril cair.
+     Biomecanica       : Exercício isométrico de antiflexão lateral no plano frontal: recruta intensamente oblíquo interno/externo, quadrado lombar e glúteo médio, essencial para estabilidade da coluna sob cargas assimétricas.
+
+134. Roda Abdominal (Ab Wheel)
+     Musculo Principal : Reto Abdominal e Transverso Profundo
+     Sinergistas       : Latíssimo do Dorso, Serrátil Anterior, Glúteos
+     Equipamento       : Roda Abdominal (Ab Wheel)
+     Execucao Pratica  : Ajoelhe-se em um colchonete, encaixe o quadril para dentro (apertando glúteos e puxando o umbigo para a coluna) antes de rolar a roda para frente. Vá avançando devagar só até o ponto onde a sua lombar continua 100% firme sem afundar, e puxe a roda de volta usando a força do abdômen.
+     Biomecanica       : Exercício avançado de antiextensão lombar com alavanca dinâmica longa: impõe altíssima tensão excêntrica e isométrica sobre reto abdominal, transverso e latíssimo do dorso durante a extensão glenoumeral.
+
+135. Torção Russa (Russian Twist)
+     Musculo Principal : Oblíquos e Core Rotacional
+     Sinergistas       : Reto Abdominal, Flexores do Quadril
+     Equipamento       : Peso Corporal, Anilha ou Halter
+     Execucao Pratica  : Sente-se inclinando o tronco levemente para trás (~45°) com o peito aberto e a coluna reta — pés apoiados no chão (ou levemente suspensos para avançados). Gire o tronco inteiro de um lado para o outro acompanhando o movimento com o olhar e mantendo o abdômen travado.
+     Biomecanica       : Rotação dinâmica do tronco no plano transversal sob estabilização isométrica em flexão: fortalece oblíquos internos, externos e a capacidade de controle rotacional do core.
+
+==================================================================================
+EGYM (by EJ Consultoria) — Periodizacao Cientifica & Biomecanica Aplicada
+==================================================================================

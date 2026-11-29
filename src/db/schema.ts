@@ -74,6 +74,7 @@ export const fichasTreino = pgTable('fichas_treino', {
   clientKey: text('client_key').notNull().default('egym-aluno-local'),
   codigo: text('codigo').notNull(),
   titulo: text('titulo').notNull(),
+  categoria: text('categoria').notNull().default('Personalizado'),
   foco: text('foco').notNull().default('Hipertrofia'),
   duracaoMin: integer('duracao_min').notNull().default(55),
   prescritoPor: text('prescrito_por').notNull().default('Esdras Oliveira · EJ Consultoria'),

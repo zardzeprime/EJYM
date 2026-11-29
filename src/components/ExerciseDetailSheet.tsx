@@ -129,17 +129,34 @@ export function ExerciseDetailSheet({
                     )}
 
                     {imgStatus !== 'error' ? (
-                      <img
-                        key={`${exercise.id}-${retryKey}`}
-                        src={resolvedGifUrl}
-                        alt={`Execução animada: ${exercise.nomePt}`}
-                        loading="eager"
-                        decoding="async"
-                        onLoad={() => setImgStatus('loaded')}
-                        onError={() => setImgStatus('error')}
-                        className={`h-full w-full object-contain transition-opacity duration-300 ${imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
-                          }`}
-                      />
+                      exercise.mediaType === 'video' ||
+                      /\.(mp4|webm)(\?|$)/i.test(resolvedGifUrl) ||
+                      resolvedGifUrl.startsWith('data:video/') ? (
+                        <video
+                          key={`${exercise.id}-${retryKey}`}
+                          src={resolvedGifUrl}
+                          autoPlay
+                          loop
+                          muted
+                          playsInline
+                          onLoadedData={() => setImgStatus('loaded')}
+                          onError={() => setImgStatus('error')}
+                          className={`h-full w-full object-contain transition-opacity duration-300 ${imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
+                            }`}
+                        />
+                      ) : (
+                        <img
+                          key={`${exercise.id}-${retryKey}`}
+                          src={resolvedGifUrl}
+                          alt={`Execução animada: ${exercise.nomePt}`}
+                          loading="eager"
+                          decoding="async"
+                          onLoad={() => setImgStatus('loaded')}
+                          onError={() => setImgStatus('error')}
+                          className={`h-full w-full object-contain transition-opacity duration-300 ${imgStatus === 'loaded' ? 'opacity-100' : 'opacity-0'
+                            }`}
+                        />
+                      )
                     ) : (
                       <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#111115] px-5 text-center">
                         <Dumbbell className="h-7 w-7 text-[#DC2626]" />

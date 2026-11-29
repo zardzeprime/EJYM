@@ -1,16 +1,16 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'br.com.ejconsultoria.app',
+  appId: 'com.ejconsultoria.egym',
   appName: 'EGYM',
   webDir: 'dist',
-  backgroundColor: '#0A0A0C',
+  backgroundColor: '#09090B',
   server: {
     androidScheme: 'https',
     cleartext: false,
   },
   android: {
-    backgroundColor: '#0A0A0C',
+    backgroundColor: '#09090B',
     allowMixedContent: false,
     captureInput: true,
     webContentsDebuggingEnabled: false,
@@ -18,9 +18,14 @@ const config: CapacitorConfig = {
   plugins: {
     SplashScreen: {
       launchShowDuration: 600,
-      backgroundColor: '#0A0A0C',
+      backgroundColor: '#09090B',
       showSpinner: false,
       androidScaleType: 'CENTER_CROP',
+    },
+    StatusBar: {
+      style: 'DARK',
+      backgroundColor: '#09090B',
+      overlaysWebView: false,
     },
   },
 };

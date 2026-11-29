@@ -28,8 +28,9 @@ import {
   saveRoteiro,
   saveSolicitacaoTreino,
   upsertAluno,
+  upsertBibliotecaExercicio,
 } from './src/db/repository.ts';
-import { EXERCISE_LIBRARY } from './src/data/exerciseLibrary.ts';
+import { EXERCISE_LIBRARY, getDefaultGifForMuscleGroup } from './src/data/exerciseLibrary.ts';
 import { DEFAULT_CURIOSITIES } from './src/data/defaultData.ts';
 import {
   createAuthMiddlewares,
@@ -47,9 +48,10 @@ const __dirname = path.dirname(__filename);
 
 const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
-// Cache em memória das curiosidades geradas quando o Supabase ainda não conectou
+// Cache em memória das curiosidades e exercícios customizados quando o Supabase está em fallback offline
 let memoryCuriosities = [...DEFAULT_CURIOSITIES];
 let lastMemoryGenerationAt = Date.now() - 86400_000;
+const memoryCustomExercises: Array<(typeof EXERCISE_LIBRARY)[number]> = [];
 
 function sanitize(value: unknown, maxLen: number): string {
   if (typeof value !== 'string') return '';
@@ -198,7 +200,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '256kb' }));
+  app.use(express.json({ limit: '4mb' }));
   app.use(
     (
       err: unknown,
@@ -245,7 +247,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const dbStatus = await checkDatabaseConnection();
     res.json({
       ok: true,
-      app: 'EGYM by EJ Consultoria V4',
+      app: 'EGYM by EJ Consultoria V5',
       database: dbStatus.connected ? 'supabase-connected' : 'local-fallback',
       auth: isServerAuthConfigured(options.authOptions?.supabaseUrl)
         ? 'supabase-jwks'
@@ -259,14 +261,121 @@ export function createApp(options: CreateAppOptions = {}): Express {
     try {
       const rows = await listBibliotecaExercicios();
       if (rows.length > 0) {
-        res.json({ exercises: rows, source: 'supabase' });
+        const merged = new Map<string, Record<string, unknown>>();
+        for (const seed of EXERCISE_LIBRARY) merged.set(seed.id, seed as unknown as Record<string, unknown>);
+        for (const r of rows) merged.set(r.id, r as unknown as Record<string, unknown>);
+        for (const mem of memoryCustomExercises) merged.set(mem.id, mem as unknown as Record<string, unknown>);
+        res.json({ exercises: Array.from(merged.values()), source: 'supabase' });
         return;
       }
     } catch (error) {
       console.error('[API] GET /api/biblioteca failed:', error);
     }
-    res.json({ exercises: EXERCISE_LIBRARY, source: 'seed' });
+    const mergedSeed = new Map<string, (typeof EXERCISE_LIBRARY)[number]>();
+    for (const seed of EXERCISE_LIBRARY) mergedSeed.set(seed.id, seed);
+    for (const mem of memoryCustomExercises) mergedSeed.set(mem.id, mem);
+    res.json({ exercises: Array.from(mergedSeed.values()), source: 'seed' });
   });
+
+  // Cadastro contínuo de novos exercícios na biblioteca (exclusivo Treinador/PROFISSIONAL)
+  app.post(
+    '/api/biblioteca',
+    requireAuth,
+    requireTrainer,
+    async (req: AuthenticatedRequest, res) => {
+      const nomePt = sanitize(req.body?.nomePt, 120);
+      const grupoMuscular = sanitize(req.body?.grupoMuscular, 60) || 'Personalizado';
+      const musculoPrimario = sanitize(req.body?.musculoPrimario, 100) || grupoMuscular;
+      const equipamento = sanitize(req.body?.equipamento, 80) || 'Livre';
+      const rawGif = typeof req.body?.gifUrl === 'string' ? req.body.gifUrl.trim() : '';
+      const isAllowedMedia =
+        /^https?:\/\/.+/i.test(rawGif) ||
+        /^data:(image\/(gif|webp|png|jpeg)|video\/(mp4|webm));base64,[a-zA-Z0-9+/=]+$/i.test(rawGif);
+      const gifUrl =
+        isAllowedMedia && rawGif.length <= 3_500_000
+          ? rawGif
+          : getDefaultGifForMuscleGroup(grupoMuscular);
+
+      const explicacaoPratica =
+        typeof req.body?.explicacaoPratica === 'string'
+          ? req.body.explicacaoPratica.trim().slice(0, 1200)
+          : '';
+      const biomecanicaTecnica =
+        typeof req.body?.biomecanicaTecnica === 'string'
+          ? req.body.biomecanicaTecnica.trim().slice(0, 1200)
+          : '';
+
+      if (!nomePt) {
+        res.status(400).json({ error: 'Nome do exercício é obrigatório.' });
+        return;
+      }
+
+      const slugBase = nomePt
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 48);
+      const id = sanitize(req.body?.id, 64) || `custom-${slugBase || 'ex'}-${Date.now().toString(36)}`;
+
+      const parseList = (raw: unknown): string[] => {
+        if (Array.isArray(raw)) {
+          return raw
+            .map((s) => sanitize(String(s), 160))
+            .filter(Boolean)
+            .slice(0, 8);
+        }
+        if (typeof raw === 'string') {
+          return raw
+            .split(/[\n,;]+/)
+            .map((s) => sanitize(s, 160))
+            .filter(Boolean)
+            .slice(0, 8);
+        }
+        return [];
+      };
+
+      const item = {
+        id,
+        nomePt,
+        grupoMuscular,
+        musculoPrimario,
+        musculosSecundarios: parseList(req.body?.musculosSecundarios),
+        equipamento,
+        gifUrl,
+        mediaType:
+          /\.(mp4|webm)(\?|$)/i.test(gifUrl) || gifUrl.startsWith('data:video/')
+            ? ('video' as const)
+            : ('gif' as const),
+        explicacaoPratica:
+          explicacaoPratica ||
+          'Estabilize a postura, controle a fase excêntrica em 2 a 3 segundos e execute o movimento com amplitude segura.',
+        biomecanicaTecnica:
+          biomecanicaTecnica ||
+          `Recrutamento direcionado para ${musculoPrimario}, com controle articular contínuo e estabilização isométrica do core.`,
+        instrucoesExecucao: parseList(req.body?.instrucoesExecucao),
+        dicasPostura: parseList(req.body?.dicasPostura),
+        errosComuns: parseList(req.body?.errosComuns),
+        createdBy: 'treinador' as const,
+      };
+
+      const existingIdx = memoryCustomExercises.findIndex((e) => e.id === item.id);
+      if (existingIdx >= 0) {
+        memoryCustomExercises[existingIdx] = item;
+      } else {
+        memoryCustomExercises.unshift(item);
+      }
+
+      try {
+        const saved = await upsertBibliotecaExercicio(item);
+        res.status(201).json({ synced: Boolean(saved), exercise: item });
+      } catch (error) {
+        console.error('[API] POST /api/biblioteca failed:', error);
+        res.status(201).json({ synced: false, exercise: item });
+      }
+    }
+  );
 
   app.get('/api/curiosidades', async (_req, res) => {
     try {
@@ -418,7 +527,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
   });
 
-  // ===================== FICHAS DE TREINO (PROTEGIDO) =====================
+  // ===================== FICHAS DE TREINO INFINITAS (PROTEGIDO) =====================
   app.get('/api/fichas', requireAuth, async (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
     const queryKey = sanitize(req.query.clientKey, 64);
@@ -431,6 +540,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
           id: `div-db-${r.id}`,
           code: r.codigo,
           title: r.titulo,
+          category: r.categoria || 'Personalizado',
           focus: r.foco,
           estimatedMinutes: r.duracaoMin,
           prescribedBy: r.prescritoPor,
@@ -456,10 +566,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
       const saved = await saveFichaTreino({
         clientKey: targetKey,
         userId: targetKey,
-        codigo: sanitize(req.body?.code || req.body?.codigo, 8) || 'A',
+        codigo: sanitize(req.body?.code || req.body?.codigo, 32) || 'A',
         titulo: sanitize(req.body?.title || req.body?.titulo, 120) || 'Ficha EGYM',
+        categoria: sanitize(req.body?.category || req.body?.categoria, 60) || 'Personalizado',
         foco: sanitize(req.body?.focus || req.body?.foco, 120) || 'Hipertrofia',
-        duracaoMin: Math.max(15, Number(req.body?.estimatedMinutes) || 55),
+        duracaoMin: Math.max(10, Number(req.body?.estimatedMinutes) || 55),
         prescritoPor:
           sanitize(req.body?.prescribedBy, 120) || 'Esdras Oliveira · EJ Consultoria',
         origem: sanitize(req.body?.origin, 32) || 'proprio',

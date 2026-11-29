@@ -1,9 +1,11 @@
+import { Capacitor } from '@capacitor/core';
 import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultancyStatus,
   ConsultationLead,
   DiagnosticOnboarding,
+  ExerciseLibraryItem,
   SavedRoteiro,
   StudentSummary,
   SyncQueueItem,
@@ -17,10 +19,29 @@ import type {
 import { localStore } from './storage.ts';
 import { getSupabaseAccessToken } from './supabaseClient.ts';
 
+/**
+ * Resolve a URL base da API sem depender de localhost fixo no build Android (APK/AAB).
+ * Prioriza VITE_API_URL ou VITE_API_BASE_URL (HTTPS em produção/redes móveis 4G/5G).
+ */
 function resolveApiBase(): string {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim();
+  const configured = (
+    import.meta.env.VITE_API_URL ||
+    import.meta.env.VITE_API_BASE_URL ||
+    ''
+  ).trim();
   if (configured) return configured.replace(/\/+$/, '');
   return '';
+}
+
+function isApiAvailableInCurrentRuntime(): boolean {
+  if (resolveApiBase()) return true;
+  // No WebView nativo do Android sem VITE_API_URL configurado, opera direto em modo offline-first + Supabase Auth HTTPS
+  try {
+    if (Capacitor.isNativePlatform()) return false;
+  } catch {
+    // Web fallback
+  }
+  return true;
 }
 
 function buildUrl(path: string): string {
@@ -75,6 +96,9 @@ export interface ServerAlunoProfile {
 export async function checkBackendHealth(): Promise<HealthStatus> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return { online: false, database: 'offline', gemini: false };
+  }
+  if (!isApiAvailableInCurrentRuntime()) {
+    return { online: true, database: 'local-fallback', gemini: false, auth: 'supabase-jwks' };
   }
   try {
     const controller = new AbortController();
@@ -439,6 +463,7 @@ export async function fetchHistoryFromServer(): Promise<WorkoutHistoryEntry[] | 
 
 export async function fetchDivisionsFromServer(): Promise<WorkoutDivision[] | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  if (!isApiAvailableInCurrentRuntime()) return null;
   try {
     const headers = await buildAuthHeaders(false);
     if (!headers.Authorization) return null;
@@ -454,5 +479,52 @@ export async function fetchDivisionsFromServer(): Promise<WorkoutDivision[] | nu
     );
   } catch {
     return null;
+  }
+}
+
+export async function fetchExerciseLibraryFromServer(): Promise<ExerciseLibraryItem[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  if (!isApiAvailableInCurrentRuntime()) return null;
+  try {
+    const res = await fetch(buildUrl('/api/biblioteca'));
+    if (!res.ok) return null;
+    const data = (await res.json()) as { exercises?: ExerciseLibraryItem[] };
+    return Array.isArray(data.exercises) ? data.exercises : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function createLibraryExerciseOnServer(input: {
+  nomePt: string;
+  grupoMuscular: string;
+  musculoPrimario: string;
+  musculosSecundarios: string[];
+  equipamento: string;
+  gifUrl: string;
+  explicacaoPratica: string;
+  biomecanicaTecnica: string;
+  instrucoesExecucao?: string[];
+  dicasPostura?: string[];
+  errosComuns?: string[];
+}): Promise<{ synced: boolean; exercise: ExerciseLibraryItem | null }> {
+  if (!isApiAvailableInCurrentRuntime()) {
+    return { synced: false, exercise: null };
+  }
+  try {
+    const headers = await buildAuthHeaders(true);
+    const res = await fetch(buildUrl('/api/biblioteca'), {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(input),
+    });
+    if (!res.ok) return { synced: false, exercise: null };
+    const data = (await res.json()) as {
+      synced?: boolean;
+      exercise?: ExerciseLibraryItem;
+    };
+    return { synced: Boolean(data.synced), exercise: data.exercise ?? null };
+  } catch {
+    return { synced: false, exercise: null };
   }
 }

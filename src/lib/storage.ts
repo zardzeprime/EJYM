@@ -3,6 +3,7 @@ import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultationLead,
+  ExerciseLibraryItem,
   SavedRoteiro,
   SyncQueueItem,
   TrainerNotification,
@@ -37,6 +38,7 @@ const KEYS = {
   workoutRequests: 'egym_v2_workout_requests',
   leads: 'egym_v2_leads',
   roteiros: 'egym_v2_roteiros',
+  customExercises: 'egym_v5_custom_exercises',
   syncQueue: 'egym_v2_sync_queue',
 } as const;
 
@@ -120,6 +122,11 @@ export const localStore = {
   loadRoteiros: (): SavedRoteiro[] => readJson(KEYS.roteiros, DEFAULT_ROTEIROS),
   saveRoteiros: (items: SavedRoteiro[]) =>
     writeJson(KEYS.roteiros, items.slice(0, 60)),
+
+  loadCustomExercises: (): ExerciseLibraryItem[] =>
+    readJson<ExerciseLibraryItem[]>(KEYS.customExercises, []),
+  saveCustomExercises: (items: ExerciseLibraryItem[]) =>
+    writeJson(KEYS.customExercises, items.slice(0, 500)),
 
   loadSyncQueue: (): SyncQueueItem[] => readJson(KEYS.syncQueue, []),
   saveSyncQueue: (items: SyncQueueItem[]) => writeJson(KEYS.syncQueue, items),

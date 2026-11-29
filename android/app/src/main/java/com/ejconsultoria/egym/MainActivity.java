@@ -1,4 +1,4 @@
-package br.com.ejconsultoria.app;
+package com.ejconsultoria.egym;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -8,10 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
   cleanOAuthUrlParams,
   completeOAuthPopupCallback,
   getSupabaseClient,
+  handleNativeOAuthCallbackUrl,
+  isNativeMobilePlatform,
   isOAuthPopupWindow,
   isSupabaseAuthConfigured,
   mapSupabaseSessionToApp,
@@ -220,9 +223,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     );
 
+    let nativeListenerHandle: { remove: () => Promise<void> } | null = null;
+    if (isNativeMobilePlatform()) {
+      void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
+        if (!active || !url) return;
+        const res = await handleNativeOAuthCallbackUrl(url);
+        if (res.error && active) {
+          setAuthError(`Erro ao concluir login Google: ${res.error}`);
+        }
+      }).then((handle) => {
+        nativeListenerHandle = handle;
+      });
+    }
+
     return () => {
       active = false;
       listener.subscription.unsubscribe();
+      void nativeListenerHandle?.remove();
     };
   }, [isOAuthPopup, applySession]);
 

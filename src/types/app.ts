@@ -6,7 +6,7 @@ export type UserRole = 'ALUNO' | 'PROFISSIONAL';
 
 export type AuthProviderType = 'phone' | 'email' | 'google';
 
-export type MuscleGroup =
+export type CoreMuscleGroup =
   | 'Peito'
   | 'Costas'
   | 'Ombros'
@@ -17,6 +17,8 @@ export type MuscleGroup =
   | 'Glúteos'
   | 'Panturrilhas'
   | 'Abdômen';
+
+export type MuscleGroup = CoreMuscleGroup | (string & {});
 
 export type SexOption = 'masculino' | 'feminino';
 
@@ -94,11 +96,13 @@ export interface ExerciseLibraryItem {
   musculosSecundarios: string[];
   equipamento: string;
   gifUrl: string;
+  mediaType?: 'gif' | 'video';
   explicacaoPratica: string;
   biomecanicaTecnica: string;
   instrucoesExecucao: string[];
   dicasPostura: string[];
   errosComuns: string[];
+  createdBy?: 'seed' | 'treinador';
 }
 
 export interface ExerciseSetState {
@@ -125,6 +129,7 @@ export interface WorkoutDivision {
   id: string;
   code: string;
   title: string;
+  category?: string;
   focus: string;
   estimatedMinutes: number;
   prescribedBy: string;

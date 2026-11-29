@@ -287,6 +287,7 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
     await sql`ALTER TABLE public.biblioteca_exercicios ADD COLUMN IF NOT EXISTS explicacao_pratica TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE public.biblioteca_exercicios ADD COLUMN IF NOT EXISTS biomecanica_tecnica TEXT NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE public.fichas_treino ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
+    await sql`ALTER TABLE public.fichas_treino ADD COLUMN IF NOT EXISTS categoria TEXT NOT NULL DEFAULT 'Personalizado'`;
     await sql`ALTER TABLE public.historico_treinos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
     await sql`ALTER TABLE public.solicitacoes_treino ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
     await sql`ALTER TABLE public.notificacoes_treinador ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL`;
