@@ -462,7 +462,7 @@ export function ExploreTab({
 
             {/* Cards Editoriais Limpos */}
             {loadingCuriosities || generatingCuriosities ? (
-              <div className="space-y-3.5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                 <SkeletonCard lines={2} />
                 <SkeletonCard lines={2} />
                 <SkeletonCard lines={2} />
@@ -473,7 +473,7 @@ export function ExploreTab({
                 variants={STAGGER_CONTAINER}
                 initial="hidden"
                 animate="show"
-                className="space-y-3.5"
+                className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
               >
                 {filteredCuriosities.map((item) => (
                   <motion.button
@@ -648,6 +648,8 @@ export function ExploreTab({
               </SpotlightCard>
             </motion.div>
 
+            {/* Grid Responsivo dos 4 Acordeões de Calculadoras (1 col Mobile | 2 cols Desktop) */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
             {/* ACORDEÃO 1: PROTEÍNA DIÁRIA & WHEY */}
             <motion.div variants={STAGGER_ITEM}>
               <SpotlightCard
@@ -1037,6 +1039,7 @@ export function ExploreTab({
                 </AnimatePresence>
               </SpotlightCard>
             </motion.div>
+            </div>
 
             {/* Botão Único para Salvar Metas */}
             <motion.div variants={STAGGER_ITEM} className="pt-1">
@@ -1136,7 +1139,7 @@ export function ExploreTab({
               {filteredLibrary.length} exercício(s) · toque para abrir GIF e biomecânica
             </p>
 
-            <div className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
               {filteredLibrary.map((ex) => (
                 <motion.button
                   key={ex.id}

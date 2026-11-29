@@ -205,8 +205,9 @@ export function HistoryView({ history }: HistoryViewProps) {
         </div>
       </motion.div>
 
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
       {/* Calendário Interativo Mensal */}
-      <motion.div variants={STAGGER_ITEM}>
+      <motion.div variants={STAGGER_ITEM} className="lg:col-span-5">
         <SpotlightCard className="p-5">
           <div className="flex items-center justify-between gap-2">
             <motion.button
@@ -284,6 +285,7 @@ export function HistoryView({ history }: HistoryViewProps) {
       </motion.div>
 
       {/* Detalhe da Data Selecionada */}
+      <div className="space-y-6 lg:col-span-7">
       <AnimatePresence mode="wait">
         <motion.div
           key={selectedDateIso}
@@ -439,6 +441,8 @@ export function HistoryView({ history }: HistoryViewProps) {
           })}
         </motion.section>
       )}
+      </div>
+      </div>
     </motion.div>
   );
 }

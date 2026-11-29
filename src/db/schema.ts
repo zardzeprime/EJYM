@@ -219,3 +219,19 @@ export const avaliacoesBioimpedancia = pgTable('avaliacoes_bioimpedancia', {
   registradoPor: text('registrado_por').notNull().default('aluno'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+
+/**
+ * 12. fotos_evolucao — Galeria de evolução visual (Antes & Depois) vinculada ao bucket `evolucao-fotos`
+ */
+export const fotosEvolucao = pgTable('fotos_evolucao', {
+  id: serial('id').primaryKey(),
+  alunoId: uuid('aluno_id'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
+  fotoUrl: text('foto_url').notNull(),
+  angulo: text('angulo').notNull().default('Frente'),
+  pesoKg: doublePrecision('peso_kg').notNull(),
+  observacao: text('observacao').notNull().default(''),
+  dataRegistro: text('data_registro').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

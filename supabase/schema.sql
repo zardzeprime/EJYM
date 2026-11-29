@@ -730,3 +730,54 @@ CREATE POLICY "bioimpedancia_delete_own_or_trainer"
 -- SET role = 'PROFISSIONAL'
 -- WHERE email = 'seu-email@exemplo.com';
 -- ============================================================================
+
+
+-- ===================== EGYM V6: EVOLUÇÃO VISUAL POR FOTOS =====================
+CREATE TABLE IF NOT EXISTS public.fotos_evolucao (
+  id SERIAL PRIMARY KEY,
+  aluno_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
+  foto_url TEXT NOT NULL,
+  angulo TEXT NOT NULL DEFAULT 'Frente' CHECK (angulo IN ('Frente', 'Costas', 'Perfil')),
+  peso_kg DOUBLE PRECISION NOT NULL,
+  observacao TEXT NOT NULL DEFAULT '',
+  data_registro TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_fotos_evolucao_aluno_data
+  ON public.fotos_evolucao (aluno_id, data_registro DESC);
+
+ALTER TABLE public.fotos_evolucao ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "fotos_evolucao_select_own_or_trainer" ON public.fotos_evolucao;
+CREATE POLICY "fotos_evolucao_select_own_or_trainer" ON public.fotos_evolucao
+  FOR SELECT TO authenticated
+  USING (
+    aluno_id = (SELECT auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM public.alunos a
+      WHERE a.user_id = (SELECT auth.uid()) AND a.role = 'PROFISSIONAL'
+    )
+    OR coalesce(((SELECT auth.jwt()) -> 'app_metadata' ->> 'role'), '') = 'PROFISSIONAL'
+  );
+
+DROP POLICY IF EXISTS "fotos_evolucao_insert_own" ON public.fotos_evolucao;
+CREATE POLICY "fotos_evolucao_insert_own" ON public.fotos_evolucao
+  FOR INSERT TO authenticated
+  WITH CHECK (aluno_id = (SELECT auth.uid()));
+
+DROP POLICY IF EXISTS "fotos_evolucao_delete_own_or_trainer" ON public.fotos_evolucao;
+CREATE POLICY "fotos_evolucao_delete_own_or_trainer" ON public.fotos_evolucao
+  FOR DELETE TO authenticated
+  USING (
+    aluno_id = (SELECT auth.uid())
+    OR EXISTS (
+      SELECT 1 FROM public.alunos a
+      WHERE a.user_id = (SELECT auth.uid()) AND a.role = 'PROFISSIONAL'
+    )
+  );
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('evolucao-fotos', 'evolucao-fotos', true)
+ON CONFLICT (id) DO UPDATE SET public = true;

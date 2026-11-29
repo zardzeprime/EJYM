@@ -32,7 +32,7 @@ export function AppHeader({
 
   return (
     <header
-      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.06]"
+      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.06] md:hidden"
       style={{ paddingTop: 'max(var(--sat), 0.5rem)' }}
     >
       <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-2 px-5">

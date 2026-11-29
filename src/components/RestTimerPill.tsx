@@ -58,7 +58,7 @@ export function RestTimerPill({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.96 }}
           transition={SPRING_SHEET}
-          className="fixed inset-x-0 z-40 mx-auto w-full max-w-[480px] px-4"
+          className="fixed inset-x-0 z-40 mx-auto w-full max-w-[480px] px-4 md:hidden"
           style={{
             bottom: 'calc(max(var(--sab), 0.45rem) + 4.75rem)',
           }}

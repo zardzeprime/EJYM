@@ -275,8 +275,23 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
       );
     `;
 
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.fotos_evolucao (
+        id SERIAL PRIMARY KEY,
+        aluno_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+        client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
+        foto_url TEXT NOT NULL,
+        angulo TEXT NOT NULL DEFAULT 'Frente',
+        peso_kg DOUBLE PRECISION NOT NULL,
+        observacao TEXT NOT NULL DEFAULT '',
+        data_registro TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `;
+
     await sql`CREATE INDEX IF NOT EXISTS idx_registros_peso_user_date ON public.registros_peso (user_id, data_iso DESC)`;
     await sql`CREATE INDEX IF NOT EXISTS idx_bioimpedancia_user_date ON public.avaliacoes_bioimpedancia (user_id, data_iso DESC)`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_fotos_evolucao_aluno_data ON public.fotos_evolucao (aluno_id, data_registro DESC)`;
 
     // Garante colunas V3.1 em bases já existentes (migração idempotente)
     await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;

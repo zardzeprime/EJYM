@@ -1,6 +1,6 @@
 import type { ConsultationCategoryId } from '../config/contact.ts';
 
-export type TabId = 'home' | 'training' | 'explore' | 'profile';
+export type TabId = 'home' | 'training' | 'evolution' | 'explore' | 'profile';
 
 export type UserRole = 'ALUNO' | 'PROFISSIONAL';
 
@@ -192,6 +192,20 @@ export interface BioimpedanceAssessment {
   synced?: boolean;
 }
 
+export type EvolutionPhotoAngle = 'Frente' | 'Costas' | 'Perfil';
+
+export interface EvolutionPhotoEntry {
+  id: string;
+  alunoId?: string;
+  fotoUrl: string;
+  angulo: EvolutionPhotoAngle;
+  pesoKg: number;
+  observacao?: string;
+  dataRegistro: string; // YYYY-MM-DD
+  createdAt: string;
+  synced?: boolean;
+}
+
 export interface StudentSummary {
   clientKey: string;
   nome: string;
@@ -279,6 +293,7 @@ export interface SyncQueueItem {
     | '/api/historico'
     | '/api/peso'
     | '/api/bioimpedancia'
+    | '/api/fotos-evolucao'
     | '/api/solicitacoes'
     | '/api/notificacoes'
     | '/api/leads'

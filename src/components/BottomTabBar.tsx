@@ -31,13 +31,15 @@ export function BottomTabBar({
   return (
     <nav
       aria-label="Navegação principal"
-      className="glass-bar fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.06]"
+      className="glass-bar fixed inset-x-0 bottom-0 z-50 border-t border-white/[0.06] md:hidden"
       style={{ paddingBottom: 'max(var(--sab), 0.45rem)' }}
     >
       <div className="mx-auto grid h-16 w-full max-w-[480px] grid-cols-4 items-center gap-1 px-3">
         {TABS.map((tab) => {
           const Icon = tab.icon;
-          const active = activeTab === tab.id;
+          const active =
+            activeTab === tab.id ||
+            (tab.id === 'training' && activeTab === 'evolution');
 
           return (
             <motion.button

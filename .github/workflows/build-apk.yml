@@ -1,0 +1,82 @@
+name: Build Android APK (Edinho-ATK.apk)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-apk:
+    name: Compilar Edinho-ATK.apk
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Setup Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Build EGYM web bundle
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || 'https://tgmuzjcgrjduhcvujcoh.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_API_URL: ${{ secrets.VITE_API_URL || vars.VITE_API_URL }}
+          VITE_APP_PROD_URL: ${{ secrets.VITE_APP_PROD_URL || vars.VITE_APP_PROD_URL }}
+        run: npm run build
+
+      - name: Sync Capacitor Android project
+        env:
+          VITE_APP_PROD_URL: ${{ secrets.VITE_APP_PROD_URL || vars.VITE_APP_PROD_URL }}
+        run: npx cap sync android
+
+      - name: Build Debug APK with Gradle
+        working-directory: android
+        run: |
+          sed -i 's/\r$//' gradlew
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Package Edinho-ATK.apk artifact
+        run: |
+          mkdir -p release-apk
+          APK_SOURCE=""
+          if [ -f "android/app/build/outputs/apk/debug/Edinho-ATK.apk" ]; then
+            APK_SOURCE="android/app/build/outputs/apk/debug/Edinho-ATK.apk"
+          else
+            APK_SOURCE="$(find android/app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | head -n 1)"
+          fi
+          if [ -z "$APK_SOURCE" ] || [ ! -f "$APK_SOURCE" ]; then
+            echo "Erro: nenhum APK gerado em android/app/build/outputs/apk/debug"
+            exit 1
+          fi
+          cp "$APK_SOURCE" "release-apk/Edinho-ATK.apk"
+          ls -lh "release-apk/Edinho-ATK.apk"
+
+      - name: Upload Edinho-ATK.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: Edinho-ATK-apk
+          path: release-apk/Edinho-ATK.apk
+          retention-days: 30
+          if-no-files-found: error

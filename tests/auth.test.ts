@@ -72,6 +72,7 @@ async function runTests() {
     assert.equal(sanitizeRedirectPath('/signup'), '/');
     assert.equal(sanitizeRedirectPath('/auth-callback'), '/');
     assert.equal(sanitizeRedirectPath('/training'), '/training');
+    assert.equal(sanitizeRedirectPath('/evolution'), '/evolution');
     assert.equal(sanitizeRedirectPath('/trainer'), '/trainer');
     assert.equal(normalizeAppPath('/home'), '/');
     assert.equal(normalizeAppPath('/unknown-path'), '/');
@@ -232,6 +233,9 @@ async function runTests() {
         ['POST', '/api/peso'],
         ['GET', '/api/bioimpedancia'],
         ['POST', '/api/bioimpedancia'],
+        ['GET', '/api/fotos-evolucao'],
+        ['POST', '/api/fotos-evolucao'],
+        ['DELETE', '/api/fotos-evolucao/1'],
         ['GET', '/api/solicitacoes'],
         ['POST', '/api/solicitacoes'],
         ['GET', '/api/notificacoes'],

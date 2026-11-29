@@ -5,6 +5,7 @@ import type {
   ConsultancyStatus,
   ConsultationLead,
   DiagnosticOnboarding,
+  EvolutionPhotoEntry,
   ExerciseLibraryItem,
   SavedRoteiro,
   StudentSummary,
@@ -526,5 +527,45 @@ export async function createLibraryExerciseOnServer(input: {
     return { synced: Boolean(data.synced), exercise: data.exercise ?? null };
   } catch {
     return { synced: false, exercise: null };
+  }
+}
+
+
+export async function fetchEvolutionPhotosFromServer(
+  clientKey?: string
+): Promise<EvolutionPhotoEntry[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  if (!isApiAvailableInCurrentRuntime()) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const q = clientKey ? `?clientKey=${encodeURIComponent(clientKey)}` : '';
+    const res = await fetch(buildUrl(`/api/fotos-evolucao${q}`), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      fotos?: EvolutionPhotoEntry[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.fotos)) return null;
+    return data.fotos;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteEvolutionPhotoOnServer(id: string): Promise<boolean> {
+  if (!/^\d+$/.test(id) || !isApiAvailableInCurrentRuntime()) return false;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return false;
+    const res = await fetch(buildUrl(`/api/fotos-evolucao/${id}`), {
+      method: 'DELETE',
+      headers,
+    });
+    if (!res.ok) return false;
+    const data = (await res.json()) as { ok?: boolean };
+    return Boolean(data.ok);
+  } catch {
+    return false;
   }
 }

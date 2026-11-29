@@ -1,4 +1,12 @@
+import 'dotenv/config';
 import type { CapacitorConfig } from '@capacitor/cli';
+
+const prodUrl = (
+  process.env.VITE_APP_PROD_URL ||
+  process.env.CAPACITOR_SERVER_URL ||
+  ''
+).trim();
+const useLiveProdUrl = /^https:\/\/[^\s/$.?#].[^\s]*$/i.test(prodUrl);
 
 const config: CapacitorConfig = {
   appId: 'com.ejconsultoria.egym',
@@ -8,6 +16,7 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
     cleartext: false,
+    ...(useLiveProdUrl ? { url: prodUrl } : {}),
   },
   android: {
     backgroundColor: '#09090B',

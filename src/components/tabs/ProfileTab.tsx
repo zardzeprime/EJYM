@@ -61,6 +61,7 @@ import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultationLead,
+  EvolutionPhotoEntry,
   SavedRoteiro,
   StudentSummary,
   TrainerNotification,
@@ -85,6 +86,7 @@ interface ProfileTabProps {
   history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
   bioAssessments: BioimpedanceAssessment[];
+  evolutionPhotos: EvolutionPhotoEntry[];
   trainerStudents: StudentSummary[];
   notifications: TrainerNotification[];
   workoutRequests: WorkoutRequestPayload[];
@@ -98,6 +100,10 @@ interface ProfileTabProps {
   onAddBioimpedance: (
     assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
   ) => Promise<void>;
+  onAddEvolutionPhoto: (
+    entry: Omit<EvolutionPhotoEntry, 'id' | 'createdAt' | 'synced'>
+  ) => Promise<void>;
+  onDeleteEvolutionPhoto: (id: string) => void;
   onTrainerLaunchBioimpedance: (input: {
     targetClientKey: string;
     alunoNome: string;
@@ -173,6 +179,7 @@ export function ProfileTab({
   history,
   weightEntries,
   bioAssessments,
+  evolutionPhotos,
   trainerStudents,
   notifications,
   workoutRequests,
@@ -184,6 +191,8 @@ export function ProfileTab({
   onSaveProfile,
   onAddWeightEntry,
   onAddBioimpedance,
+  onAddEvolutionPhoto,
+  onDeleteEvolutionPhoto,
   onTrainerLaunchBioimpedance,
   onMarkNotificationRead,
   onManualSync,
@@ -259,17 +268,17 @@ export function ProfileTab({
     trainerStudents.length > 0
       ? trainerStudents
       : [
-          {
-            clientKey: profile.id,
-            nome: `${profile.displayName} (Conta atual)`,
-            whatsapp: profile.whatsapp,
-          },
-          ...workoutRequests.map((r) => ({
-            clientKey: r.clientKey,
-            nome: r.alunoNome,
-            whatsapp: r.whatsapp,
-          })),
-        ];
+        {
+          clientKey: profile.id,
+          nome: `${profile.displayName} (Conta atual)`,
+          whatsapp: profile.whatsapp,
+        },
+        ...workoutRequests.map((r) => ({
+          clientKey: r.clientKey,
+          nome: r.alunoNome,
+          whatsapp: r.whatsapp,
+        })),
+      ];
 
   const handleSubmitTrainerBio = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -390,16 +399,14 @@ export function ProfileTab({
                     </p>
                     <div className="mt-2.5">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                          isConsultancyActive
-                            ? 'border-[#DC2626]/45 bg-[#991B1B]/22 text-white'
-                            : 'border-white/[0.06] bg-[#09090B]/80 text-[#A1A1AA]'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${isConsultancyActive
+                          ? 'border-[#DC2626]/45 bg-[#991B1B]/22 text-white'
+                          : 'border-white/[0.06] bg-[#09090B]/80 text-[#A1A1AA]'
+                          }`}
                       >
                         <span
-                          className={`h-1.5 w-1.5 rounded-full ${
-                            isConsultancyActive ? 'bg-[#DC2626]' : 'bg-[#A1A1AA]'
-                          }`}
+                          className={`h-1.5 w-1.5 rounded-full ${isConsultancyActive ? 'bg-[#DC2626]' : 'bg-[#A1A1AA]'
+                            }`}
                         />
                         {isConsultancyActive
                           ? 'Aluno Ativo EJ Consultoria'
@@ -411,8 +418,11 @@ export function ProfileTab({
               </SpotlightCard>
             </motion.div>
 
-            {/* Lista Minimalista e Bem Espaçada das Seções Isoladas */}
-            <nav aria-label="Seções do Perfil" className="space-y-3">
+            {/* Lista Minimalista e Bem Espaçada das Seções Isoladas (1 col Mobile | 2 cols Desktop) */}
+            <nav
+              aria-label="Seções do Perfil"
+              className="grid grid-cols-1 gap-3 md:grid-cols-2"
+            >
               {[
                 {
                   id: 'personal' as const,
@@ -448,8 +458,8 @@ export function ProfileTab({
                 },
                 {
                   id: 'evolution' as const,
-                  title: 'Evolução',
-                  sub: 'Mês a mês (cargas, peso, volume) e Bioimpedância',
+                  title: 'Evolução & Fotos',
+                  sub: 'Mês a mês, Bioimpedância e Comparativo Antes & Depois',
                   icon: TrendingUp,
                   accent: false,
                 },
@@ -465,19 +475,17 @@ export function ProfileTab({
                       triggerHaptic(8);
                       onChangeSubView(item.id);
                     }}
-                    className={`glass-surface group flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition-colors ${
-                      item.accent
-                        ? 'border-[#DC2626]/28 hover:border-[#DC2626]/55'
-                        : 'hover:border-white/[0.14]'
-                    }`}
+                    className={`glass-surface group flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition-colors ${item.accent
+                      ? 'border-[#DC2626]/28 hover:border-[#DC2626]/55'
+                      : 'hover:border-white/[0.14]'
+                      }`}
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <span
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
-                          item.accent
-                            ? 'border-[#DC2626]/35 bg-[#991B1B]/20 text-white'
-                            : 'border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA]'
-                        }`}
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${item.accent
+                          ? 'border-[#DC2626]/35 bg-[#991B1B]/20 text-white'
+                          : 'border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA]'
+                          }`}
                       >
                         <Icon className="h-4 w-4 text-[#DC2626]" />
                       </span>
@@ -491,9 +499,8 @@ export function ProfileTab({
                       </div>
                     </div>
                     <ChevronRight
-                      className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-                        item.accent ? 'text-[#DC2626]' : 'text-[#A1A1AA] group-hover:text-white'
-                      }`}
+                      className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${item.accent ? 'text-[#DC2626]' : 'text-[#A1A1AA] group-hover:text-white'
+                        }`}
                     />
                   </motion.button>
                 );
@@ -711,11 +718,10 @@ export function ProfileTab({
                       key={days}
                       type="button"
                       onClick={() => setWeeklyGoalDays(days)}
-                      className={`rounded-xl border py-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold ${
-                        weeklyGoalDays === days
-                          ? 'border-[#DC2626]/75 bg-[#991B1B]/25 text-white'
-                          : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                      }`}
+                      className={`rounded-xl border py-1.5 font-[family-name:var(--font-mono)] text-xs font-semibold ${weeklyGoalDays === days
+                        ? 'border-[#DC2626]/75 bg-[#991B1B]/25 text-white'
+                        : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
+                        }`}
                     >
                       {days}x
                     </button>
@@ -894,10 +900,11 @@ export function ProfileTab({
             </SpotlightCard>
 
             {/* 4 Frentes Oficiais da EJ Consultoria */}
-            <section className="space-y-2">
+            <section className="space-y-2.5">
               <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
                 Frentes de Atuação · Escolha um canal
               </p>
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {CONSULTATION_CHANNELS.map((channel) => (
                 <a
                   key={channel.id}
@@ -934,6 +941,7 @@ export function ProfileTab({
                   <ArrowUpRight className="h-4 w-4 shrink-0 text-[#A1A1AA] group-hover:text-[#DC2626]" />
                 </a>
               ))}
+              </div>
             </section>
           </motion.div>
         )}
@@ -973,7 +981,7 @@ export function ProfileTab({
                   </p>
                 </SpotlightCard>
 
-                <div className="space-y-2.5">
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                   {[
                     {
                       num: '01',
@@ -1113,8 +1121,11 @@ export function ProfileTab({
               history={history}
               weightEntries={weightEntries}
               bioAssessments={bioAssessments}
+              photos={evolutionPhotos}
               onAddWeightEntry={onAddWeightEntry}
               onAddBioimpedance={onAddBioimpedance}
+              onAddPhoto={onAddEvolutionPhoto}
+              onDeletePhoto={onDeleteEvolutionPhoto}
             />
           </motion.div>
         )}
@@ -1345,9 +1356,8 @@ export function ProfileTab({
                   return (
                     <div
                       key={notif.id}
-                      className={`glass-surface rounded-2xl p-3.5 ${
-                        !notif.lida ? 'border-[#DC2626]/50' : ''
-                      }`}
+                      className={`glass-surface rounded-2xl p-3.5 ${!notif.lida ? 'border-[#DC2626]/50' : ''
+                        }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

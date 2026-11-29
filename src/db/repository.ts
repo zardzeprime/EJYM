@@ -1,4 +1,4 @@
-import { desc, eq, or } from 'drizzle-orm';
+import { and, desc, eq, or } from 'drizzle-orm';
 import { ensureDatabaseSchema, getDb, getSqlClient } from './index.ts';
 import type { ConsultancyStatus, DiagnosticOnboarding } from '../types/app.ts';
 import {
@@ -7,6 +7,7 @@ import {
   bibliotecaExercicios,
   curiosidadesTreino,
   fichasTreino,
+  fotosEvolucao,
   historicoTreinos,
   leads,
   notificacoesTreinador,
@@ -771,4 +772,75 @@ export async function listAvaliacoesBioimpedancia(clientKey?: string, limit = 60
     .from(avaliacoesBioimpedancia)
     .orderBy(desc(avaliacoesBioimpedancia.dataIso))
     .limit(limit);
+}
+
+
+export async function saveFotoEvolucao(input: {
+  alunoId?: string | null;
+  clientKey: string;
+  fotoUrl: string;
+  angulo: 'Frente' | 'Costas' | 'Perfil';
+  pesoKg: number;
+  observacao?: string;
+  dataRegistro: string;
+}) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return null;
+
+  const [inserted] = await db
+    .insert(fotosEvolucao)
+    .values({
+      alunoId: toUuidOrNull(input.alunoId ?? input.clientKey),
+      clientKey: input.clientKey,
+      fotoUrl: input.fotoUrl,
+      angulo: input.angulo,
+      pesoKg: input.pesoKg,
+      observacao: input.observacao ?? '',
+      dataRegistro: input.dataRegistro,
+    })
+    .returning();
+  return inserted ?? null;
+}
+
+export async function listFotosEvolucao(clientKey: string, limit = 80) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return [];
+
+  const resolvedUuid = toUuidOrNull(clientKey);
+  return db
+    .select()
+    .from(fotosEvolucao)
+    .where(
+      resolvedUuid
+        ? or(eq(fotosEvolucao.alunoId, resolvedUuid), eq(fotosEvolucao.clientKey, clientKey))
+        : eq(fotosEvolucao.clientKey, clientKey)
+    )
+    .orderBy(desc(fotosEvolucao.dataRegistro), desc(fotosEvolucao.createdAt))
+    .limit(limit);
+}
+
+export async function deleteFotoEvolucao(id: number, ownerClientKey: string, isTrainer = false) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return false;
+
+  if (isTrainer) {
+    await db.delete(fotosEvolucao).where(eq(fotosEvolucao.id, id));
+    return true;
+  }
+
+  const resolvedUuid = toUuidOrNull(ownerClientKey);
+  await db
+    .delete(fotosEvolucao)
+    .where(
+      and(
+        eq(fotosEvolucao.id, id),
+        resolvedUuid
+          ? or(eq(fotosEvolucao.alunoId, resolvedUuid), eq(fotosEvolucao.clientKey, ownerClientKey))
+          : eq(fotosEvolucao.clientKey, ownerClientKey)
+      )
+    );
+  return true;
 }

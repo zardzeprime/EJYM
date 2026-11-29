@@ -4,13 +4,20 @@ import {
   ArrowRight,
   Check,
   Clock,
+  Download,
+  Eye,
   Play,
+  Smartphone,
   Target,
   TrendingUp,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
 import { ConsultancyCtaCard } from '../ConsultancyCtaCard.tsx';
-import type { ConsultationCategoryId } from '../../config/contact.ts';
+import {
+  EGYM_APK_DOWNLOAD_URL,
+  EGYM_APK_FILENAME,
+  type ConsultationCategoryId,
+} from '../../config/contact.ts';
 import type {
   BodyWeightEntry,
   TabId,
@@ -139,7 +146,7 @@ export function HomeDashboardTab({
     >
       {/* Saudação Limpa & 2 Indicadores Funcionais */}
       <motion.section variants={STAGGER_ITEM} className="space-y-3 pt-1">
-        <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-[#FAFAFA]">
+        <h1 className="truncate text-[22px] font-semibold tracking-[-0.02em] text-[#FAFAFA] md:text-2xl">
           {getGreeting()}, {firstName}
         </h1>
 
@@ -179,10 +186,12 @@ export function HomeDashboardTab({
         </div>
       </motion.section>
 
+      {/* Grid Híbrido: 1 coluna no Mobile | 2 colunas (7/5) no Desktop */}
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-start">
       {/* 1. Card Hero do Treino do Dia */}
       {activeDivision && (
-        <motion.section variants={STAGGER_ITEM}>
-          <SpotlightCard accent="crimson" className="p-5">
+        <motion.section variants={STAGGER_ITEM} className="md:col-span-7">
+          <SpotlightCard accent="crimson" className="p-5 md:p-6">
             <div className="flex items-center justify-between gap-2">
               <span className="font-numeric text-[11px] font-semibold uppercase tracking-[0.12em] text-[#DC2626]">
                 Treino {activeDivision.code}
@@ -220,6 +229,7 @@ export function HomeDashboardTab({
               </div>
             </div>
 
+            {/* Mobile (< 768px): Execução ao vivo liberada */}
             <motion.button
               type="button"
               whileTap={{ scale: 0.975 }}
@@ -227,17 +237,60 @@ export function HomeDashboardTab({
                 triggerHaptic(12);
                 onOpenDivision(activeDivision.id);
               }}
-              className="btn-crimson-accent mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold"
+              className="btn-crimson-accent mt-5 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold md:hidden"
             >
               <Play className="h-4 w-4 fill-current" />
               {todaySetStats.completed > 0 ? 'Continuar Treino' : 'Iniciar Treino'}
             </motion.button>
+
+            {/* Desktop (>= 768px): Trava Inteligente de Execução + Acesso à Ficha & APK */}
+            <div className="mt-5 hidden rounded-2xl border border-[#DC2626]/28 bg-[#09090B]/85 p-4 md:block">
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/20 text-[#DC2626]">
+                  <Smartphone className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[#FAFAFA]">
+                    Execução em tempo real disponível no App Mobile
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
+                    Abra o EGYM no seu celular para cronometrar suas séries na academia.
+                    No computador, você pode visualizar fichas, GIFs biomecânicos e montar
+                    novos treinos.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                <a
+                  href={EGYM_APK_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-crimson-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Baixar {EGYM_APK_FILENAME}
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic(10);
+                    onOpenDivision(activeDivision.id);
+                  }}
+                  className="btn-metallic-secondary inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-medium"
+                >
+                  <Eye className="h-3.5 w-3.5 text-[#DC2626]" />
+                  Ver Ficha e GIFs
+                </button>
+              </div>
+            </div>
           </SpotlightCard>
         </motion.section>
       )}
 
       {/* 2. Resumo Visual da Semana (Constância + Atalho limpo para Histórico & Evolução) */}
-      <motion.section variants={STAGGER_ITEM}>
+      <motion.section variants={STAGGER_ITEM} className="md:col-span-5">
         <SpotlightCard className="p-5">
           <div className="flex items-center justify-between gap-2">
             <div>
@@ -300,20 +353,18 @@ export function HomeDashboardTab({
                   className="flex flex-col items-center gap-2"
                 >
                   <span
-                    className={`text-[11px] font-medium ${
-                      isToday ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
-                    }`}
+                    className={`text-[11px] font-medium ${isToday ? 'text-[#FAFAFA]' : 'text-[#A1A1AA]'
+                      }`}
                   >
                     {day.shortLabel}
                   </span>
                   <span
-                    className={`font-numeric flex h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 items-center justify-center rounded-full border text-xs font-semibold transition-all ${
-                      done
-                        ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.42)]'
-                        : isToday
-                          ? 'border-white/40 bg-[#18181E] text-[#FAFAFA]'
-                          : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
-                    }`}
+                    className={`font-numeric flex h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 items-center justify-center rounded-full border text-xs font-semibold transition-all ${done
+                      ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.42)]'
+                      : isToday
+                        ? 'border-white/40 bg-[#18181E] text-[#FAFAFA]'
+                        : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                      }`}
                   >
                     {done ? (
                       <Check className="h-4 w-4" strokeWidth={2.6} />
@@ -351,6 +402,7 @@ export function HomeDashboardTab({
           </div>
         </SpotlightCard>
       </motion.section>
+      </div>
 
       {/* 3. Card Discreto de Consultoria (CTA) no Rodapé */}
       <motion.section variants={STAGGER_ITEM}>

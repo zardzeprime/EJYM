@@ -5,6 +5,8 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { AppHeader } from './components/AppHeader.tsx';
 import { AppSplash } from './components/AppSplash.tsx';
 import { BottomTabBar } from './components/BottomTabBar.tsx';
+import { DesktopSidebar } from './components/DesktopSidebar.tsx';
+import { EvolutionView } from './components/EvolutionView.tsx';
 import { RestTimerPill } from './components/RestTimerPill.tsx';
 import {
   AddExerciseModal,
@@ -46,9 +48,11 @@ import {
 import {
   checkBackendHealth,
   createLibraryExerciseOnServer,
+  deleteEvolutionPhotoOnServer,
   fetchBioimpedanceFromServer,
   fetchCuriositiesFromServer,
   fetchDivisionsFromServer,
+  fetchEvolutionPhotosFromServer,
   fetchExerciseLibraryFromServer,
   fetchHistoryFromServer,
   fetchLeadsFromServer,
@@ -82,6 +86,7 @@ import type {
   BodyWeightEntry,
   ConsultationLead,
   DiagnosticOnboarding,
+  EvolutionPhotoEntry,
   ExerciseLibraryItem,
   RestTimerState,
   SavedRoteiro,
@@ -136,6 +141,9 @@ export function App() {
   );
   const [bioAssessments, setBioAssessments] = useState<BioimpedanceAssessment[]>(() =>
     localStore.loadBioimpedance()
+  );
+  const [evolutionPhotos, setEvolutionPhotos] = useState<EvolutionPhotoEntry[]>(() =>
+    localStore.loadEvolutionPhotos()
   );
   const [trainerStudents, setTrainerStudents] = useState<StudentSummary[]>([]);
   const [curiosities, setCuriosities] = useState<TrainingCuriosity[]>(() =>
@@ -261,6 +269,9 @@ export function App() {
   useEffect(() => {
     if (authSession) localStore.saveBioimpedance(bioAssessments);
   }, [authSession, bioAssessments]);
+  useEffect(() => {
+    if (authSession) localStore.saveEvolutionPhotos(evolutionPhotos);
+  }, [authSession, evolutionPhotos]);
   useEffect(() => localStore.saveCuriosities(curiosities), [curiosities]);
   useEffect(() => {
     if (authSession) localStore.saveNotifications(notifications);
@@ -412,6 +423,7 @@ export function App() {
       setHistory(DEFAULT_WORKOUT_HISTORY);
       setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
       setBioAssessments(DEFAULT_BIOIMPEDANCE_ASSESSMENTS);
+      setEvolutionPhotos([]);
       setNotifications([]);
       setWorkoutRequests([]);
       setLeads([]);
@@ -514,6 +526,7 @@ export function App() {
           remoteRequests,
           remoteWeights,
           remoteBio,
+          remotePhotos,
           remoteLeads,
           remoteNotifs,
           remoteStudents,
@@ -526,6 +539,7 @@ export function App() {
           fetchWorkoutRequests(),
           fetchWeightEntriesFromServer(),
           fetchBioimpedanceFromServer(),
+          fetchEvolutionPhotosFromServer(),
           isTrainer ? fetchLeadsFromServer() : Promise.resolve(null),
           isTrainer ? fetchTrainerNotifications() : Promise.resolve(null),
           isTrainer ? fetchStudentsListForTrainer() : Promise.resolve(null),
@@ -561,6 +575,9 @@ export function App() {
         }
         if (remoteBio && remoteBio.length > 0) {
           setBioAssessments(remoteBio);
+        }
+        if (remotePhotos && remotePhotos.length > 0) {
+          setEvolutionPhotos(remotePhotos);
         }
         if (isTrainer && remoteLeads && remoteLeads.length > 0) setLeads(remoteLeads);
         if (isTrainer && remoteNotifs && remoteNotifs.length > 0) {
@@ -1205,6 +1222,53 @@ export function App() {
     [showToast]
   );
 
+  const handleAddEvolutionPhoto = useCallback(
+    async (entry: Omit<EvolutionPhotoEntry, 'id' | 'createdAt' | 'synced'>) => {
+      const res = await syncOrQueue('/api/fotos-evolucao', {
+        fotoUrl: entry.fotoUrl,
+        angulo: entry.angulo,
+        pesoKg: entry.pesoKg,
+        observacao: entry.observacao,
+        dataRegistro: entry.dataRegistro,
+      });
+      setPendingSyncCount(res.pendingCount);
+
+      const created: EvolutionPhotoEntry = {
+        ...entry,
+        id: `foto-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        synced: res.synced,
+      };
+      setEvolutionPhotos((prev) => [created, ...prev]);
+
+      if (res.synced) {
+        void fetchEvolutionPhotosFromServer().then((fresh) => {
+          if (fresh && fresh.length > 0) {
+            setEvolutionPhotos(fresh);
+          }
+        });
+      }
+
+      showToast(
+        res.synced
+          ? 'Foto de evolução registrada no Supabase!'
+          : 'Foto de evolução salva no dispositivo.'
+      );
+    },
+    [showToast]
+  );
+
+  const handleDeleteEvolutionPhoto = useCallback(
+    (id: string) => {
+      setEvolutionPhotos((prev) => prev.filter((item) => item.id !== id));
+      if (/^\d+$/.test(id)) {
+        void deleteEvolutionPhotoOnServer(id);
+      }
+      showToast('Foto removida da galeria de evolução.');
+    },
+    [showToast]
+  );
+
   const handleTrainerLaunchBioimpedance = useCallback(
     async (input: {
       targetClientKey: string;
@@ -1300,6 +1364,7 @@ export function App() {
     setHistory(DEFAULT_WORKOUT_HISTORY);
     setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
     setBioAssessments(DEFAULT_BIOIMPEDANCE_ASSESSMENTS);
+    setEvolutionPhotos([]);
     setTrainerStudents([]);
     setNotifications(DEFAULT_TRAINER_NOTIFICATIONS);
     setWorkoutRequests(DEFAULT_WORKOUT_REQUESTS);
@@ -1442,7 +1507,21 @@ export function App() {
 
         <AppSplash />
 
-        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
+        {/* Sidebar Lateral Fixa Exclusiva para Navegador Desktop (viewport >= 768px) */}
+        <DesktopSidebar
+          activeTab={activeTab}
+          profile={{ ...profile, role: effectiveRole }}
+          health={health}
+          pendingSyncCount={pendingSyncCount}
+          isSyncing={isSyncing}
+          unreadNotificationsCount={unreadNotificationsCount}
+          photosCount={evolutionPhotos.length}
+          onSelectTab={navigateToTab}
+          onSyncClick={() => void refreshHealthAndSync(true)}
+          onSignOut={() => void handleSignOut()}
+        />
+
+        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)] md:mx-0 md:max-w-none md:border-x-0 md:bg-transparent md:pl-[264px] md:shadow-none">
           <AppHeader
             profile={profile}
             health={health}
@@ -1460,7 +1539,7 @@ export function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -14 }}
                 transition={SPRING_NATIVE}
-                className="fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-5"
+                className="fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-5 md:left-[264px] md:right-0 md:max-w-[520px]"
                 style={{ top: 'calc(max(var(--sat), 0.5rem) + 4.1rem)' }}
               >
                 <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/45 px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
@@ -1480,15 +1559,16 @@ export function App() {
             )}
           </AnimatePresence>
 
-          {/* Conteúdo Principal com Transição Suave & Respiro Generoso (pb-28) */}
+          {/* Conteúdo Principal Adaptativo (Mobile 1 col + Desktop Dashboard amplo) */}
           <main
-            className="native-scroll flex-1 px-5 pt-4"
+            className="native-scroll flex-1 px-5 pt-4 md:px-8 md:pt-8 md:pb-12"
             style={{
               paddingBottom: restTimer.isOpen
                 ? 'calc(max(var(--sab), 0.75rem) + 11.2rem)'
                 : 'calc(max(var(--sab), 0.75rem) + 7rem)',
             }}
           >
+            <div className="mx-auto w-full md:max-w-[1140px]">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={pathname}
@@ -1513,6 +1593,10 @@ export function App() {
                       navigateToTab(tab);
                     }}
                     onOpenProfileSection={(section) => {
+                      if (section === 'evolution') {
+                        navigateToTab('evolution');
+                        return;
+                      }
                       setProfileSubView(section);
                       navigate('/profile');
                     }}
@@ -1533,6 +1617,7 @@ export function App() {
                     history={history}
                     weightEntries={weightEntries}
                     bioAssessments={bioAssessments}
+                    evolutionPhotos={evolutionPhotos}
                     sessionElapsedSeconds={sessionElapsedSeconds}
                     isSessionTimerRunning={isSessionTimerRunning}
                     onToggleSessionTimer={() =>
@@ -1561,9 +1646,33 @@ export function App() {
                     onInspectExercise={setInspectedExercise}
                     onAddWeightEntry={handleAddWeightEntry}
                     onAddBioimpedance={handleAddBioimpedance}
+                    onAddEvolutionPhoto={handleAddEvolutionPhoto}
+                    onDeleteEvolutionPhoto={handleDeleteEvolutionPhoto}
                     onStartRestTimer={startRestTimer}
                     onTrackWhatsAppClick={handleTrackWhatsAppClick}
                   />
+                )}
+
+                {activeTab === 'evolution' && (
+                  <div className="space-y-6">
+                    <div className="pt-1">
+                      <h1 className="text-xl font-semibold text-[#FAFAFA] md:text-2xl">
+                        Evolução &amp; Fotos
+                      </h1>
+                    </div>
+                    <EvolutionView
+                      profile={profile}
+                      history={history}
+                      weightEntries={weightEntries}
+                      bioAssessments={bioAssessments}
+                      photos={evolutionPhotos}
+                      initialLevel="photos"
+                      onAddWeightEntry={handleAddWeightEntry}
+                      onAddBioimpedance={handleAddBioimpedance}
+                      onAddPhoto={handleAddEvolutionPhoto}
+                      onDeletePhoto={handleDeleteEvolutionPhoto}
+                    />
+                  </div>
                 )}
 
                 {activeTab === 'explore' && (
@@ -1595,6 +1704,7 @@ export function App() {
                     history={history}
                     weightEntries={weightEntries}
                     bioAssessments={bioAssessments}
+                    evolutionPhotos={evolutionPhotos}
                     trainerStudents={trainerStudents}
                     notifications={notifications}
                     workoutRequests={workoutRequests}
@@ -1609,6 +1719,8 @@ export function App() {
                     onSaveProfile={handleSaveProfile}
                     onAddWeightEntry={handleAddWeightEntry}
                     onAddBioimpedance={handleAddBioimpedance}
+                    onAddEvolutionPhoto={handleAddEvolutionPhoto}
+                    onDeleteEvolutionPhoto={handleDeleteEvolutionPhoto}
                     onTrainerLaunchBioimpedance={handleTrainerLaunchBioimpedance}
                     onMarkNotificationRead={(id) => {
                       setNotifications((prev) =>
@@ -1633,6 +1745,7 @@ export function App() {
                 )}
               </motion.div>
             </AnimatePresence>
+            </div>
           </main>
 
           {/* Cronômetro Flutuante de Descanso */}

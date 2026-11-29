@@ -7,6 +7,7 @@ import { checkDatabaseConnection } from './src/db/index.ts';
 import {
   createLead,
   createNotificacaoTreinador,
+  deleteFotoEvolucao,
   getAlunoByKey,
   insertCuriosidades,
   listAlunosResumo,
@@ -14,6 +15,7 @@ import {
   listBibliotecaExercicios,
   listCuriosidades,
   listFichasTreino,
+  listFotosEvolucao,
   listHistoricoTreinos,
   listLeads,
   listNotificacoesTreinador,
@@ -23,6 +25,7 @@ import {
   markNotificacaoLida,
   saveAvaliacaoBioimpedancia,
   saveFichaTreino,
+  saveFotoEvolucao,
   saveHistoricoTreino,
   saveRegistroPeso,
   saveRoteiro,
@@ -247,7 +250,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const dbStatus = await checkDatabaseConnection();
     res.json({
       ok: true,
-      app: 'EGYM by EJ Consultoria V5',
+      app: 'EGYM by EJ Consultoria V6',
       database: dbStatus.connected ? 'supabase-connected' : 'local-fallback',
       auth: isServerAuthConfigured(options.authOptions?.supabaseUrl)
         ? 'supabase-jwks'
@@ -948,6 +951,91 @@ export function createApp(options: CreateAppOptions = {}): Express {
     } catch (error) {
       console.error('[API] POST /api/bioimpedancia failed:', error);
       res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  // ===================== EVOLUÇÃO VISUAL POR FOTOS (PROTEGIDO) =====================
+  app.get('/api/fotos-evolucao', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const queryKey = sanitize(req.query.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
+    try {
+      const rows = await listFotosEvolucao(targetKey, 80);
+      res.json({
+        fotos: rows.map((r) => ({
+          id: String(r.id),
+          alunoId: r.alunoId ?? r.clientKey,
+          fotoUrl: r.fotoUrl,
+          angulo:
+            r.angulo === 'Costas' || r.angulo === 'Perfil' ? r.angulo : 'Frente',
+          pesoKg: r.pesoKg,
+          observacao: r.observacao || undefined,
+          dataRegistro: r.dataRegistro,
+          createdAt: new Date(r.createdAt).toISOString(),
+          synced: true,
+        })),
+        synced: true,
+      });
+    } catch {
+      res.json({ fotos: [], synced: false });
+    }
+  });
+
+  app.post('/api/fotos-evolucao', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const rawUrl = typeof req.body?.fotoUrl === 'string' ? req.body.fotoUrl.trim() : '';
+    const isAllowedPhoto =
+      /^https?:\/\/.+/i.test(rawUrl) ||
+      /^data:image\/(jpeg|jpg|png|webp);base64,[a-zA-Z0-9+/=]+$/i.test(rawUrl);
+
+    if (!isAllowedPhoto || rawUrl.length > 3_500_000) {
+      res.status(400).json({ error: 'Foto inválida ou acima do tamanho permitido.' });
+      return;
+    }
+
+    const pesoKg = Number(req.body?.pesoKg);
+    if (!Number.isFinite(pesoKg) || pesoKg < 25 || pesoKg > 280) {
+      res.status(400).json({ error: 'Peso corporal inválido.' });
+      return;
+    }
+
+    const rawAngle = sanitize(req.body?.angulo, 20);
+    const angulo: 'Frente' | 'Costas' | 'Perfil' =
+      rawAngle === 'Costas' || rawAngle === 'Perfil' ? rawAngle : 'Frente';
+    const dataRegistro =
+      sanitize(req.body?.dataRegistro, 20) || new Date().toISOString().slice(0, 10);
+    const observacao = sanitize(req.body?.observacao, 240);
+
+    try {
+      const saved = await saveFotoEvolucao({
+        alunoId: auth.userId,
+        clientKey: auth.userId,
+        fotoUrl: rawUrl,
+        angulo,
+        pesoKg: Number(pesoKg.toFixed(1)),
+        observacao,
+        dataRegistro,
+      });
+      res.status(201).json({ synced: Boolean(saved), id: saved ? String(saved.id) : null });
+    } catch (error) {
+      console.error('[API] POST /api/fotos-evolucao failed:', error);
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  app.delete('/api/fotos-evolucao/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const id = Number.parseInt(String(req.params.id), 10);
+    if (!Number.isInteger(id)) {
+      res.status(400).json({ error: 'ID de foto inválido.' });
+      return;
+    }
+    try {
+      const ok = await deleteFotoEvolucao(id, auth.userId, auth.role === 'PROFISSIONAL');
+      res.json({ ok });
+    } catch {
+      res.json({ ok: false });
     }
   });
 

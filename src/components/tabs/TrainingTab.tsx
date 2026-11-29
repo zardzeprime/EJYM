@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
+  Download,
   Dumbbell,
   History,
   Minus,
@@ -14,6 +15,7 @@ import {
   PlayCircle,
   Plus,
   RotateCcw,
+  Smartphone,
   Timer,
   TrendingUp,
   Volume2,
@@ -27,7 +29,11 @@ import {
   findLibraryExercise,
   getDefaultGifForMuscleGroup,
 } from '../../data/exerciseLibrary.ts';
-import type { ConsultationCategoryId } from '../../config/contact.ts';
+import {
+  EGYM_APK_DOWNLOAD_URL,
+  EGYM_APK_FILENAME,
+  type ConsultationCategoryId,
+} from '../../config/contact.ts';
 import { triggerHaptic } from '../../lib/integrations.ts';
 import {
   ACCORDION_TRANSITION,
@@ -41,6 +47,7 @@ import {
 import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
+  EvolutionPhotoEntry,
   ExerciseItem,
   ExerciseLibraryItem,
   UserProfile,
@@ -56,6 +63,7 @@ interface TrainingTabProps {
   history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
   bioAssessments: BioimpedanceAssessment[];
+  evolutionPhotos: EvolutionPhotoEntry[];
   sessionElapsedSeconds: number;
   isSessionTimerRunning: boolean;
   onToggleSessionTimer: () => void;
@@ -78,6 +86,10 @@ interface TrainingTabProps {
   onAddBioimpedance: (
     assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
   ) => Promise<void>;
+  onAddEvolutionPhoto: (
+    entry: Omit<EvolutionPhotoEntry, 'id' | 'createdAt' | 'synced'>
+  ) => Promise<void>;
+  onDeleteEvolutionPhoto: (id: string) => void;
   onStartRestTimer: (seconds: number, label: string) => void;
   onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
 }
@@ -98,6 +110,7 @@ export function TrainingTab({
   history,
   weightEntries,
   bioAssessments,
+  evolutionPhotos,
   sessionElapsedSeconds,
   isSessionTimerRunning,
   onToggleSessionTimer,
@@ -113,6 +126,8 @@ export function TrainingTab({
   onInspectExercise,
   onAddWeightEntry,
   onAddBioimpedance,
+  onAddEvolutionPhoto,
+  onDeleteEvolutionPhoto,
   onStartRestTimer,
   onTrackWhatsAppClick,
 }: TrainingTabProps) {
@@ -299,8 +314,8 @@ export function TrainingTab({
             transition={PAGE_TRANSITION.transition}
             className="space-y-6"
           >
-            {/* Barra Compacta Fixa: Cronômetro da Sessão + Botão "+ Treino" */}
-            <div className="glass-surface sticky top-[3.9rem] z-30 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.68)]">
+            {/* Barra Compacta Fixa Mobile (< 768px): Cronômetro da Sessão + Botão "+ Treino" */}
+            <div className="glass-surface sticky top-[3.9rem] z-30 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.68)] md:hidden">
               <div className="flex min-w-0 items-center gap-2">
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${isSessionTimerRunning
@@ -383,6 +398,48 @@ export function TrainingTab({
                 >
                   <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
                   Treino
+                </motion.button>
+              </div>
+            </div>
+
+            {/* Banner Desktop (>= 768px): Trava Inteligente de Execução + Gestão de Fichas */}
+            <div className="glass-surface hidden items-center justify-between gap-4 rounded-2xl border-[#DC2626]/28 px-5 py-4 md:flex">
+              <div className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/20 text-[#DC2626]">
+                  <Smartphone className="h-5 w-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#FAFAFA]">
+                    Execução em tempo real disponível no App Mobile
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                    Abra o EGYM no seu celular para cronometrar suas séries na academia.
+                    No computador, visualize fichas, abra os GIFs biomecânicos e edite seus treinos.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={EGYM_APK_DOWNLOAD_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-crimson-accent inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Baixar {EGYM_APK_FILENAME}
+                </a>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    triggerHaptic(10);
+                    onOpenWorkoutManager('menu');
+                  }}
+                  className="btn-metallic-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
+                  + Treino
                 </motion.button>
               </div>
             </div>
@@ -470,7 +527,7 @@ export function TrainingTab({
                   </h2>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex shrink-0 items-center gap-1.5 md:hidden">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.94 }}
@@ -496,6 +553,10 @@ export function TrainingTab({
                     <RotateCcw className="h-3.5 w-3.5" />
                   </motion.button>
                 </div>
+                <span className="hidden shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/80 px-3 py-1.5 text-xs font-medium text-[#A1A1AA] md:inline-flex">
+                  <PlayCircle className="h-3.5 w-3.5 text-[#DC2626]" />
+                  Clique no exercício para ver GIF e biomecânica
+                </span>
               </div>
 
               <div className="mt-4">
@@ -518,13 +579,13 @@ export function TrainingTab({
               </div>
             </SpotlightCard>
 
-            {/* Lista Escalonada de Exercícios (Respirável + Título Clicável -> GIF + Biomecânica) */}
+            {/* Lista Escalonada de Exercícios (1 col Mobile | 2 cols Desktop + Título Clicável -> GIF + Biomecânica) */}
             <motion.div
               key={activeDivision.id}
               variants={STAGGER_CONTAINER}
               initial="hidden"
               animate="show"
-              className="space-y-3.5"
+              className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:items-start"
             >
               {activeDivision.exercises.map((exercise, exIndex) => {
                 const isOpen = effectiveExpandedId === exercise.id;
@@ -643,11 +704,11 @@ export function TrainingTab({
                               <PlayCircle className="h-4 w-4 shrink-0 text-[#DC2626]" />
                             </button>
 
-                            <div className="font-numeric grid grid-cols-[24px_1fr_104px_38px] items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                            <div className="font-numeric grid grid-cols-[24px_1fr_104px_38px] md:grid-cols-[24px_1fr_116px] items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
                               <span>#</span>
                               <span>Alvo</span>
                               <span className="text-center">Carga (kg)</span>
-                              <span className="text-center">OK</span>
+                              <span className="text-center md:hidden">OK</span>
                             </div>
 
                             <div className="space-y-2">
@@ -658,7 +719,7 @@ export function TrainingTab({
                                 return (
                                   <div
                                     key={setItem.setNumber}
-                                    className={`grid grid-cols-[24px_1fr_104px_38px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${setItem.completed
+                                    className={`grid grid-cols-[24px_1fr_104px_38px] md:grid-cols-[24px_1fr_116px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${setItem.completed
                                       ? 'border-[#DC2626]/40 bg-[#991B1B]/14'
                                       : 'border-white/[0.05] bg-[#09090B]/65'
                                       }`}
@@ -756,7 +817,7 @@ export function TrainingTab({
                                           setItem.setNumber
                                         );
                                       }}
-                                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 ${setItem.completed
+                                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 md:hidden ${setItem.completed
                                         ? `border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.48)] ${isPulsing ? 'animate-check-pulse' : ''
                                         }`
                                         : 'border-white/[0.08] bg-[#18181E] text-[#A1A1AA] hover:border-white/25'
@@ -790,11 +851,15 @@ export function TrainingTab({
                                   triggerHaptic(10);
                                   onStartRestTimer(exercise.restSeconds, exercise.name);
                                 }}
-                                className="font-numeric inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA]"
+                                className="font-numeric inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] md:hidden"
                               >
                                 <Timer className="h-3.5 w-3.5 text-[#DC2626]" />
                                 {exercise.restSeconds}s
                               </motion.button>
+                              <span className="font-numeric hidden items-center gap-1.5 text-[11px] text-[#A1A1AA] md:inline-flex">
+                                <Clock className="h-3.5 w-3.5 text-[#DC2626]" />
+                                Descanso sugerido: {exercise.restSeconds}s
+                              </span>
                             </div>
                           </div>
                         </motion.div>
@@ -805,8 +870,8 @@ export function TrainingTab({
               })}
             </motion.div>
 
-            {/* Nota + Botão "Finalizar Treino" */}
-            <SpotlightCard accent="crimson" className="p-5">
+            {/* Nota + Botão "Finalizar Treino" (Exclusivo Mobile / App Android) */}
+            <SpotlightCard accent="crimson" className="p-5 md:hidden">
               <label
                 htmlFor="session-notes"
                 className="block text-xs font-medium text-[#A1A1AA]"
@@ -871,8 +936,11 @@ export function TrainingTab({
               history={history}
               weightEntries={weightEntries}
               bioAssessments={bioAssessments}
+              photos={evolutionPhotos}
               onAddWeightEntry={onAddWeightEntry}
               onAddBioimpedance={onAddBioimpedance}
+              onAddPhoto={onAddEvolutionPhoto}
+              onDeletePhoto={onDeleteEvolutionPhoto}
             />
           </motion.div>
         )}

@@ -1,5 +1,13 @@
-const CACHE_NAME = 'ej-consultoria-app-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json', './favicon.svg', './logo-ej.png'];
+const CACHE_NAME = 'egym-app-v6';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.json',
+  './favicon.svg',
+  './logo-ej.png',
+  './icon-192.png',
+  './icon-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -12,6 +12,7 @@ import type { TabId } from '../types/app.ts';
 export type AppRoutePath =
   | '/'
   | '/training'
+  | '/evolution'
   | '/explore'
   | '/profile'
   | '/trainer'
@@ -26,6 +27,7 @@ const VALID_PATHS = new Set<string>([
   '/',
   '/home',
   '/training',
+  '/evolution',
   '/explore',
   '/profile',
   '/trainer',
@@ -72,6 +74,8 @@ export function tabToPath(tab: TabId): AppRoutePath {
   switch (tab) {
     case 'training':
       return '/training';
+    case 'evolution':
+      return '/evolution';
     case 'explore':
       return '/explore';
     case 'profile':
@@ -85,6 +89,8 @@ export function pathToTab(path: AppRoutePath): TabId {
   switch (path) {
     case '/training':
       return 'training';
+    case '/evolution':
+      return 'evolution';
     case '/explore':
       return 'explore';
     case '/profile':

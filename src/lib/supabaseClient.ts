@@ -669,3 +669,94 @@ export async function handleNativeOAuthCallbackUrl(
     };
   }
 }
+
+
+const EVOLUTION_PHOTOS_BUCKET = 'evolucao-fotos';
+
+async function compressImageToBlobAndDataUrl(
+  file: File,
+  maxEdge = 1280,
+  quality = 0.84
+): Promise<{ blob: Blob; dataUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Falha ao ler imagem selecionada.'));
+      el.src = objectUrl;
+    });
+
+    const scale = Math.min(1, maxEdge / Math.max(img.width || 1, img.height || 1));
+    const targetW = Math.max(1, Math.round(img.width * scale));
+    const targetH = Math.max(1, Math.round(img.height * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponível.');
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Falha ao comprimir imagem.'))),
+        'image/jpeg',
+        quality
+      );
+    });
+    return { blob, dataUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+/**
+ * Comprime a foto de evolução e envia ao bucket público `evolucao-fotos` no Supabase Storage.
+ * Caso o bucket/rede esteja indisponível, retorna a imagem comprimida em Data URL (offline-first).
+ */
+export async function uploadEvolutionPhotoToStorage(
+  file: File,
+  userId: string,
+  angle: string
+): Promise<{ url: string; uploadedToStorage: boolean }> {
+  const { blob, dataUrl } = await compressImageToBlobAndDataUrl(file);
+  const supabase = getSupabaseClient();
+  if (!supabase || (typeof navigator !== 'undefined' && !navigator.onLine)) {
+    return { url: dataUrl, uploadedToStorage: false };
+  }
+
+  try {
+    const cleanAngle = angle
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-');
+    const cleanOwner = (userId || 'atleta').replace(/[^a-zA-Z0-9_-]/g, '');
+    const storagePath = `${cleanOwner}/${Date.now()}-${cleanAngle || 'foto'}.jpg`;
+
+    const { error } = await supabase.storage
+      .from(EVOLUTION_PHOTOS_BUCKET)
+      .upload(storagePath, blob, {
+        contentType: 'image/jpeg',
+        cacheControl: '31536000',
+        upsert: false,
+      });
+
+    if (error) {
+      return { url: dataUrl, uploadedToStorage: false };
+    }
+
+    const { data } = supabase.storage
+      .from(EVOLUTION_PHOTOS_BUCKET)
+      .getPublicUrl(storagePath);
+
+    if (data?.publicUrl) {
+      return { url: data.publicUrl, uploadedToStorage: true };
+    }
+    return { url: dataUrl, uploadedToStorage: false };
+  } catch {
+    return { url: dataUrl, uploadedToStorage: false };
+  }
+}

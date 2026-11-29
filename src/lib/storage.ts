@@ -3,6 +3,7 @@ import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultationLead,
+  EvolutionPhotoEntry,
   ExerciseLibraryItem,
   SavedRoteiro,
   SyncQueueItem,
@@ -33,6 +34,7 @@ const KEYS = {
   history: 'egym_v2_history',
   weightEntries: 'egym_v2_weight_entries',
   bioimpedance: 'egym_v3_bioimpedance',
+  evolutionPhotos: 'egym_v6_evolution_photos',
   curiosities: 'egym_v2_curiosities',
   notifications: 'egym_v2_trainer_notifications',
   workoutRequests: 'egym_v2_workout_requests',
@@ -100,6 +102,11 @@ export const localStore = {
   saveBioimpedance: (items: BioimpedanceAssessment[]) =>
     writeJson(KEYS.bioimpedance, items.slice(0, 60)),
 
+  loadEvolutionPhotos: (): EvolutionPhotoEntry[] =>
+    readJson<EvolutionPhotoEntry[]>(KEYS.evolutionPhotos, []),
+  saveEvolutionPhotos: (items: EvolutionPhotoEntry[]) =>
+    writeJson(KEYS.evolutionPhotos, items.slice(0, 60)),
+
   loadCuriosities: (): TrainingCuriosity[] =>
     readJson(KEYS.curiosities, DEFAULT_CURIOSITIES),
   saveCuriosities: (items: TrainingCuriosity[]) =>
@@ -158,6 +165,7 @@ export const localStore = {
       KEYS.history,
       KEYS.weightEntries,
       KEYS.bioimpedance,
+      KEYS.evolutionPhotos,
       KEYS.notifications,
       KEYS.workoutRequests,
       KEYS.leads,

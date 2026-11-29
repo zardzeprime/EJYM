@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import {
   Activity,
   ArrowRight,
+  Camera,
   Dumbbell,
   Flame,
   Plus,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard.tsx';
+import { EvolutionPhotoGallery } from './EvolutionPhotoGallery.tsx';
 import { getTodayIso } from '../data/defaultData.ts';
 import { triggerHaptic } from '../lib/integrations.ts';
 import {
@@ -27,6 +29,7 @@ import {
 import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
+  EvolutionPhotoEntry,
   UserProfile,
   WorkoutHistoryEntry,
 } from '../types/app.ts';
@@ -36,10 +39,16 @@ interface EvolutionViewProps {
   history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
   bioAssessments: BioimpedanceAssessment[];
+  photos: EvolutionPhotoEntry[];
+  initialLevel?: 'basic' | 'bio' | 'photos';
   onAddWeightEntry: (weightKg: number, note: string, dateIso?: string) => void;
   onAddBioimpedance: (
     assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
   ) => Promise<void>;
+  onAddPhoto: (
+    entry: Omit<EvolutionPhotoEntry, 'id' | 'createdAt' | 'synced'>
+  ) => Promise<void>;
+  onDeletePhoto: (id: string) => void;
 }
 
 function getMonthKey(date: Date): string {
@@ -84,10 +93,14 @@ export function EvolutionView({
   history,
   weightEntries,
   bioAssessments,
+  photos,
+  initialLevel = 'basic',
   onAddWeightEntry,
   onAddBioimpedance,
+  onAddPhoto,
+  onDeletePhoto,
 }: EvolutionViewProps) {
-  const [level, setLevel] = useState<'basic' | 'bio'>('basic');
+  const [level, setLevel] = useState<'basic' | 'bio' | 'photos'>(initialLevel);
 
   const [weightFormOpen, setWeightFormOpen] = useState(false);
   const [weightInput, setWeightInput] = useState(profile.currentWeightKg.toFixed(1));
@@ -301,12 +314,13 @@ export function EvolutionView({
 
   return (
     <div className="space-y-6">
-      {/* Seletor 2 Níveis com layoutId */}
-      <div className="relative grid grid-cols-2 rounded-2xl border border-white/[0.06] bg-[#111115]/90 p-1">
+      {/* Seletor 3 Níveis com layoutId (Mês a Mês | Bioimpedância | Fotos) */}
+      <div className="relative grid grid-cols-3 rounded-2xl border border-white/[0.06] bg-[#111115]/90 p-1">
         {(
           [
             { id: 'basic' as const, label: 'Mês a Mês', icon: TrendingUp },
             { id: 'bio' as const, label: 'Bioimpedância', icon: Activity },
+            { id: 'photos' as const, label: 'Fotos', icon: Camera },
           ] as const
         ).map((item) => {
           const Icon = item.icon;
@@ -319,7 +333,7 @@ export function EvolutionView({
                 triggerHaptic(8);
                 setLevel(item.id);
               }}
-              className="relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium"
+              className="relative flex items-center justify-center gap-1.5 rounded-xl px-1.5 py-2.5 text-[11px] min-[390px]:text-xs font-medium"
             >
               {active && (
                 <motion.span
@@ -333,8 +347,13 @@ export function EvolutionView({
                   active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{item.label}</span>
+                {item.id === 'photos' && photos.length > 0 && (
+                  <span className="font-numeric hidden min-[400px]:inline rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10px]">
+                    {photos.length}
+                  </span>
+                )}
               </span>
             </button>
           );
@@ -350,7 +369,7 @@ export function EvolutionView({
             initial="hidden"
             animate="show"
             exit={PAGE_TRANSITION.exit}
-            className="space-y-6"
+            className="grid grid-cols-1 gap-5 md:grid-cols-2"
           >
             {/* 1. Evolução de Cargas por Exercício */}
             <motion.div variants={STAGGER_ITEM}>
@@ -638,7 +657,7 @@ export function EvolutionView({
             </motion.div>
 
             {/* 3. Volume Total Mensal */}
-            <motion.div variants={STAGGER_ITEM}>
+            <motion.div variants={STAGGER_ITEM} className="md:col-span-2">
               <SpotlightCard className="space-y-4 p-5">
                 <div className="flex items-center gap-2">
                   <Flame className="h-4 w-4 text-[#DC2626]" />
@@ -773,7 +792,10 @@ export function EvolutionView({
                   </motion.div>
                 )}
 
-                <motion.div variants={STAGGER_ITEM} className="grid grid-cols-2 gap-3">
+                <motion.div
+                  variants={STAGGER_ITEM}
+                  className="grid grid-cols-2 gap-3 md:grid-cols-3"
+                >
                   {[
                     {
                       label: 'Massa Muscular',
@@ -916,6 +938,7 @@ export function EvolutionView({
                   <p className="text-xs font-medium text-[#A1A1AA]">
                     Exames registrados ({sortedBio.length})
                   </p>
+                  <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {sortedBio.map((item) => (
                     <div
                       key={item.id}
@@ -949,6 +972,7 @@ export function EvolutionView({
                       </div>
                     </div>
                   ))}
+                  </div>
                 </motion.div>
               </>
             ) : (
@@ -965,6 +989,24 @@ export function EvolutionView({
                 </SpotlightCard>
               </motion.div>
             )}
+          </motion.div>
+        )}
+
+        {/* NÍVEL 3 — EVOLUÇÃO VISUAL POR FOTOS (ANTES & DEPOIS) */}
+        {level === 'photos' && (
+          <motion.div
+            key="evo-photos"
+            initial={PAGE_TRANSITION.initial}
+            animate={PAGE_TRANSITION.animate}
+            exit={PAGE_TRANSITION.exit}
+            transition={PAGE_TRANSITION.transition}
+          >
+            <EvolutionPhotoGallery
+              profile={profile}
+              photos={photos}
+              onAddPhoto={onAddPhoto}
+              onDeletePhoto={onDeletePhoto}
+            />
           </motion.div>
         )}
       </AnimatePresence>
