@@ -21,7 +21,8 @@ import {
   findLibraryExercise,
 } from '../data/exerciseLibrary.ts';
 import { buildWhatsAppUrl } from '../config/contact.ts';
-import { SPRING_NATIVE, triggerHaptic } from '../lib/integrations.ts';
+import { triggerHaptic } from '../lib/integrations.ts';
+import { SPRING_SHEET } from '../lib/motion.ts';
 import type {
   ExerciseItem,
   ExerciseLibraryItem,
@@ -282,13 +283,15 @@ export function WorkoutManagerModal({
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
-            transition={SPRING_NATIVE}
+            transition={SPRING_SHEET}
             onClick={(e) => e.stopPropagation()}
-            className="native-scroll relative max-h-[91dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] sm:rounded-3xl"
-            style={{ paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)' }}
+            className="native-scroll relative max-h-[91dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] sm:rounded-3xl"
+            style={{ paddingBottom: 'calc(max(var(--sab), 1.25rem) + 0.5rem)' }}
           >
             {/* Header sticky */}
-            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/[0.08] bg-[#111115]/95 px-4 py-3.5 backdrop-blur-md">
+            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#111115]/95 px-5 pt-2.5 pb-3.5 backdrop-blur-md">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+              <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {mode !== 'menu' && (
                   <button
@@ -321,13 +324,14 @@ export function WorkoutManagerModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181E] text-[#A1A1AA] hover:text-white active:scale-95"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white active:scale-95"
               >
                 <X className="h-4 w-4" />
               </button>
+              </div>
             </div>
 
-            <div className="p-4">
+            <div className="p-5">
               {/* MENU PRINCIPAL — 3 CAMINHOS COMPLETOS */}
               {mode === 'menu' && (
                 <div className="space-y-3">

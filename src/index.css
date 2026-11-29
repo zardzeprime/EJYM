@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Archivo", system-ui, -apple-system, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-obsidian: #09090B;
   --color-surface: #111115;
   --color-surface-elevated: #18181E;
-  --color-steel-border: rgba(255, 255, 255, 0.08);
+  --color-steel-border: rgba(255, 255, 255, 0.06);
   --color-pure: #FAFAFA;
   --color-silver: #A1A1AA;
   --color-crimson: #991B1B;
@@ -38,6 +38,8 @@
     overscroll-behavior-y: contain;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   h1,
@@ -45,6 +47,7 @@
   h3,
   h4 {
     font-family: var(--font-display);
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
@@ -60,23 +63,53 @@
   }
 }
 
-/* Artisanal Matte Graphite Surfaces with 1px Brushed-Steel Border */
+/* Precision Tabular Numbers for Loads, Timers & Calculators */
+.font-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Comfortable Reading Rhythm for Explanations & Editorial Science */
+.prose-reading {
+  line-height: 1.65;
+  letter-spacing: -0.005em;
+}
+
+/* Artisanal Matte Graphite Surfaces with Subtle 1px Brushed-Steel Dividers */
 .glass-surface {
   background: rgba(17, 17, 21, 0.9);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .surface-elevated {
-  background: #18181E;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(24, 24, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .glass-bar {
-  background: rgba(17, 17, 21, 0.92);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(14, 14, 18, 0.88);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+}
+
+/* Subtle Crimson Check Pulse Animation */
+@keyframes crimson-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.52);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(220, 38, 38, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(220, 38, 38, 0);
+  }
+}
+
+.animate-check-pulse {
+  animation: crimson-pulse-ring 480ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Native Scroll Containers */

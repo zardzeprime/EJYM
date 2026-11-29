@@ -11,7 +11,12 @@ import {
 } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard.tsx';
 import { getTodayIso } from '../data/defaultData.ts';
-import { SPRING_NATIVE, triggerHaptic } from '../lib/integrations.ts';
+import { triggerHaptic } from '../lib/integrations.ts';
+import {
+  PAGE_TRANSITION,
+  STAGGER_CONTAINER,
+  STAGGER_ITEM,
+} from '../lib/motion.ts';
 import type { WorkoutHistoryEntry } from '../types/app.ts';
 
 interface HistoryViewProps {
@@ -37,10 +42,6 @@ function formatTimeBr(isoTimestamp: string): string {
   }
 }
 
-/**
- * Calcula a sequência atual (streak) de dias de constância:
- * conta dias treinados consecutivos a partir de hoje/ontem, ou tolerância de 1 dia de descanso ativo.
- */
 function calculateStreak(history: WorkoutHistoryEntry[]): number {
   const uniqueDates = Array.from(new Set(history.map((h) => h.dateIso))).sort((a, b) =>
     b.localeCompare(a)
@@ -69,13 +70,13 @@ function calculateStreak(history: WorkoutHistoryEntry[]): number {
 }
 
 /**
- * Tela 1 dedicada: HISTÓRICO (Calendário Mensal Interativo, Streak & Sessões por Dia)
+ * Tela 1 dedicada: HISTÓRICO V4 (Calendário Mensal Interativo, Streak & Sessões por Dia)
  */
 export function HistoryView({ history }: HistoryViewProps) {
   const todayIso = getTodayIso();
   const now = new Date();
   const [viewYear, setViewYear] = useState(now.getFullYear());
-  const [viewMonth, setViewMonth] = useState(now.getMonth()); // 0-indexed
+  const [viewMonth, setViewMonth] = useState(now.getMonth());
 
   const sessionsByDate = useMemo(() => {
     const map = new Map<string, WorkoutHistoryEntry[]>();
@@ -97,14 +98,13 @@ export function HistoryView({ history }: HistoryViewProps) {
     [history, monthPrefix]
   );
 
-  // Dia selecionado no calendário (inicia no treino mais recente do mês atual)
   const [selectedDateIso, setSelectedDateIso] = useState<string>(
     () => monthSessions[0]?.dateIso ?? todayIso
   );
 
   const monthCalendar = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1);
-    const firstWeekday = firstDay.getDay(); // 0=Dom..6=Sáb
+    const firstWeekday = firstDay.getDay();
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const label = firstDay.toLocaleDateString('pt-BR', {
       month: 'long',
@@ -140,7 +140,6 @@ export function HistoryView({ history }: HistoryViewProps) {
   }, [viewYear, viewMonth, monthPrefix, sessionsByDate, todayIso]);
 
   const streakCount = useMemo(() => calculateStreak(history), [history]);
-
   const isCurrentMonth =
     viewYear === now.getFullYear() && viewMonth === now.getMonth();
 
@@ -162,199 +161,206 @@ export function HistoryView({ history }: HistoryViewProps) {
   const selectedDaySessions = sessionsByDate.get(selectedDateIso) ?? [];
 
   return (
-    <div className="space-y-4">
-      {/* KPIs de Disciplina: Dias no Mês & Sequência (Streak) */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="glass-surface rounded-2xl p-3.5">
-          <span className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+    <motion.div
+      variants={STAGGER_CONTAINER}
+      initial="hidden"
+      animate="show"
+      className="space-y-6"
+    >
+      {/* KPIs de Disciplina */}
+      <motion.div variants={STAGGER_ITEM} className="grid grid-cols-2 gap-3">
+        <div className="glass-surface rounded-2xl p-5">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
             <CalendarDays className="h-3.5 w-3.5 text-[#DC2626]" />
-            Dias no Mês
+            Dias no mês
           </span>
-          <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums text-white">
+          <p className="font-numeric mt-2 text-2xl font-semibold text-[#FAFAFA]">
             {monthCalendar.trainedDaysCount}
-            <span className="ml-1 text-xs font-normal text-[#A1A1AA]">
+            <span className="ml-1.5 font-sans text-xs font-normal text-[#A1A1AA]">
               {monthCalendar.trainedDaysCount === 1 ? 'dia' : 'dias'}
             </span>
           </p>
         </div>
 
-        <div className="glass-surface rounded-2xl border-[#DC2626]/30 p-3.5">
-          <span className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
+        <div className="glass-surface rounded-2xl border-[#DC2626]/25 p-5">
+          <span className="flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
             <Flame className="h-3.5 w-3.5 text-[#DC2626]" />
-            Sequência (Streak)
+            Sequência
           </span>
-          <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums text-white">
+          <p className="font-numeric mt-2 text-2xl font-semibold text-[#FAFAFA]">
             {streakCount}
-            <span className="ml-1 text-xs font-normal text-[#A1A1AA]">
+            <span className="ml-1.5 font-sans text-xs font-normal text-[#A1A1AA]">
               {streakCount === 1 ? 'treino' : 'treinos'}
             </span>
           </p>
         </div>
-      </div>
+      </motion.div>
 
-      {/* Calendário Interativo Mensal com Navegação < Mês Ano > */}
-      <SpotlightCard className="p-4">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => shiftMonth(-1)}
-            aria-label="Mês anterior"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA] hover:border-white/25 active:scale-95"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+      {/* Calendário Interativo Mensal */}
+      <motion.div variants={STAGGER_ITEM}>
+        <SpotlightCard className="p-5">
+          <div className="flex items-center justify-between gap-2">
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => shiftMonth(-1)}
+              aria-label="Mês anterior"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA] hover:border-white/20"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </motion.button>
 
-          <h2 className="font-[family-name:var(--font-display)] text-sm font-bold capitalize text-[#FAFAFA]">
-            {monthCalendar.label}
-          </h2>
+            <h2 className="text-base font-semibold capitalize text-[#FAFAFA]">
+              {monthCalendar.label}
+            </h2>
 
-          <button
-            type="button"
-            disabled={isCurrentMonth}
-            onClick={() => shiftMonth(1)}
-            aria-label="Próximo mês"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA] hover:border-white/25 active:scale-95 disabled:opacity-35"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              disabled={isCurrentMonth}
+              onClick={() => shiftMonth(1)}
+              aria-label="Próximo mês"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA] hover:border-white/20 disabled:opacity-30"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </motion.button>
+          </div>
 
-        {/* Cabeçalho dos dias da semana */}
-        <div className="mt-3.5 grid grid-cols-7 gap-1 text-center font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#A1A1AA]">
-          {WEEKDAY_HEADERS.map((wd) => (
-            <span key={wd}>{wd}</span>
-          ))}
-        </div>
+          <div className="mt-5 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-[#A1A1AA]">
+            {WEEKDAY_HEADERS.map((wd) => (
+              <span key={wd}>{wd}</span>
+            ))}
+          </div>
 
-        {/* Grade de dias clicáveis */}
-        <div className="mt-1.5 grid grid-cols-7 gap-1.5">
-          {monthCalendar.cells.map((cell, idx) => {
-            if (cell.empty || !cell.iso) {
-              return <div key={`empty-${idx}`} className="h-10" />;
-            }
-            const trained = (cell.sessionsCount ?? 0) > 0;
-            const isSelected = cell.iso === selectedDateIso;
+          <div className="mt-2 grid grid-cols-7 gap-1.5">
+            {monthCalendar.cells.map((cell, idx) => {
+              if (cell.empty || !cell.iso) {
+                return <div key={`empty-${idx}`} className="h-10" />;
+              }
+              const trained = (cell.sessionsCount ?? 0) > 0;
+              const isSelected = cell.iso === selectedDateIso;
 
-            return (
-              <button
-                key={cell.iso}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setSelectedDateIso(cell.iso!);
-                }}
-                className={`relative flex h-10 flex-col items-center justify-center rounded-xl border font-[family-name:var(--font-mono)] text-xs font-semibold transition-all active:scale-95 ${
-                  isSelected
-                    ? 'border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.55)]'
-                    : trained
-                      ? 'border-[#DC2626]/65 bg-[#991B1B]/28 text-white'
-                      : cell.isToday
-                        ? 'border-white/35 bg-[#18181E] text-white'
-                        : 'border-white/[0.06] bg-[#09090B] text-[#A1A1AA]'
-                }`}
-              >
-                <span>{cell.dayNum}</span>
-                {trained && (
-                  <span
-                    className={`mt-0.5 h-1 w-1 rounded-full ${
-                      isSelected ? 'bg-white' : 'bg-[#DC2626]'
-                    }`}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
+              return (
+                <motion.button
+                  key={cell.iso}
+                  type="button"
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => {
+                    triggerHaptic(8);
+                    setSelectedDateIso(cell.iso!);
+                  }}
+                  className={`font-numeric relative flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-medium transition-all ${
+                    isSelected
+                      ? 'border-[#DC2626] bg-[#DC2626] font-semibold text-white shadow-[0_0_14px_rgba(220,38,38,0.48)]'
+                      : trained
+                        ? 'border-[#DC2626]/45 bg-[#991B1B]/22 text-white'
+                        : cell.isToday
+                          ? 'border-white/30 bg-[#18181E] text-white'
+                          : 'border-transparent bg-transparent text-[#A1A1AA] hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <span>{cell.dayNum}</span>
+                  {trained && (
+                    <span
+                      className={`mt-0.5 h-1 w-1 rounded-full ${
+                        isSelected ? 'bg-white' : 'bg-[#DC2626]'
+                      }`}
+                    />
+                  )}
+                </motion.button>
+              );
+            })}
+          </div>
+        </SpotlightCard>
+      </motion.div>
 
-        <p className="mt-3 text-center text-[11px] text-[#A1A1AA]">
-          Toque em um dia destacado para ver a ficha e as cargas utilizadas
-        </p>
-      </SpotlightCard>
-
-      {/* Detalhe da Data Selecionada (aparece imediatamente abaixo do calendário) */}
+      {/* Detalhe da Data Selecionada */}
       <AnimatePresence mode="wait">
         <motion.div
           key={selectedDateIso}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={SPRING_NATIVE}
-          className="space-y-3"
+          initial={PAGE_TRANSITION.initial}
+          animate={PAGE_TRANSITION.animate}
+          exit={PAGE_TRANSITION.exit}
+          transition={PAGE_TRANSITION.transition}
+          className="space-y-3.5"
         >
           <div className="flex items-center justify-between">
-            <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
-              Registro de {formatDateBr(selectedDateIso)}
+            <span className="font-numeric text-xs font-medium text-[#A1A1AA]">
+              {formatDateBr(selectedDateIso)}
             </span>
             {selectedDaySessions.length > 0 && (
-              <span className="font-[family-name:var(--font-mono)] text-[10px] font-semibold text-[#DC2626]">
-                {selectedDaySessions.length} sessão(ões)
+              <span className="font-numeric text-xs font-medium text-[#DC2626]">
+                {selectedDaySessions.length}{' '}
+                {selectedDaySessions.length === 1 ? 'sessão' : 'sessões'}
               </span>
             )}
           </div>
 
           {selectedDaySessions.length === 0 ? (
             <div className="glass-surface rounded-2xl p-5 text-center">
-              <p className="text-xs font-medium text-[#A1A1AA]">
+              <p className="text-xs text-[#A1A1AA]">
                 Nenhum treino registrado em{' '}
-                <strong className="text-white">{formatDateBr(selectedDateIso)}</strong>.
+                <strong className="font-numeric text-[#FAFAFA]">
+                  {formatDateBr(selectedDateIso)}
+                </strong>
+                .
               </p>
             </div>
           ) : (
             selectedDaySessions.map((session) => (
-              <SpotlightCard key={session.id} accent="crimson" className="space-y-3 p-4">
-                <div className="flex items-start justify-between gap-2">
+              <SpotlightCard key={session.id} accent="crimson" className="space-y-4 p-5">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md border border-[#DC2626]/55 bg-[#991B1B]/30 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold text-white">
-                        TREINO {session.divisionCode}
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-numeric font-semibold text-[#DC2626]">
+                        Treino {session.divisionCode}
                       </span>
-                      <span className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                        <Clock className="h-3 w-3 text-[#DC2626]" />
+                      <span className="font-numeric inline-flex items-center gap-1 text-[#A1A1AA]">
+                        <Clock className="h-3 w-3" />
                         {session.durationMinutes} min
                         {formatTimeBr(session.completedAt)
                           ? ` · ${formatTimeBr(session.completedAt)}`
                           : ''}
                       </span>
                     </div>
-                    <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-base font-bold text-white">
+                    <h3 className="mt-1 text-base font-semibold text-[#FAFAFA]">
                       {session.divisionTitle}
                     </h3>
                   </div>
 
-                  <div className="shrink-0 text-right">
-                    <span className="block font-[family-name:var(--font-mono)] text-xs font-bold tabular-nums text-white">
+                  <div className="font-numeric shrink-0 text-right">
+                    <span className="block text-sm font-semibold text-[#FAFAFA]">
                       {session.totalVolumeKg.toLocaleString('pt-BR')} kg
                     </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
+                    <span className="text-[11px] text-[#A1A1AA]">
                       {session.completedSets}/{session.totalSets} séries
                     </span>
                   </div>
                 </div>
 
                 {session.notes && (
-                  <p className="rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-[#A1A1AA]">
-                    <strong className="text-white">Nota: </strong>
+                  <p className="prose-reading rounded-xl bg-[#09090B]/75 px-3.5 py-2.5 text-xs text-[#A1A1AA]">
+                    <span className="font-medium text-[#FAFAFA]">Nota: </span>
                     {session.notes}
                   </p>
                 )}
 
-                {/* Lista de Exercícios e Cargas usadas naquele dia */}
-                <div className="space-y-2 border-t border-white/[0.08] pt-3">
-                  <p className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                    <Dumbbell className="h-3 w-3 text-[#DC2626]" />
-                    Exercícios &amp; Cargas do Dia
+                <div className="space-y-2.5 border-t border-white/[0.06] pt-4">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+                    <Dumbbell className="h-3.5 w-3.5 text-[#DC2626]" />
+                    Exercícios e cargas utilizadas
                   </p>
                   {session.exerciseSnapshots.map((snap) => (
                     <div
                       key={snap.exerciseId}
-                      className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3"
+                      className="rounded-xl bg-[#09090B]/70 px-3.5 py-3"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-bold text-white">
+                        <span className="truncate text-xs font-semibold text-[#FAFAFA]">
                           {snap.exerciseName}
                         </span>
-                        <span className="shrink-0 font-[family-name:var(--font-mono)] text-xs font-bold text-[#DC2626]">
-                          Máx {snap.maxLoadKg} kg
+                        <span className="font-numeric shrink-0 text-xs font-semibold text-[#DC2626]">
+                          {snap.maxLoadKg} kg
                         </span>
                       </div>
                       {snap.setsDetail && snap.setsDetail.length > 0 && (
@@ -362,7 +368,7 @@ export function HistoryView({ history }: HistoryViewProps) {
                           {snap.setsDetail.map((s) => (
                             <span
                               key={s.setNumber}
-                              className="rounded-md border border-white/[0.08] bg-[#18181E] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#FAFAFA]"
+                              className="font-numeric rounded-lg border border-white/[0.06] bg-[#18181E]/80 px-2 py-0.5 text-[10px] text-[#FAFAFA]/90"
                             >
                               S{s.setNumber}: {s.loadKg}kg ({s.targetReps})
                             </span>
@@ -378,53 +384,52 @@ export function HistoryView({ history }: HistoryViewProps) {
         </motion.div>
       </AnimatePresence>
 
-      {/* Lista resumida das sessões do mês selecionado */}
+      {/* Sessões do Mês */}
       {monthSessions.length > 0 && (
-        <section className="space-y-2 pt-1">
-          <p className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
-            <Layers className="h-3 w-3 text-[#DC2626]" />
+        <motion.section variants={STAGGER_ITEM} className="space-y-2.5">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+            <Layers className="h-3.5 w-3.5 text-[#DC2626]" />
             Sessões de {monthCalendar.label} ({monthSessions.length})
           </p>
           {monthSessions.map((entry) => {
             const active = entry.dateIso === selectedDateIso;
             return (
-              <button
+              <motion.button
                 key={entry.id}
                 type="button"
+                whileTap={{ scale: 0.98 }}
                 onClick={() => {
                   triggerHaptic(8);
                   setSelectedDateIso(entry.dateIso);
                 }}
-                className={`glass-surface flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-all active:scale-[0.985] ${
-                  active ? 'border-[#DC2626]/65 bg-[#991B1B]/12' : ''
+                className={`glass-surface flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition-colors ${
+                  active ? 'border-[#DC2626]/50 bg-[#991B1B]/12' : 'hover:border-white/[0.12]'
                 }`}
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] font-bold text-[#DC2626]">
+                  <div className="font-numeric flex items-center gap-2 text-[11px]">
+                    <span className="font-semibold text-[#DC2626]">
                       {formatDateBr(entry.dateIso)}
                     </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                      · Treino {entry.divisionCode}
-                    </span>
+                    <span className="text-[#A1A1AA]">· Treino {entry.divisionCode}</span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs font-bold text-white">
+                  <p className="mt-0.5 truncate text-sm font-medium text-[#FAFAFA]">
                     {entry.divisionTitle}
                   </p>
                 </div>
-                <div className="shrink-0 text-right font-[family-name:var(--font-mono)]">
-                  <span className="block text-xs font-bold text-white">
+                <div className="font-numeric shrink-0 text-right">
+                  <span className="block text-xs font-semibold text-[#FAFAFA]">
                     {entry.totalVolumeKg.toLocaleString('pt-BR')} kg
                   </span>
-                  <span className="text-[10px] text-[#A1A1AA]">
+                  <span className="text-[11px] text-[#A1A1AA]">
                     {entry.durationMinutes} min
                   </span>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
-        </section>
+        </motion.section>
       )}
-    </div>
+    </motion.div>
   );
 }

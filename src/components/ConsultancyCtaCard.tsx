@@ -1,4 +1,5 @@
-import { ArrowUpRight, Dumbbell, MessageCircle, ShieldCheck } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { ArrowUpRight, Dumbbell, MessageCircle } from 'lucide-react';
 import { LogoEJ } from './LogoEJ.tsx';
 import { SpotlightCard } from './SpotlightCard.tsx';
 import {
@@ -17,8 +18,7 @@ interface ConsultancyCtaCardProps {
 }
 
 /**
- * Componente reutilizável de Call to Action (CTA) da EJ Consultoria
- * posicionado estrategicamente na Home, Treinos e Perfil.
+ * Card discreto e elegante de CTA da EJ Consultoria (EGYM V4).
  */
 export function ConsultancyCtaCard({
   studentName,
@@ -31,46 +31,47 @@ export function ConsultancyCtaCard({
   const whatsappUrl = buildWhatsAppUrl(directMsg);
 
   return (
-    <SpotlightCard accent="crimson" className={compact ? 'p-3.5' : 'p-4'}>
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#DC2626]/35 bg-[#09090B]/90">
-          <LogoEJ variant="emblem" animated={false} className="scale-90" />
+    <SpotlightCard className="p-5">
+      <div className="flex items-center gap-3.5">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]">
+          <LogoEJ variant="emblem" animated={false} className="scale-[0.82]" />
         </div>
 
         <div className="min-w-0 flex-1">
-          <span className="inline-flex items-center gap-1 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[9px] font-semibold uppercase tracking-wider text-white">
-            <ShieldCheck className="h-3 w-3 text-[#DC2626]" />
-            Acompanhamento Individualizado
-          </span>
-
-          <h3 className="mt-1.5 font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
+          <p className="text-[11px] font-medium text-[#DC2626]">
+            Acompanhamento Individual
+          </p>
+          <h3 className="mt-0.5 text-[15px] font-semibold text-[#FAFAFA]">
             EJ Consultoria · Esdras Oliveira
           </h3>
-          <p className="mt-0.5 text-[11px] leading-relaxed text-[#A1A1AA]">
-            {compact
-              ? 'Personal Trainer, Periodização Científica e Biomecânica sob medida para o seu corpo.'
-              : EJ_MANIFESTO}
-          </p>
         </div>
       </div>
 
-      <div className="mt-3.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <button
+      <p className="prose-reading mt-3 text-xs text-[#A1A1AA]">
+        {compact
+          ? 'Periodização científica, ajustes de biomecânica e prescrição individualizada para o seu objetivo.'
+          : EJ_MANIFESTO}
+      </p>
+
+      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.975 }}
           onClick={() => {
             triggerHaptic(12);
             onRequestPersonalizedWorkout();
           }}
-          className="btn-metallic-primary flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-bold"
+          className="btn-metallic-primary flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
         >
           <Dumbbell className="h-3.5 w-3.5" />
-          Quero um Treino Personalizado
-        </button>
+          Solicitar Treino
+        </motion.button>
 
-        <a
+        <motion.a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
+          whileTap={{ scale: 0.975 }}
           onClick={() => {
             triggerHaptic(12);
             onTrackWhatsAppClick(
@@ -78,12 +79,12 @@ export function ConsultancyCtaCard({
               `CTA Direto WhatsApp · Objetivo: ${studentGoal}`
             );
           }}
-          className="btn-metallic-secondary flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold"
+          className="btn-metallic-secondary flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-medium"
         >
           <MessageCircle className="h-3.5 w-3.5 text-[#DC2626]" />
-          Falar com o EJ no WhatsApp
+          Falar no WhatsApp
           <ArrowUpRight className="h-3.5 w-3.5 text-[#A1A1AA]" />
-        </a>
+        </motion.a>
       </div>
     </SpotlightCard>
   );

@@ -60,6 +60,7 @@ import {
   playRestCompleteBeep,
   triggerHaptic,
 } from './lib/integrations.ts';
+import { PAGE_TRANSITION } from './lib/motion.ts';
 import { pathToTab, tabToPath, useRouter } from './lib/router.tsx';
 import { localStore } from './lib/storage.ts';
 import type {
@@ -1268,7 +1269,7 @@ export function App() {
 
         <AppSplash />
 
-        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-md flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
+        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)]">
           <AppHeader
             profile={profile}
             health={health}
@@ -1286,18 +1287,18 @@ export function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -14 }}
                 transition={SPRING_NATIVE}
-                className="fixed inset-x-0 z-50 mx-auto w-full max-w-md px-4"
-                style={{ top: 'calc(max(var(--sat), 0.5rem) + 4rem)' }}
+                className="fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-5"
+                style={{ top: 'calc(max(var(--sat), 0.5rem) + 4.1rem)' }}
               >
-                <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/60 px-3.5 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
+                <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/45 px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
                   <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-[#DC2626]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
                     {toast}
                   </span>
                   <button
                     type="button"
                     onClick={() => setToast(null)}
-                    className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]"
+                    className="font-numeric text-[11px] font-medium text-[#A1A1AA] hover:text-white"
                   >
                     OK
                   </button>
@@ -1306,22 +1307,22 @@ export function App() {
             )}
           </AnimatePresence>
 
-          {/* Conteúdo Principal com Física de Mola Calibrada */}
+          {/* Conteúdo Principal com Transição Suave & Respiro Generoso (pb-28) */}
           <main
-            className="native-scroll flex-1 px-4 pt-3"
+            className="native-scroll flex-1 px-5 pt-4"
             style={{
               paddingBottom: restTimer.isOpen
-                ? 'calc(max(var(--sab), 0.35rem) + 9.2rem)'
-                : 'calc(max(var(--sab), 0.35rem) + 5.2rem)',
+                ? 'calc(max(var(--sab), 0.75rem) + 11.2rem)'
+                : 'calc(max(var(--sab), 0.75rem) + 7rem)',
             }}
           >
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={pathname}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={SPRING_NATIVE}
+                initial={PAGE_TRANSITION.initial}
+                animate={PAGE_TRANSITION.animate}
+                exit={PAGE_TRANSITION.exit}
+                transition={PAGE_TRANSITION.transition}
               >
                 {activeTab === 'home' && (
                   <HomeDashboardTab

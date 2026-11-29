@@ -32,10 +32,10 @@ export function AppHeader({
 
   return (
     <header
-      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.08]"
+      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.06]"
       style={{ paddingTop: 'max(var(--sat), 0.5rem)' }}
     >
-      <div className="mx-auto flex h-14 w-full max-w-md items-center justify-between gap-2 px-4">
+      <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-2 px-5">
         <LogoEJ variant="header" animated />
 
         <div className="flex items-center gap-2 shrink-0">

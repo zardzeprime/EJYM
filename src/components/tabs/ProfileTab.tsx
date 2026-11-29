@@ -48,10 +48,15 @@ import {
 } from '../../config/contact.ts';
 import type { HealthStatus } from '../../lib/api.ts';
 import {
-  SPRING_NATIVE,
   downloadCalendarReminder,
   triggerHaptic,
 } from '../../lib/integrations.ts';
+import {
+  ACCORDION_TRANSITION,
+  STAGGER_CONTAINER,
+  STAGGER_ITEM,
+  SUBVIEW_TRANSITION,
+} from '../../lib/motion.ts';
 import type {
   BioimpedanceAssessment,
   BodyWeightEntry,
@@ -138,19 +143,20 @@ function SubScreenHeader({
 }) {
   return (
     <div className="flex items-center justify-between gap-2 pt-1">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <button
+      <div className="flex min-w-0 items-center gap-3">
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.95 }}
           onClick={() => {
             triggerHaptic(8);
             onBack();
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111115] px-3 text-xs font-semibold text-[#FAFAFA] transition-colors hover:border-white/20 active:scale-95"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#111115]/90 px-3 text-xs font-medium text-[#FAFAFA] transition-colors hover:border-white/20"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar
-        </button>
-        <h1 className="truncate font-[family-name:var(--font-display)] text-base font-bold text-[#FAFAFA]">
+        </motion.button>
+        <h1 className="truncate text-lg font-semibold text-[#FAFAFA]">
           {title}
         </h1>
       </div>
@@ -345,239 +351,205 @@ export function ProfileTab({
         {activeView === 'menu' && (
           <motion.div
             key="profile-menu"
-            initial={{ opacity: 0, x: -12 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -12 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4 pt-1"
+            variants={STAGGER_CONTAINER}
+            initial="hidden"
+            animate="show"
+            exit={{ opacity: 0, x: -10, transition: { duration: 0.18 } }}
+            className="space-y-6 pt-1"
           >
             {/* Topo da Tela: Cartão Resumo Limpo (Avatar, Nome, WhatsApp e Selo Discreto) */}
-            <SpotlightCard accent={isConsultancyActive ? 'crimson' : 'silver'} className="p-4">
-              <div className="flex items-center gap-3.5">
-                <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.12] bg-[#18181E] text-lg font-bold tracking-wider text-[#FAFAFA]">
-                  {profile.photoUrl ? (
-                    <img
-                      src={profile.photoUrl}
-                      alt={profile.displayName}
-                      referrerPolicy="no-referrer"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <span>{initials}</span>
-                  )}
-                </div>
-
-                <div className="min-w-0 flex-1">
-                  <h1 className="truncate font-[family-name:var(--font-display)] text-lg font-bold text-[#FAFAFA]">
-                    {profile.displayName}
-                  </h1>
-                  <p className="mt-0.5 flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-xs text-[#A1A1AA]">
-                    <Phone className="h-3 w-3 text-[#DC2626]" />
-                    <span className="truncate">
-                      {profile.whatsapp
-                        ? formatBrazilianPhone(profile.whatsapp)
-                        : 'WhatsApp não informado'}
-                    </span>
-                  </p>
-                  <div className="mt-2">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold ${
-                        isConsultancyActive
-                          ? 'border-[#DC2626]/55 bg-[#991B1B]/25 text-white'
-                          : 'border-white/[0.1] bg-[#09090B] text-[#A1A1AA]'
-                      }`}
-                    >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          isConsultancyActive ? 'bg-[#DC2626]' : 'bg-[#A1A1AA]'
-                        }`}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard accent={isConsultancyActive ? 'crimson' : 'silver'} className="p-5">
+                <div className="flex items-center gap-4">
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#18181E] text-lg font-semibold text-[#FAFAFA]">
+                    {profile.photoUrl ? (
+                      <img
+                        src={profile.photoUrl}
+                        alt={profile.displayName}
+                        referrerPolicy="no-referrer"
+                        className="h-full w-full object-cover"
                       />
-                      {isConsultancyActive
-                        ? 'Aluno Ativo EJ Consultoria'
-                        : 'Plano Livre'}
-                    </span>
+                    ) : (
+                      <span>{initials}</span>
+                    )}
                   </div>
-                </div>
-              </div>
-            </SpotlightCard>
 
-            {/* Lista de Navegação em Seções Isoladas */}
-            <nav aria-label="Seções do Perfil" className="space-y-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onChangeSubView('personal');
-                }}
-                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:border-white/20 active:scale-[0.985]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
-                    <User className="h-4 w-4 text-[#DC2626]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Meu Perfil &amp; Dados Pessoais
+                  <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-lg font-semibold text-[#FAFAFA]">
+                      {profile.displayName}
+                    </h1>
+                    <p className="font-numeric mt-1 flex items-center gap-1.5 text-xs text-[#A1A1AA]">
+                      <Phone className="h-3 w-3 text-[#DC2626]" />
+                      <span className="truncate">
+                        {profile.whatsapp
+                          ? formatBrazilianPhone(profile.whatsapp)
+                          : 'WhatsApp não informado'}
+                      </span>
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      Nome, foto, WhatsApp, senha e medidas
-                    </p>
+                    <div className="mt-2.5">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
+                          isConsultancyActive
+                            ? 'border-[#DC2626]/45 bg-[#991B1B]/22 text-white'
+                            : 'border-white/[0.06] bg-[#09090B]/80 text-[#A1A1AA]'
+                        }`}
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            isConsultancyActive ? 'bg-[#DC2626]' : 'bg-[#A1A1AA]'
+                          }`}
+                        />
+                        {isConsultancyActive
+                          ? 'Aluno Ativo EJ Consultoria'
+                          : 'Plano Livre'}
+                      </span>
+                    </div>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
-              </button>
+              </SpotlightCard>
+            </motion.div>
 
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onChangeSubView('consultancy');
-                }}
-                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl border-[#DC2626]/30 p-4 text-left transition-all hover:border-[#DC2626]/65 active:scale-[0.985]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/20 text-white">
-                    <Trophy className="h-4 w-4 text-[#DC2626]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Quero Acompanhamento
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      Consultoria EJ ·{' '}
-                      {isConsultancyActive
-                        ? 'Acompanhamento ativo'
-                        : 'Plano personalizado e WhatsApp'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#DC2626] transition-transform group-hover:translate-x-0.5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onChangeSubView('diagnostic');
-                }}
-                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:border-white/20 active:scale-[0.985]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
-                    <Brain className="h-4 w-4 text-[#DC2626]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Meu Diagnóstico
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      {profile.diagnostic
-                        ? `Questionário de 6 perguntas · ${profile.diagnostic.objetivoFisico}`
-                        : 'Responder questionário de 6 perguntas'}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onChangeSubView('history');
-                }}
-                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:border-white/20 active:scale-[0.985]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
-                    <CalendarDays className="h-4 w-4 text-[#DC2626]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Histórico
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      Calendário mensal, streak e treinos de cada dia
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  onChangeSubView('evolution');
-                }}
-                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:border-white/20 active:scale-[0.985]"
-              >
-                <div className="flex min-w-0 items-center gap-3.5">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
-                    <TrendingUp className="h-4 w-4 text-[#DC2626]" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Evolução
-                    </p>
-                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      Mês a mês (cargas, peso, volume) e Bioimpedância
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
-              </button>
+            {/* Lista Minimalista e Bem Espaçada das Seções Isoladas */}
+            <nav aria-label="Seções do Perfil" className="space-y-3">
+              {[
+                {
+                  id: 'personal' as const,
+                  title: 'Meu Perfil',
+                  sub: 'Nome, foto, WhatsApp, senha e medidas',
+                  icon: User,
+                  accent: false,
+                },
+                {
+                  id: 'consultancy' as const,
+                  title: 'Quero Acompanhamento',
+                  sub: isConsultancyActive
+                    ? 'Consultoria EJ · Acompanhamento ativo'
+                    : 'Consultoria EJ · Plano individual e WhatsApp',
+                  icon: Trophy,
+                  accent: true,
+                },
+                {
+                  id: 'diagnostic' as const,
+                  title: 'Meu Diagnóstico',
+                  sub: profile.diagnostic
+                    ? `6 perguntas · ${profile.diagnostic.objetivoFisico}`
+                    : 'Responder questionário de 6 perguntas',
+                  icon: Brain,
+                  accent: false,
+                },
+                {
+                  id: 'history' as const,
+                  title: 'Histórico',
+                  sub: 'Calendário mensal, sequência e treinos por dia',
+                  icon: CalendarDays,
+                  accent: false,
+                },
+                {
+                  id: 'evolution' as const,
+                  title: 'Evolução',
+                  sub: 'Mês a mês (cargas, peso, volume) e Bioimpedância',
+                  icon: TrendingUp,
+                  accent: false,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <motion.button
+                    key={item.id}
+                    variants={STAGGER_ITEM}
+                    type="button"
+                    whileTap={{ scale: 0.975 }}
+                    onClick={() => {
+                      triggerHaptic(8);
+                      onChangeSubView(item.id);
+                    }}
+                    className={`glass-surface group flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition-colors ${
+                      item.accent
+                        ? 'border-[#DC2626]/28 hover:border-[#DC2626]/55'
+                        : 'hover:border-white/[0.14]'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <span
+                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                          item.accent
+                            ? 'border-[#DC2626]/35 bg-[#991B1B]/20 text-white'
+                            : 'border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA]'
+                        }`}
+                      >
+                        <Icon className="h-4 w-4 text-[#DC2626]" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[15px] font-semibold text-[#FAFAFA]">
+                          {item.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                          {item.sub}
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight
+                      className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+                        item.accent ? 'text-[#DC2626]' : 'text-[#A1A1AA] group-hover:text-white'
+                      }`}
+                    />
+                  </motion.button>
+                );
+              })}
 
               {isTrainer && (
-                <button
+                <motion.button
+                  variants={STAGGER_ITEM}
                   type="button"
+                  whileTap={{ scale: 0.975 }}
                   onClick={() => {
                     triggerHaptic(8);
                     onChangeSubView('trainer');
                   }}
-                  className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl border-[#DC2626]/40 p-4 text-left transition-all hover:border-[#DC2626] active:scale-[0.985]"
+                  className="glass-surface group flex w-full items-center justify-between gap-3.5 rounded-2xl border-[#DC2626]/35 p-4 text-left transition-colors hover:border-[#DC2626]/70"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
-                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/50 bg-[#991B1B]/25 text-white">
+                    <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/25 text-white">
                       <Bell className="h-4 w-4 text-[#DC2626]" />
                       {unreadCount > 0 && (
-                        <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 font-[family-name:var(--font-mono)] text-[9px] font-bold text-white">
+                        <span className="font-numeric absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#DC2626] px-1 text-[9px] font-bold text-white">
                           {unreadCount}
                         </span>
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
+                      <p className="text-[15px] font-semibold text-[#FAFAFA]">
                         Painel do Treinador
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                      <p className="font-numeric mt-0.5 truncate text-xs text-[#A1A1AA]">
                         {unreadCount} alerta(s) · {workoutRequests.length} solicitação(ões) ·{' '}
                         {leads.length} lead(s)
                       </p>
                     </div>
                   </div>
                   <ChevronRight className="h-4 w-4 shrink-0 text-[#DC2626] transition-transform group-hover:translate-x-0.5" />
-                </button>
+                </motion.button>
               )}
             </nav>
 
             {/* Ação limpa de encerramento de sessão */}
-            <div className="pt-2">
-              <button
+            <motion.div variants={STAGGER_ITEM} className="pt-2">
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.975 }}
                 onClick={() => {
                   triggerHaptic(12);
                   onSignOut();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-[#111115] py-3 text-xs font-semibold text-[#A1A1AA] transition-colors hover:border-[#DC2626]/50 hover:text-white active:scale-[0.98]"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.06] bg-[#111115]/90 py-3.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-[#DC2626]/45 hover:text-white"
               >
                 <LogOut className="h-4 w-4 text-[#DC2626]" />
                 Sair da Conta
-              </button>
-              <p className="mt-3 text-center font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-[0.14em] text-[#A1A1AA]/65">
+              </motion.button>
+              <p className="mt-4 text-center text-[11px] font-medium text-[#A1A1AA]/55">
                 EGYM · by EJ Consultoria
               </p>
-            </div>
+            </motion.div>
           </motion.div>
         )}
 
@@ -585,11 +557,11 @@ export function ProfileTab({
         {activeView === 'personal' && (
           <motion.div
             key="profile-personal"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Dados Pessoais"
@@ -838,11 +810,11 @@ export function ProfileTab({
         {activeView === 'consultancy' && (
           <motion.div
             key="profile-consultancy"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Consultoria EJ"
@@ -968,11 +940,11 @@ export function ProfileTab({
         {activeView === 'diagnostic' && (
           <motion.div
             key="profile-diagnostic"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Meu Diagnóstico"
@@ -1106,11 +1078,11 @@ export function ProfileTab({
         {activeView === 'history' && (
           <motion.div
             key="profile-history"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Histórico"
@@ -1124,11 +1096,11 @@ export function ProfileTab({
         {activeView === 'evolution' && (
           <motion.div
             key="profile-evolution"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Evolução"
@@ -1149,11 +1121,11 @@ export function ProfileTab({
         {activeView === 'trainer' && isTrainer && (
           <motion.div
             key="profile-trainer"
-            initial={{ opacity: 0, x: 18 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 18 }}
-            transition={SPRING_NATIVE}
-            className="space-y-4"
+            initial={SUBVIEW_TRANSITION.initial}
+            animate={SUBVIEW_TRANSITION.animate}
+            exit={SUBVIEW_TRANSITION.exit}
+            transition={SUBVIEW_TRANSITION.transition}
+            className="space-y-5"
           >
             <SubScreenHeader
               title="Painel do Treinador"
@@ -1208,7 +1180,7 @@ export function ProfileTab({
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={SPRING_NATIVE}
+                    transition={ACCORDION_TRANSITION}
                     onSubmit={handleSubmitTrainerBio}
                     className="overflow-hidden"
                   >

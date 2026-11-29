@@ -2,9 +2,8 @@ import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
-  BookOpen,
-  Calculator,
   Check,
+  ChevronDown,
   Droplets,
   Dumbbell,
   Flame,
@@ -13,14 +12,22 @@ import {
   RefreshCw,
   Save,
   Search,
-  Sparkles,
+  SlidersHorizontal,
   X,
   Zap,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
 import { SkeletonCard } from '../SkeletonBlock.tsx';
 import { EXERCISE_LIBRARY, MUSCLE_GROUPS } from '../../data/exerciseLibrary.ts';
-import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
+import { triggerHaptic } from '../../lib/integrations.ts';
+import {
+  ACCORDION_TRANSITION,
+  PAGE_TRANSITION,
+  SPRING_PILL,
+  SPRING_SHEET,
+  STAGGER_CONTAINER,
+  STAGGER_ITEM,
+} from '../../lib/motion.ts';
 import type {
   ActivityLevel,
   ExerciseLibraryItem,
@@ -31,6 +38,7 @@ import type {
 } from '../../types/app.ts';
 
 export type ExploreSubTab = 'curiosities' | 'calculators' | 'library';
+type CalculatorId = 'protein' | 'creatine' | 'hydration' | 'calories';
 
 interface ExploreTabProps {
   profile: UserProfile;
@@ -104,7 +112,7 @@ export function ExploreTab({
   onSaveCalculatorTargets,
   onInspectExercise,
 }: ExploreTabProps) {
-  // ===== CURIOSIDADES =====
+  // ===== DICAS & CIÊNCIA =====
   const [catFilter, setCatFilter] = useState<string>('Todas');
   const [selectedArticle, setSelectedArticle] = useState<TrainingCuriosity | null>(null);
   const [showManualModal, setShowManualModal] = useState(false);
@@ -115,7 +123,9 @@ export function ExploreTab({
   const [manSource, setManSource] = useState('Esdras Oliveira · EJ Consultoria');
   const [publishingManual, setPublishingManual] = useState(false);
 
-  // ===== CALCULADORAS FITNESS =====
+  // ===== CALCULADORAS (ACORDEÃO UMA POR VEZ) =====
+  const [openCalc, setOpenCalc] = useState<CalculatorId | null>('protein');
+  const [bioEditorOpen, setBioEditorOpen] = useState(false);
   const [calcWeight, setCalcWeight] = useState<number>(profile.currentWeightKg || 78);
   const [calcHeight, setCalcHeight] = useState<number>(profile.heightCm || 176);
   const [calcAge, setCalcAge] = useState<number>(profile.age || 26);
@@ -161,14 +171,12 @@ export function ExploreTab({
     });
   }, [libSearch, libMuscle]);
 
-  // Cálculos científicos auditados com 100% de precisão (V3.1)
+  // Cálculos científicos auditados com precisão (Mifflin-St Jeor, Whey 30g pó = ~24g proteína, Creatina 0,07g/kg)
   const metrics = useMemo(() => {
     const w = Math.max(35, Math.min(220, calcWeight));
     const h = Math.max(130, Math.min(225, calcHeight));
     const age = Math.max(14, Math.min(90, calcAge));
 
-    // 1. Proteína Diária (1,2g/kg saúde | 1,8–2,2g/kg hipertrofia | 2,0–2,4g/kg cutting)
-    // 1 scoop padrão de 30g de pó de Whey entrega ~24g de proteína pura
     const proteinMultipliers: [number, number] =
       proteinGoal === 'saude'
         ? [1.2, 1.2]
@@ -183,17 +191,14 @@ export function ExploreTab({
     const chickenGrams = Math.round((proteinAvg / 31) * 100);
     const eggsCount = Math.round(proteinAvg / 6);
 
-    // 2. Creatina (manutenção exata: 0,07g × peso corporal com 1 casa decimal)
     const creatineG = Number((w * 0.07).toFixed(1));
 
-    // 3. Hidratação (35ml × kg dias comuns; 45ml × kg treino intenso)
     const waterNormalMl = Math.round(w * 35);
     const waterIntenseMl = Math.round(w * 45);
     const activeWaterMl =
       hydrationDay === 'normal' ? waterNormalMl : waterIntenseMl;
     const bottles500 = Number((activeWaterMl / 500).toFixed(1));
 
-    // 4. IMC (kg / m²), Faixa Saudável (18,5 a 24,9) & Mifflin-St Jeor (TMB / TDEE)
     const hMeters = h / 100;
     const bmi = Number((w / (hMeters * hMeters)).toFixed(1));
     const idealWeightMin = Number((18.5 * hMeters * hMeters).toFixed(1));
@@ -203,10 +208,10 @@ export function ExploreTab({
       bmi < 18.5
         ? 'Abaixo do peso'
         : bmi <= 24.9
-          ? 'Faixa de referência (18,5–24,9)'
+          ? 'Referência (18,5–24,9)'
           : bmi < 30
-            ? 'Acima da referência / avaliar massa magra'
-            : 'Elevado · avaliar composição corporal';
+            ? 'Avaliar massa magra'
+            : 'Avaliar composição corporal';
 
     const tmb = Math.round(
       10 * w + 6.25 * h - 5 * age + (calcSex === 'masculino' ? 5 : -161)
@@ -220,7 +225,6 @@ export function ExploreTab({
     return {
       proteinMin,
       proteinMax,
-      proteinAvg,
       wheyScoops,
       wheyPowderGrams,
       chickenGrams,
@@ -295,592 +299,847 @@ export function ExploreTab({
     }
   };
 
+  const toggleCalc = (id: CalculatorId) => {
+    triggerHaptic(8);
+    setOpenCalc((prev) => (prev === id ? null : id));
+  };
+
   return (
-    <div className="space-y-4 pb-8">
-      {/* Header Limpo da Aba Explorar — Zero Subtítulos Redundantes */}
-      <div className="pt-1">
-        <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#FAFAFA]">
-          Explorar
-        </h1>
-      </div>
+    <div className="space-y-6">
+      {/* Cabeçalho Limpo + Seletor Segmentado */}
+      <div className="space-y-3.5 pt-1">
+        <h1 className="text-xl font-semibold text-[#FAFAFA]">Explorar</h1>
 
-      {/* Sub-abas com layoutId */}
-      <div className="relative grid grid-cols-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-1">
-        {[
-          { id: 'curiosities' as const, label: 'Ciência', icon: BookOpen },
-          { id: 'calculators' as const, label: 'Calculadoras', icon: Calculator },
-          { id: 'library' as const, label: 'Exercícios', icon: Dumbbell },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = subTab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => {
-                triggerHaptic(8);
-                onChangeSubTab(item.id);
-              }}
-              className="relative flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-semibold"
-            >
-              {active && (
-                <motion.span
-                  layoutId="explore-subtab-pill"
-                  transition={SPRING_NATIVE}
-                  className="absolute inset-0 rounded-xl border border-[#DC2626]/55 bg-[#991B1B]/25"
-                />
-              )}
-              <span
-                className={`relative z-10 flex items-center gap-1.5 ${active ? 'text-white' : 'text-[#A1A1AA]'
-                  }`}
+        <div className="relative flex rounded-2xl border border-white/[0.06] bg-[#111115]/90 p-1">
+          {[
+            { id: 'curiosities' as const, label: 'Dicas & Ciência', grow: 'flex-[1.15]' },
+            { id: 'calculators' as const, label: 'Calculadoras', grow: 'flex-1' },
+            { id: 'library' as const, label: 'Exercícios', grow: 'flex-1' },
+          ].map((item) => {
+            const active = subTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onChangeSubTab(item.id);
+                }}
+                className={`relative ${item.grow} whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[11px] min-[390px]:text-xs font-medium`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                {item.label}
-              </span>
-            </button>
-          );
-        })}
+                {active && (
+                  <motion.span
+                    layoutId="explore-subtab-pill"
+                    transition={SPRING_PILL}
+                    className="absolute inset-0 rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/25"
+                  />
+                )}
+                <span
+                  className={`relative z-10 transition-colors ${
+                    active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* ===================== 1. FEED DE CURIOSIDADES (AUTO 3 DIAS GEMINI) ===================== */}
-      {subTab === 'curiosities' && (
-        <div className="space-y-3.5">
-          <SpotlightCard accent="crimson" className="p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="inline-flex items-center gap-1 font-[family-name:var(--font-mono)] text-[9px] font-semibold uppercase tracking-wider text-[#DC2626]">
-                  <Sparkles className="h-3 w-3" />
-                  Atualização Automática a cada 3 dias
-                </span>
-                <h2 className="mt-1 font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                  Curiosidades &amp; Ciência do Treino
-                </h2>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[#A1A1AA]">
-                  Fisiologia do exercício, biomecânica e nutrição traduzidas para a sua
-                  prática diária.
-                </p>
-              </div>
-            </div>
-
+      <AnimatePresence mode="wait" initial={false}>
+        {/* ===================== 1. DICAS & CIÊNCIA (CARDS EDITORIAIS LIMPOS) ===================== */}
+        {subTab === 'curiosities' && (
+          <motion.div
+            key="explore-curiosities"
+            initial={PAGE_TRANSITION.initial}
+            animate={PAGE_TRANSITION.animate}
+            exit={PAGE_TRANSITION.exit}
+            transition={PAGE_TRANSITION.transition}
+            className="space-y-5"
+          >
+            {/* Controles exclusivos do Treinador */}
             {profile.role === 'PROFISSIONAL' && (
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-white/[0.08] pt-3">
-                <button
+              <div className="grid grid-cols-2 gap-2.5">
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   disabled={generatingCuriosities}
                   onClick={() => {
                     triggerHaptic(12);
                     void onForceGenerateCuriosities();
                   }}
-                  className="btn-crimson-accent flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-bold disabled:opacity-50"
+                  className="btn-crimson-accent flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-semibold disabled:opacity-50"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${generatingCuriosities ? 'animate-spin' : ''}`}
                   />
                   {generatingCuriosities ? 'Gerando...' : 'Gerar 3 (Gemini)'}
-                </button>
-                <button
+                </motion.button>
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => setShowManualModal(true)}
-                  className="btn-metallic-secondary flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-semibold"
+                  className="btn-metallic-secondary flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium"
                 >
                   <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
                   Dica Manual
-                </button>
+                </motion.button>
               </div>
             )}
-          </SpotlightCard>
 
-          {/* Filtros de Categoria */}
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-            {CURIOSITY_CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCatFilter(cat)}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors ${catFilter === cat
-                    ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                    : 'border-white/[0.08] bg-[#111115] text-[#A1A1AA]'
-                  }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Lista com Skeleton real durante carregamento */}
-          {loadingCuriosities || generatingCuriosities ? (
-            <div className="space-y-3">
-              <SkeletonCard lines={2} />
-              <SkeletonCard lines={2} />
-              <SkeletonCard lines={2} />
+            {/* Filtros de Categoria com layoutId */}
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+              {CURIOSITY_CATEGORIES.map((cat) => {
+                const active = catFilter === cat;
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setCatFilter(cat);
+                    }}
+                    className="relative shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium"
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="curiosity-cat-pill"
+                        transition={SPRING_PILL}
+                        className="absolute inset-0 rounded-xl border border-[#DC2626]/50 bg-[#991B1B]/22"
+                      />
+                    ) : (
+                      <span className="absolute inset-0 rounded-xl border border-white/[0.06] bg-[#111115]/80" />
+                    )}
+                    <span
+                      className={`relative z-10 ${
+                        active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                      }`}
+                    >
+                      {cat}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-          ) : (
-            <div className="space-y-2.5">
-              {filteredCuriosities.map((item) => (
-                <motion.button
-                  key={item.id}
+
+            {/* Cards Editoriais Limpos */}
+            {loadingCuriosities || generatingCuriosities ? (
+              <div className="space-y-3.5">
+                <SkeletonCard lines={2} />
+                <SkeletonCard lines={2} />
+                <SkeletonCard lines={2} />
+              </div>
+            ) : (
+              <motion.div
+                key={catFilter}
+                variants={STAGGER_CONTAINER}
+                initial="hidden"
+                animate="show"
+                className="space-y-3.5"
+              >
+                {filteredCuriosities.map((item) => (
+                  <motion.button
+                    key={item.id}
+                    variants={STAGGER_ITEM}
+                    type="button"
+                    whileTap={{ scale: 0.98 }}
+                    onClick={() => {
+                      triggerHaptic(8);
+                      setSelectedArticle(item);
+                    }}
+                    className="glass-surface block w-full rounded-2xl p-5 text-left transition-colors hover:border-white/[0.14]"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-medium text-[#DC2626]">
+                        {item.categoria}
+                      </span>
+                      <span className="font-numeric text-[#A1A1AA]">
+                        {formatDatePt(item.criadoEm)}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-2 text-[16px] font-semibold leading-snug text-[#FAFAFA]">
+                      {item.titulo}
+                    </h3>
+
+                    <p className="prose-reading mt-2 line-clamp-2 text-xs text-[#A1A1AA]">
+                      {item.resumo}
+                    </p>
+
+                    <div className="mt-4 flex items-center justify-between border-t border-white/[0.05] pt-3 text-[11px]">
+                      <span className="truncate pr-3 text-[#A1A1AA]/80">
+                        {item.fonteCientifica}
+                      </span>
+                      <span className="shrink-0 font-medium text-[#FAFAFA]">
+                        Ler →
+                      </span>
+                    </div>
+                  </motion.button>
+                ))}
+              </motion.div>
+            )}
+          </motion.div>
+        )}
+
+        {/* ===================== 2. CALCULADORAS (ACORDEÕES UM POR VEZ) ===================== */}
+        {subTab === 'calculators' && (
+          <motion.div
+            key="explore-calculators"
+            variants={STAGGER_CONTAINER}
+            initial="hidden"
+            animate="show"
+            exit={PAGE_TRANSITION.exit}
+            className="space-y-4"
+          >
+            {/* Resumo Biometria Compacto (abre sliders apenas quando o usuário toca em Ajustar) */}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard className="overflow-hidden">
+                <button
                   type="button"
-                  whileTap={{ scale: 0.985 }}
                   onClick={() => {
                     triggerHaptic(8);
-                    setSelectedArticle(item);
+                    setBioEditorOpen((v) => !v);
                   }}
-                  className="glass-surface block w-full rounded-2xl p-4 text-left transition-colors hover:border-[#DC2626]/45"
+                  className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md border border-[#DC2626]/45 bg-[#991B1B]/20 px-2 py-0.5 font-[family-name:var(--font-mono)] text-[9px] font-semibold uppercase tracking-wider text-white">
-                      {item.categoria}
+                  <div className="min-w-0">
+                    <span className="block text-[11px] font-medium text-[#A1A1AA]">
+                      Seus dados base
                     </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                      {formatDatePt(item.criadoEm)}
-                    </span>
-                  </div>
-                  <h3 className="mt-2 font-[family-name:var(--font-display)] text-sm font-bold leading-snug text-[#FAFAFA]">
-                    {item.titulo}
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
-                    {item.resumo}
-                  </p>
-                  <div className="mt-2.5 flex items-center justify-between text-[10px]">
-                    <span className="truncate pr-2 font-[family-name:var(--font-mono)] text-[#A1A1AA]/80">
-                      {item.fonteCientifica}
-                    </span>
-                    <span className="shrink-0 font-semibold text-[#DC2626]">
-                      Ler completo →
+                    <span className="font-numeric mt-0.5 block truncate text-sm font-semibold text-[#FAFAFA]">
+                      {calcWeight.toFixed(1).replace('.', ',')} kg · {calcHeight} cm ·{' '}
+                      {calcAge} anos · {calcSex === 'masculino' ? 'Masc' : 'Fem'}
                     </span>
                   </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3 py-1.5 text-xs font-medium text-[#FAFAFA]">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-[#DC2626]" />
+                    {bioEditorOpen ? 'Fechar' : 'Ajustar'}
+                  </span>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {bioEditorOpen && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={ACCORDION_TRANSITION}
+                      className="overflow-hidden border-t border-white/[0.06]"
+                    >
+                      <div className="space-y-4 p-5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-[#A1A1AA]">
+                            Sexo biológico (TMB)
+                          </span>
+                          <div className="flex rounded-xl border border-white/[0.06] bg-[#09090B] p-0.5">
+                            {(['masculino', 'feminino'] as const).map((s) => (
+                              <button
+                                key={s}
+                                type="button"
+                                onClick={() => setCalcSex(s)}
+                                className={`rounded-lg px-3 py-1 text-xs font-medium capitalize transition-colors ${
+                                  calcSex === s
+                                    ? 'bg-[#991B1B]/35 text-white'
+                                    : 'text-[#A1A1AA]'
+                                }`}
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3.5">
+                          <div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[#A1A1AA]">Peso Corporal</span>
+                              <span className="font-numeric font-semibold text-white">
+                                {calcWeight.toFixed(1).replace('.', ',')} kg
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={40}
+                              max={150}
+                              step={0.5}
+                              value={calcWeight}
+                              onChange={(e) => setCalcWeight(parseFloat(e.target.value))}
+                              className="ej-slider mt-2 w-full"
+                            />
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[#A1A1AA]">Altura</span>
+                              <span className="font-numeric font-semibold text-white">
+                                {calcHeight} cm
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={140}
+                              max={215}
+                              step={1}
+                              value={calcHeight}
+                              onChange={(e) => setCalcHeight(parseInt(e.target.value, 10))}
+                              className="ej-slider mt-2 w-full"
+                            />
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[#A1A1AA]">Idade</span>
+                              <span className="font-numeric font-semibold text-white">
+                                {calcAge} anos
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={15}
+                              max={80}
+                              step={1}
+                              value={calcAge}
+                              onChange={(e) => setCalcAge(parseInt(e.target.value, 10))}
+                              className="ej-slider mt-2 w-full"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SpotlightCard>
+            </motion.div>
+
+            {/* ACORDEÃO 1: PROTEÍNA DIÁRIA & WHEY */}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard
+                accent={openCalc === 'protein' ? 'crimson' : 'silver'}
+                className="overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleCalc('protein')}
+                  className="flex w-full items-center justify-between gap-3 p-5 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90">
+                      <Dumbbell className="h-4 w-4 text-[#DC2626]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-semibold text-[#FAFAFA]">
+                        Proteína &amp; Whey
+                      </h3>
+                      <p className="text-xs text-[#A1A1AA]">Meta diária e equivalências</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="font-numeric text-sm font-semibold text-[#FAFAFA]">
+                      {metrics.proteinMin === metrics.proteinMax
+                        ? `${metrics.proteinMin}g`
+                        : `${metrics.proteinMin}–${metrics.proteinMax}g`}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                        openCalc === 'protein' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {openCalc === 'protein' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={ACCORDION_TRANSITION}
+                      className="overflow-hidden border-t border-white/[0.06]"
+                    >
+                      <div className="space-y-4 p-5">
+                        <div className="grid grid-cols-3 gap-2">
+                          {[
+                            { id: 'saude' as const, label: 'Saúde', ratio: '1,2g/kg' },
+                            { id: 'hipertrofia' as const, label: 'Hipertrofia', ratio: '1,8–2,2g/kg' },
+                            { id: 'cutting' as const, label: 'Cutting', ratio: '2,0–2,4g/kg' },
+                          ].map((opt) => (
+                            <motion.button
+                              key={opt.id}
+                              type="button"
+                              whileTap={{ scale: 0.96 }}
+                              onClick={() => setProteinGoal(opt.id)}
+                              className={`rounded-xl border px-2 py-2.5 text-center transition-colors ${
+                                proteinGoal === opt.id
+                                  ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                                  : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                              }`}
+                            >
+                              <span className="block text-xs font-semibold">{opt.label}</span>
+                              <span className="font-numeric mt-0.5 block text-[10px] opacity-80">
+                                {opt.ratio}
+                              </span>
+                            </motion.button>
+                          ))}
+                        </div>
+
+                        <div className="grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl bg-[#09090B]/75 py-3 text-center">
+                          <div className="px-2">
+                            <span className="font-numeric block text-xs font-semibold text-[#FAFAFA]">
+                              ~{metrics.wheyScoops} scoops
+                            </span>
+                            <span className="font-numeric mt-0.5 block text-[10px] text-[#A1A1AA]">
+                              ~{metrics.wheyPowderGrams}g pó
+                            </span>
+                          </div>
+                          <div className="px-2">
+                            <span className="font-numeric block text-xs font-semibold text-[#FAFAFA]">
+                              ~{metrics.chickenGrams}g
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-[#A1A1AA]">
+                              frango
+                            </span>
+                          </div>
+                          <div className="px-2">
+                            <span className="font-numeric block text-xs font-semibold text-[#FAFAFA]">
+                              ~{metrics.eggsCount} un
+                            </span>
+                            <span className="mt-0.5 block text-[10px] text-[#A1A1AA]">
+                              ovos
+                            </span>
+                          </div>
+                        </div>
+
+                        <p className="prose-reading text-xs text-[#A1A1AA]">
+                          <strong className="text-[#FAFAFA]">Referência Whey:</strong> 1 scoop
+                          de <span className="font-numeric text-[#FAFAFA]">30g</span> de pó
+                          entrega cerca de{' '}
+                          <span className="font-numeric text-[#FAFAFA]">24g</span> de proteína
+                          pura. Distribua entre 3 e 5 refeições ao dia.
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SpotlightCard>
+            </motion.div>
+
+            {/* ACORDEÃO 2: DOSE DE CREATINA */}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard
+                accent={openCalc === 'creatine' ? 'crimson' : 'silver'}
+                className="overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleCalc('creatine')}
+                  className="flex w-full items-center justify-between gap-3 p-5 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90">
+                      <Zap className="h-4 w-4 text-[#DC2626]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-semibold text-[#FAFAFA]">
+                        Dose de Creatina
+                      </h3>
+                      <p className="text-xs text-[#A1A1AA]">Manutenção contínua (0,07 g/kg)</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="font-numeric text-sm font-semibold text-[#FAFAFA]">
+                      {metrics.creatineG.toFixed(1).replace('.', ',')} g/dia
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                        openCalc === 'creatine' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {openCalc === 'creatine' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={ACCORDION_TRANSITION}
+                      className="overflow-hidden border-t border-white/[0.06]"
+                    >
+                      <div className="space-y-3 p-5">
+                        <div className="flex items-center justify-between rounded-xl bg-[#09090B]/75 px-4 py-3">
+                          <span className="text-xs text-[#A1A1AA]">Cálculo exato</span>
+                          <span className="font-numeric text-xs font-semibold text-[#FAFAFA]">
+                            0,07 × {calcWeight.toFixed(1).replace('.', ',')} kg ={' '}
+                            {metrics.creatineG.toFixed(1).replace('.', ',')}g
+                          </span>
+                        </div>
+                        <p className="prose-reading text-xs text-[#A1A1AA]">
+                          Consuma todos os dias, inclusive em dias de descanso, para manter
+                          saturação intramuscular constante e melhor desempenho em séries de
+                          alta intensidade.
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SpotlightCard>
+            </motion.div>
+
+            {/* ACORDEÃO 3: HIDRATAÇÃO DIÁRIA */}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard
+                accent={openCalc === 'hydration' ? 'crimson' : 'silver'}
+                className="overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleCalc('hydration')}
+                  className="flex w-full items-center justify-between gap-3 p-5 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90">
+                      <Droplets className="h-4 w-4 text-[#DC2626]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-semibold text-[#FAFAFA]">
+                        Hidratação Diária
+                      </h3>
+                      <p className="text-xs text-[#A1A1AA]">
+                        {hydrationDay === 'intenso' ? 'Treino intenso (45 ml/kg)' : 'Dia comum (35 ml/kg)'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="font-numeric text-sm font-semibold text-[#FAFAFA]">
+                      {(metrics.activeWaterMl / 1000).toFixed(2).replace('.', ',')} L
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                        openCalc === 'hydration' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {openCalc === 'hydration' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={ACCORDION_TRANSITION}
+                      className="overflow-hidden border-t border-white/[0.06]"
+                    >
+                      <div className="space-y-3.5 p-5">
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => setHydrationDay('normal')}
+                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                              hydrationDay === 'normal'
+                                ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                                : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                            }`}
+                          >
+                            <span className="block text-xs font-semibold">
+                              Dia Comum
+                            </span>
+                            <span className="font-numeric mt-0.5 block text-[11px] opacity-85">
+                              35 ml/kg · {(metrics.waterNormalMl / 1000).toFixed(2)} L
+                            </span>
+                          </motion.button>
+                          <motion.button
+                            type="button"
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => setHydrationDay('intenso')}
+                            className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                              hydrationDay === 'intenso'
+                                ? 'border-[#DC2626]/55 bg-[#991B1B]/22 text-white'
+                                : 'border-white/[0.06] bg-[#09090B]/70 text-[#A1A1AA]'
+                            }`}
+                          >
+                            <span className="block text-xs font-semibold">
+                              Treino Intenso
+                            </span>
+                            <span className="font-numeric mt-0.5 block text-[11px] opacity-85">
+                              45 ml/kg · {(metrics.waterIntenseMl / 1000).toFixed(2)} L
+                            </span>
+                          </motion.button>
+                        </div>
+
+                        <div className="flex items-center justify-between rounded-xl bg-[#09090B]/75 px-4 py-3 text-xs">
+                          <span className="text-[#A1A1AA]">Garrafas de 500 ml</span>
+                          <span className="font-numeric font-semibold text-[#FAFAFA]">
+                            {metrics.bottles500} garrafas/dia
+                          </span>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SpotlightCard>
+            </motion.div>
+
+            {/* ACORDEÃO 4: TMB, GASTO CALÓRICO & IMC */}
+            <motion.div variants={STAGGER_ITEM}>
+              <SpotlightCard
+                accent={openCalc === 'calories' ? 'crimson' : 'silver'}
+                className="overflow-hidden"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleCalc('calories')}
+                  className="flex w-full items-center justify-between gap-3 p-5 text-left"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90">
+                      <Flame className="h-4 w-4 text-[#DC2626]" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-[15px] font-semibold text-[#FAFAFA]">
+                        Calorias (TMB / TDEE) &amp; IMC
+                      </h3>
+                      <p className="text-xs text-[#A1A1AA]">Fórmula Mifflin-St Jeor</p>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    <span className="font-numeric text-sm font-semibold text-[#FAFAFA]">
+                      {metrics.tdee} kcal
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[#A1A1AA] transition-transform duration-200 ${
+                        openCalc === 'calories' ? 'rotate-180 text-white' : ''
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                <AnimatePresence initial={false}>
+                  {openCalc === 'calories' && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: 'auto', opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      transition={ACCORDION_TRANSITION}
+                      className="overflow-hidden border-t border-white/[0.06]"
+                    >
+                      <div className="space-y-4 p-5">
+                        <div>
+                          <label className="block text-xs font-medium text-[#A1A1AA]">
+                            Nível de Atividade
+                          </label>
+                          <select
+                            value={calcActivity}
+                            onChange={(e) => setCalcActivity(e.target.value as ActivityLevel)}
+                            className="mt-1.5 w-full rounded-xl border border-white/[0.06] bg-[#09090B] px-3.5 py-2.5 text-xs text-white focus:border-[#DC2626] focus:outline-none"
+                          >
+                            {(Object.keys(ACTIVITY_FACTORS) as ActivityLevel[]).map((key) => (
+                              <option key={key} value={key}>
+                                {ACTIVITY_FACTORS[key].label} ({ACTIVITY_FACTORS[key].factor}×) —{' '}
+                                {ACTIVITY_FACTORS[key].desc}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <div className="rounded-xl bg-[#09090B]/75 p-3.5">
+                            <span className="text-[11px] text-[#A1A1AA]">TMB (Basal)</span>
+                            <p className="font-numeric mt-1 text-base font-semibold text-[#FAFAFA]">
+                              {metrics.tmb} kcal
+                            </p>
+                          </div>
+                          <div className="rounded-xl bg-[#09090B]/75 p-3.5">
+                            <span className="text-[11px] text-[#A1A1AA]">Gasto Total (TDEE)</span>
+                            <p className="font-numeric mt-1 text-base font-semibold text-[#DC2626]">
+                              {metrics.tdee} kcal
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-center">
+                          <div className="rounded-xl bg-[#09090B]/70 p-2.5">
+                            <span className="block text-[10px] text-[#A1A1AA]">Déficit</span>
+                            <span className="font-numeric mt-1 block text-xs font-semibold text-white">
+                              {metrics.deficitMinKcal}–{metrics.deficitMaxKcal}
+                            </span>
+                          </div>
+                          <div className="rounded-xl border border-[#DC2626]/35 bg-[#991B1B]/15 p-2.5">
+                            <span className="block text-[10px] text-[#FAFAFA]">Manter</span>
+                            <span className="font-numeric mt-1 block text-xs font-semibold text-white">
+                              {metrics.tdee}
+                            </span>
+                          </div>
+                          <div className="rounded-xl bg-[#09090B]/70 p-2.5">
+                            <span className="block text-[10px] text-[#A1A1AA]">Superávit</span>
+                            <span className="font-numeric mt-1 block text-xs font-semibold text-white">
+                              {metrics.surplusMinKcal}–{metrics.surplusMaxKcal}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2 rounded-xl bg-[#09090B]/75 p-3.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[#A1A1AA]">IMC Atual</span>
+                            <span className="font-numeric text-right font-semibold text-white">
+                              {metrics.bmi.toFixed(1).replace('.', ',')} · {metrics.bmiLabel}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[#A1A1AA]">Referência (18,5–24,9)</span>
+                            <span className="font-numeric font-medium text-[#FAFAFA]">
+                              {metrics.idealWeightMin}–{metrics.idealWeightMax} kg
+                            </span>
+                          </div>
+                          <div className="flex items-start gap-2 border-t border-white/[0.06] pt-2.5 text-[11px] text-[#A1A1AA]">
+                            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#DC2626]" />
+                            <span className="prose-reading">
+                              Massa muscular elevada pode elevar o IMC acima de 24,9 mesmo
+                              com baixo percentual de gordura.
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </SpotlightCard>
+            </motion.div>
+
+            {/* Botão Único para Salvar Metas */}
+            <motion.div variants={STAGGER_ITEM} className="pt-1">
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.975 }}
+                disabled={savingTargets}
+                onClick={() => void handleSaveMetricsToProfile()}
+                className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-xs font-semibold disabled:opacity-50"
+              >
+                {savedNotice ? (
+                  <>
+                    <Check className="h-4 w-4" />
+                    Metas salvas no perfil
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />
+                    {savingTargets ? 'Salvando...' : 'Salvar Metas no Meu Perfil'}
+                  </>
+                )}
+              </motion.button>
+            </motion.div>
+          </motion.div>
+        )}
+
+        {/* ===================== 3. BIBLIOTECA DE EXERCÍCIOS (135 GIFS REAIS) ===================== */}
+        {subTab === 'library' && (
+          <motion.div
+            key="explore-library"
+            initial={PAGE_TRANSITION.initial}
+            animate={PAGE_TRANSITION.animate}
+            exit={PAGE_TRANSITION.exit}
+            transition={PAGE_TRANSITION.transition}
+            className="space-y-4"
+          >
+            <div className="flex items-center gap-2.5 rounded-2xl border border-white/[0.06] bg-[#111115]/90 px-4 py-3">
+              <Search className="h-4 w-4 text-[#A1A1AA]" />
+              <input
+                type="text"
+                value={libSearch}
+                onChange={(e) => setLibSearch(e.target.value)}
+                placeholder="Buscar exercício, máquina ou músculo..."
+                className="w-full bg-transparent text-xs text-white placeholder:text-[#A1A1AA]/55 focus:outline-none"
+              />
+            </div>
+
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+              {(['Todos', ...MUSCLE_GROUPS] as const).map((group) => {
+                const active = libMuscle === group;
+                return (
+                  <button
+                    key={group}
+                    type="button"
+                    onClick={() => {
+                      triggerHaptic(6);
+                      setLibMuscle(group);
+                    }}
+                    className="relative shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium"
+                  >
+                    {active ? (
+                      <motion.span
+                        layoutId="library-muscle-pill"
+                        transition={SPRING_PILL}
+                        className="absolute inset-0 rounded-xl border border-[#DC2626]/50 bg-[#991B1B]/22"
+                      />
+                    ) : (
+                      <span className="absolute inset-0 rounded-xl border border-white/[0.06] bg-[#111115]/80" />
+                    )}
+                    <span
+                      className={`relative z-10 ${
+                        active ? 'font-semibold text-white' : 'text-[#A1A1AA]'
+                      }`}
+                    >
+                      {group}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="font-numeric text-xs text-[#A1A1AA]">
+              {filteredLibrary.length} exercício(s) · toque para abrir GIF e biomecânica
+            </p>
+
+            <div className="space-y-2.5">
+              {filteredLibrary.map((ex) => (
+                <motion.button
+                  key={ex.id}
+                  type="button"
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => {
+                    triggerHaptic(10);
+                    onInspectExercise(ex);
+                  }}
+                  className="glass-surface flex w-full items-center gap-3.5 rounded-2xl p-3 text-left transition-colors hover:border-white/[0.14]"
+                >
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white p-1">
+                    <img
+                      src={ex.gifUrl}
+                      alt={ex.nomePt}
+                      loading="lazy"
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[11px] font-medium text-[#DC2626]">
+                      {ex.grupoMuscular} · {ex.equipamento}
+                    </span>
+                    <h3 className="mt-0.5 truncate text-sm font-semibold text-[#FAFAFA]">
+                      {ex.nomePt}
+                    </h3>
+                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                      {ex.musculoPrimario}
+                    </p>
+                  </div>
+                  <PlayCircle className="h-5 w-5 shrink-0 text-[#DC2626]" />
                 </motion.button>
               ))}
             </div>
-          )}
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {/* ===================== 2. SUITE DE 4 CALCULADORAS FITNESS ===================== */}
-      {subTab === 'calculators' && (
-        <div className="space-y-4">
-          {/* Painel Base de Biometria (sincronizado entre todas as 4 calculadoras) */}
-          <SpotlightCard className="space-y-3.5 p-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                Seus Dados Base
-              </h2>
-              <div className="flex rounded-lg border border-white/[0.08] bg-[#09090B] p-0.5">
-                {(['masculino', 'feminino'] as const).map((s) => (
-                  <button
-                    key={s}
-                    type="button"
-                    onClick={() => setCalcSex(s)}
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize ${calcSex === s
-                        ? 'bg-[#991B1B]/35 text-white'
-                        : 'text-[#A1A1AA]'
-                      }`}
-                  >
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Sliders responsivos: Peso, Altura, Idade */}
-            <div className="space-y-3">
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#A1A1AA]">Peso Corporal</span>
-                  <span className="font-[family-name:var(--font-mono)] font-bold tabular-nums text-white">
-                    {calcWeight.toFixed(1)} kg
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={40}
-                  max={150}
-                  step={0.5}
-                  value={calcWeight}
-                  onChange={(e) => setCalcWeight(parseFloat(e.target.value))}
-                  className="ej-slider mt-1.5 w-full"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#A1A1AA]">Altura</span>
-                  <span className="font-[family-name:var(--font-mono)] font-bold tabular-nums text-white">
-                    {calcHeight} cm
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={140}
-                  max={215}
-                  step={1}
-                  value={calcHeight}
-                  onChange={(e) => setCalcHeight(parseInt(e.target.value, 10))}
-                  className="ej-slider mt-1.5 w-full"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[#A1A1AA]">Idade</span>
-                  <span className="font-[family-name:var(--font-mono)] font-bold tabular-nums text-white">
-                    {calcAge} anos
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={15}
-                  max={80}
-                  step={1}
-                  value={calcAge}
-                  onChange={(e) => setCalcAge(parseInt(e.target.value, 10))}
-                  className="ej-slider mt-1.5 w-full"
-                />
-              </div>
-            </div>
-          </SpotlightCard>
-
-          {/* CALCULADORA 1: PROTEÍNA DIÁRIA & WHEY PROTEIN */}
-          <SpotlightCard accent="crimson" className="space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Dumbbell className="h-4 w-4 text-[#DC2626]" />
-                <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  1. Proteína Diária &amp; Whey
-                </h3>
-              </div>
-              <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[#DC2626]">
-                {metrics.proteinMin === metrics.proteinMax
-                  ? `${metrics.proteinMin}g/dia`
-                  : `${metrics.proteinMin}g – ${metrics.proteinMax}g/dia`}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: 'saude' as const, label: 'Saúde', ratio: '1,2g/kg' },
-                { id: 'hipertrofia' as const, label: 'Hipertrofia', ratio: '1,8–2,2g/kg' },
-                { id: 'cutting' as const, label: 'Cutting', ratio: '2,0–2,4g/kg' },
-              ].map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setProteinGoal(opt.id)}
-                  className={`rounded-xl border px-2 py-2 text-center transition-colors ${proteinGoal === opt.id
-                      ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                      : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                    }`}
-                >
-                  <span className="block text-[11px] font-bold">{opt.label}</span>
-                  <span className="font-[family-name:var(--font-mono)] text-[9px] opacity-80">
-                    {opt.ratio}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5 text-center">
-              <div>
-                <span className="block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  ~{metrics.wheyScoops} scoops
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">
-                  ~{metrics.wheyPowderGrams}g pó Whey
-                </span>
-              </div>
-              <div className="border-x border-white/[0.08]">
-                <span className="block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  ~{metrics.chickenGrams}g
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">peito frango</span>
-              </div>
-              <div>
-                <span className="block font-[family-name:var(--font-mono)] text-xs font-bold text-white">
-                  ~{metrics.eggsCount} un
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">ovos inteiros</span>
-              </div>
-            </div>
-            <p className="rounded-xl border border-white/[0.07] bg-[#09090B]/70 px-3 py-2 text-[11px] leading-relaxed text-[#A1A1AA]">
-              <strong className="text-white">Atenção ao Whey:</strong> 1 scoop padrão de{' '}
-              <strong className="text-white">30g de pó</strong> entrega aproximadamente{' '}
-              <strong className="text-white">24g de proteína pura</strong>. Combine
-              alimentação sólida e suplementação ao longo de 3 a 5 refeições.
-            </p>
-          </SpotlightCard>
-
-          {/* CALCULADORA 2: DOSE DE CREATINA */}
-          <SpotlightCard className="space-y-2.5 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-[#DC2626]" />
-                <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  2. Dose de Creatina
-                </h3>
-              </div>
-              <span className="rounded-lg border border-[#DC2626]/55 bg-[#991B1B]/25 px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                {metrics.creatineG.toFixed(1)} g/dia
-              </span>
-            </div>
-            <p className="text-[11px] leading-relaxed text-[#A1A1AA]">
-              Manutenção diária exata:{' '}
-              <strong className="text-white">
-                0,07g × {calcWeight.toFixed(1)} kg = {metrics.creatineG.toFixed(1)}g
-              </strong>
-              . Consuma todos os dias (inclusive sem treino) de forma contínua para
-              manter os estoques musculares saturados.
-            </p>
-          </SpotlightCard>
-
-          {/* CALCULADORA 3: HIDRATAÇÃO DIÁRIA */}
-          <SpotlightCard className="space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Droplets className="h-4 w-4 text-[#DC2626]" />
-                <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  3. Hidratação Diária
-                </h3>
-              </div>
-              <span className="font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                {(metrics.activeWaterMl / 1000).toFixed(2)} L
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setHydrationDay('normal')}
-                className={`rounded-xl border px-3 py-2 text-left text-xs ${hydrationDay === 'normal'
-                    ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                    : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                  }`}
-              >
-                <span className="block font-bold">Dia Comum (35ml/kg)</span>
-                <span className="font-[family-name:var(--font-mono)] text-[10px]">
-                  {(metrics.waterNormalMl / 1000).toFixed(2)} L ({metrics.waterNormalMl} ml)
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setHydrationDay('intenso')}
-                className={`rounded-xl border px-3 py-2 text-left text-xs ${hydrationDay === 'intenso'
-                    ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                    : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                  }`}
-              >
-                <span className="block font-bold">Treino Intenso (45ml/kg)</span>
-                <span className="font-[family-name:var(--font-mono)] text-[10px]">
-                  {(metrics.waterIntenseMl / 1000).toFixed(2)} L ({metrics.waterIntenseMl} ml)
-                </span>
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-xs">
-              <span className="text-[#A1A1AA]">Equivalente em garrafas de 500ml</span>
-              <span className="font-[family-name:var(--font-mono)] font-bold text-white">
-                {metrics.bottles500} garrafas
-              </span>
-            </div>
-          </SpotlightCard>
-
-          {/* CALCULADORA 4: TMB, GASTO CALÓRICO (MIFFLIN-ST JEOR) & IMC */}
-          <SpotlightCard className="space-y-3 p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Flame className="h-4 w-4 text-[#DC2626]" />
-                <h3 className="font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                  4. TMB, Gasto Calórico &amp; IMC
-                </h3>
-              </div>
-            </div>
-
-            <div>
-              <label className="block font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                Fator de Atividade (Mifflin-St Jeor · 1,2 a 1,9)
-              </label>
-              <select
-                value={calcActivity}
-                onChange={(e) => setCalcActivity(e.target.value as ActivityLevel)}
-                className="mt-1.5 w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
-              >
-                {(Object.keys(ACTIVITY_FACTORS) as ActivityLevel[]).map((key) => (
-                  <option key={key} value={key}>
-                    {ACTIVITY_FACTORS[key].label} ({ACTIVITY_FACTORS[key].factor}×) —{' '}
-                    {ACTIVITY_FACTORS[key].desc}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3">
-                <span className="text-[10px] text-[#A1A1AA]">TMB (Basal)</span>
-                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-base font-bold text-white">
-                  {metrics.tmb} kcal
-                </p>
-              </div>
-              <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3">
-                <span className="text-[10px] text-[#A1A1AA]">Gasto Total (TDEE)</span>
-                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-base font-bold text-[#DC2626]">
-                  {metrics.tdee} kcal
-                </p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                <span className="block text-[9px] uppercase text-[#A1A1AA]">
-                  Déficit Seguro
-                </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
-                  {metrics.deficitMinKcal}–{metrics.deficitMaxKcal}
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">-400 a -500 kcal</span>
-              </div>
-              <div className="rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/15 p-2.5">
-                <span className="block text-[9px] uppercase text-[#FAFAFA]">
-                  Manutenção
-                </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
-                  {metrics.tdee}
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">kcal/dia</span>
-              </div>
-              <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                <span className="block text-[9px] uppercase text-[#A1A1AA]">
-                  Superávit Limpo
-                </span>
-                <span className="mt-0.5 block font-[family-name:var(--font-mono)] text-[11px] font-bold text-white">
-                  {metrics.surplusMinKcal}–{metrics.surplusMaxKcal}
-                </span>
-                <span className="text-[9px] text-[#A1A1AA]">+300 a +400 kcal</span>
-              </div>
-            </div>
-
-            <div className="space-y-2 rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#A1A1AA]">IMC Atual (kg/m²):</span>
-                <span className="text-right font-[family-name:var(--font-mono)] font-bold text-white">
-                  {metrics.bmi.toFixed(1)} · {metrics.bmiLabel}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[#A1A1AA]">Peso Referência (18,5–24,9):</span>
-                <span className="font-[family-name:var(--font-mono)] font-semibold text-[#FAFAFA]">
-                  {metrics.idealWeightMin} kg – {metrics.idealWeightMax} kg
-                </span>
-              </div>
-              <div className="flex items-start gap-2 border-t border-white/[0.07] pt-2 text-[11px] leading-relaxed text-[#A1A1AA]">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#DC2626]" />
-                <span>
-                  <strong className="text-white">Nota técnica:</strong> massa muscular
-                  elevada altera a leitura isolada do IMC — praticantes de musculação podem
-                  apresentar IMC acima de 24,9 mesmo com baixo percentual de gordura.
-                </span>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={savingTargets}
-              onClick={() => void handleSaveMetricsToProfile()}
-              className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold disabled:opacity-50"
-            >
-              {savedNotice ? (
-                <>
-                  <Check className="h-4 w-4" />
-                  Metas Salvas no Seu Perfil!
-                </>
-              ) : (
-                <>
-                  <Save className="h-4 w-4" />
-                  {savingTargets ? 'Salvando...' : 'Salvar Todas as Metas no Meu Perfil'}
-                </>
-              )}
-            </button>
-          </SpotlightCard>
-        </div>
-      )}
-
-      {/* ===================== 3. BIBLIOTECA DE EXERCÍCIOS ===================== */}
-      {subTab === 'library' && (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-[#111115] px-3 py-2.5">
-            <Search className="h-4 w-4 text-[#A1A1AA]" />
-            <input
-              type="text"
-              value={libSearch}
-              onChange={(e) => setLibSearch(e.target.value)}
-              placeholder="Buscar exercício, máquina ou músculo (ex.: Peck Deck, Hack)..."
-              className="w-full bg-transparent text-xs text-white placeholder:text-[#A1A1AA]/60 focus:outline-none"
-            />
-          </div>
-
-          <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
-            {(['Todos', ...MUSCLE_GROUPS] as const).map((group) => (
-              <button
-                key={group}
-                type="button"
-                onClick={() => setLibMuscle(group)}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold ${libMuscle === group
-                    ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
-                    : 'border-white/[0.08] bg-[#111115] text-[#A1A1AA]'
-                  }`}
-              >
-                {group}
-              </button>
-            ))}
-          </div>
-
-          <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-            Biblioteca de Exercícios · {filteredLibrary.length} exercício(s) · Toque para guia prático e biomecânica
-          </p>
-
-          <div className="grid grid-cols-1 gap-2.5">
-            {filteredLibrary.map((ex) => (
-              <motion.button
-                key={ex.id}
-                type="button"
-                whileTap={{ scale: 0.985 }}
-                onClick={() => {
-                  triggerHaptic(10);
-                  onInspectExercise(ex);
-                }}
-                className="glass-surface flex items-center gap-3 rounded-2xl p-2.5 text-left transition-colors hover:border-[#DC2626]/50"
-              >
-                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white p-1">
-                  <img
-                    src={ex.gifUrl}
-                    alt={ex.nomePt}
-                    loading="lazy"
-                    className="h-full w-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#DC2626]">
-                    {ex.grupoMuscular} · {ex.equipamento}
-                  </span>
-                  <h3 className="truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                    {ex.nomePt}
-                  </h3>
-                  <p className="mt-0.5 truncate text-[11px] text-[#A1A1AA]">
-                    Alvo: {ex.musculoPrimario}
-                  </p>
-                </div>
-                <PlayCircle className="h-5 w-5 shrink-0 text-[#DC2626]" />
-              </motion.button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Modal de Leitura Completa da Curiosidade */}
+      {/* Bottom Sheet Gestual: Leitura Editorial Completa */}
       <AnimatePresence>
         {selectedArticle && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
             className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
             onClick={() => setSelectedArticle(null)}
           >
@@ -888,37 +1147,47 @@ export function ExploreTab({
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={SPRING_NATIVE}
+              transition={SPRING_SHEET}
+              drag="y"
+              dragConstraints={{ top: 0, bottom: 0 }}
+              dragElastic={{ top: 0, bottom: 0.35 }}
+              onDragEnd={(_, info) => {
+                if (info.offset.y > 110 || info.velocity.y > 500) {
+                  setSelectedArticle(null);
+                }
+              }}
               onClick={(e) => e.stopPropagation()}
-              className="native-scroll max-h-[86dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
-              style={{ paddingBottom: 'calc(max(var(--sab), 1.2rem) + 0.5rem)' }}
+              className="native-scroll max-h-[86dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
+              style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
             >
-              <div className="flex items-start justify-between gap-2">
-                <span className="rounded-md border border-[#DC2626]/55 bg-[#991B1B]/25 px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold uppercase text-white">
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
+
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-xs font-medium text-[#DC2626]">
                   {selectedArticle.categoria}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedArticle(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181E] text-[#A1A1AA]"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <h2 className="mt-3 font-[family-name:var(--font-display)] text-lg font-bold leading-snug text-[#FAFAFA]">
+              <h2 className="mt-2 text-lg font-semibold leading-snug text-[#FAFAFA]">
                 {selectedArticle.titulo}
               </h2>
 
-              <div className="mt-3.5 space-y-3 text-sm leading-relaxed text-[#FAFAFA]/90">
+              <div className="prose-reading mt-4 space-y-3.5 text-sm text-[#FAFAFA]/90">
                 {selectedArticle.conteudoCompleto.split('\n\n').map((para, idx) => (
                   <p key={idx}>{para}</p>
                 ))}
               </div>
 
-              <div className="mt-5 rounded-xl border border-white/[0.08] bg-[#09090B] p-3">
-                <span className="block font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wider text-[#A1A1AA]">
-                  Base Científica · EJ Consultoria
+              <div className="mt-6 rounded-xl bg-[#09090B]/80 p-4">
+                <span className="block text-[11px] font-medium text-[#A1A1AA]">
+                  Base científica · EJ Consultoria
                 </span>
                 <p className="mt-1 text-xs font-medium text-[#FAFAFA]">
                   {selectedArticle.fonteCientifica}
@@ -943,19 +1212,19 @@ export function ExploreTab({
               initial={{ y: 36, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 36, opacity: 0 }}
-              transition={SPRING_NATIVE}
+              transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handlePublishManual}
-              className="glass-surface w-full max-w-md space-y-3 rounded-3xl p-5"
+              className="glass-surface w-full max-w-[480px] space-y-3.5 rounded-3xl p-5"
             >
               <div className="flex items-center justify-between">
-                <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-white">
-                  Publicar Dica Manual (Treinador)
+                <h3 className="text-base font-semibold text-white">
+                  Publicar Dica Manual
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowManualModal(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] text-[#A1A1AA]"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] text-[#A1A1AA]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -967,13 +1236,13 @@ export function ExploreTab({
                 value={manTitle}
                 onChange={(e) => setManTitle(e.target.value)}
                 placeholder="Título da curiosidade ou dica técnica"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white focus:border-[#DC2626]/70 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#09090B] px-3.5 py-2.5 text-sm text-white focus:border-[#DC2626]/70 focus:outline-none"
               />
 
               <select
                 value={manCat}
                 onChange={(e) => setManCat(e.target.value)}
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-xs text-white"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#09090B] px-3.5 py-2.5 text-xs text-white"
               >
                 {CURIOSITY_CATEGORIES.filter((c) => c !== 'Todas').map((cat) => (
                   <option key={cat} value={cat}>
@@ -987,7 +1256,7 @@ export function ExploreTab({
                 value={manResumo}
                 onChange={(e) => setManResumo(e.target.value)}
                 placeholder="Resumo curto para o card"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#09090B] px-3.5 py-2.5 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
               />
 
               <textarea
@@ -996,7 +1265,7 @@ export function ExploreTab({
                 value={manContent}
                 onChange={(e) => setManContent(e.target.value)}
                 placeholder="Conteúdo completo prático e embasado..."
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#09090B] p-3.5 text-xs text-white focus:border-[#DC2626]/70 focus:outline-none"
               />
 
               <input
@@ -1004,16 +1273,17 @@ export function ExploreTab({
                 value={manSource}
                 onChange={(e) => setManSource(e.target.value)}
                 placeholder="Fonte científica / Autoria"
-                className="w-full rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2 text-xs text-white"
+                className="w-full rounded-xl border border-white/[0.06] bg-[#09090B] px-3.5 py-2.5 text-xs text-white"
               />
 
-              <button
+              <motion.button
                 type="submit"
+                whileTap={{ scale: 0.975 }}
                 disabled={publishingManual}
-                className="btn-crimson-accent w-full rounded-xl py-3 text-xs font-bold disabled:opacity-50"
+                className="btn-crimson-accent w-full rounded-xl py-3.5 text-xs font-semibold disabled:opacity-50"
               >
                 {publishingManual ? 'Publicando...' : 'Publicar no Feed Científico'}
-              </button>
+              </motion.button>
             </motion.form>
           </motion.div>
         )}

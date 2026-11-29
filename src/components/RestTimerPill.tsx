@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { RestTimerState } from '../types/app.ts';
 import { triggerHaptic } from '../lib/integrations.ts';
+import { ACCORDION_TRANSITION, SPRING_PROGRESS, SPRING_SHEET } from '../lib/motion.ts';
 
 interface RestTimerPillProps {
   timer: RestTimerState;
@@ -41,9 +42,13 @@ export function RestTimerPill({
 
   const progress =
     timer.totalSeconds > 0
-      ? Math.max(0, Math.min(100, (timer.remainingSeconds / timer.totalSeconds) * 100))
+      ? Math.max(0, Math.min(1, timer.remainingSeconds / timer.totalSeconds))
       : 0;
   const isFinished = timer.remainingSeconds === 0 && !timer.isRunning;
+
+  const ringRadius = 15;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCircumference * (1 - progress);
 
   return (
     <AnimatePresence>
@@ -52,100 +57,119 @@ export function RestTimerPill({
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.96 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-x-0 z-40 mx-auto w-full max-w-md px-3"
+          transition={SPRING_SHEET}
+          className="fixed inset-x-0 z-40 mx-auto w-full max-w-[480px] px-4"
           style={{
-            bottom: 'calc(max(var(--sab), 0.35rem) + 4.55rem)',
+            bottom: 'calc(max(var(--sab), 0.45rem) + 4.75rem)',
           }}
         >
           <div
-            className={`glass-surface overflow-hidden rounded-2xl shadow-[0_14px_38px_rgba(0,0,0,0.75)] transition-colors ${
+            className={`glass-surface overflow-hidden rounded-2xl shadow-[0_16px_42px_rgba(0,0,0,0.78)] transition-colors ${
               isFinished
-                ? 'border-[#DC2626]/80 shadow-[0_0_24px_rgba(220,38,38,0.28)]'
-                : 'border-[#26262E]'
+                ? 'border-[#DC2626]/70 shadow-[0_0_24px_rgba(220,38,38,0.28)]'
+                : 'border-white/[0.08]'
             }`}
           >
-            {/* Barra de progresso carmesim no topo */}
-            <div className="h-[3px] w-full bg-[#26262E]">
-              <div
-                className="h-full bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#FFFFFF]/80 transition-[width] duration-300"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <div className="flex items-center justify-between gap-2.5 px-4 py-3">
               <button
                 type="button"
                 onClick={() => setExpanded((prev) => !prev)}
-                className="flex min-w-0 flex-1 items-center gap-2.5 text-left"
+                className="flex min-w-0 flex-1 items-center gap-3 text-left"
               >
-                <span
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${
-                    isFinished
-                      ? 'border-[#DC2626]/70 bg-[#991B1B]/30 text-white'
-                      : 'border-[#26262E] bg-[#0A0A0C] text-[#D1D5DB]'
-                  }`}
-                >
-                  <Timer className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
+                {/* Anel Circular Animado do Descanso */}
+                <div className="relative flex h-10 w-10 shrink-0 items-center justify-center">
+                  <svg className="h-10 w-10 -rotate-90" viewBox="0 0 38 38" aria-hidden="true">
+                    <circle
+                      cx="19"
+                      cy="19"
+                      r={ringRadius}
+                      fill="none"
+                      stroke="rgba(255,255,255,0.08)"
+                      strokeWidth="2.5"
+                    />
+                    <motion.circle
+                      cx="19"
+                      cy="19"
+                      r={ringRadius}
+                      fill="none"
+                      stroke={isFinished ? '#FAFAFA' : '#DC2626'}
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCircumference}
+                      initial={{ strokeDashoffset: ringCircumference }}
+                      animate={{ strokeDashoffset: ringOffset }}
+                      transition={SPRING_PROGRESS}
+                    />
+                  </svg>
+                  <Timer
+                    className={`absolute h-4 w-4 ${
+                      isFinished ? 'text-white' : 'text-[#FAFAFA]'
+                    }`}
+                  />
+                </div>
+
+                <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
-                    <span className="font-[family-name:var(--font-mono)] text-lg font-semibold tabular-nums tracking-tight text-white">
+                    <span className="font-numeric text-lg font-semibold tracking-tight text-[#FAFAFA]">
                       {formatSeconds(timer.remainingSeconds)}
                     </span>
-                    <span className="truncate text-[11px] font-medium text-[#9CA3AF]">
-                      {isFinished ? 'Descanso concluído!' : timer.label}
+                    <span className="truncate text-xs font-medium text-[#A1A1AA]">
+                      {isFinished ? 'Descanso concluído' : timer.label}
                     </span>
                   </div>
                 </div>
+
                 {expanded ? (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-[#9CA3AF]" />
+                  <ChevronDown className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
                 ) : (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-[#9CA3AF]" />
+                  <ChevronUp className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
                 )}
               </button>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
+              <div className="flex shrink-0 items-center gap-1.5">
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     triggerHaptic(10);
                     onAdjust(15);
                   }}
-                  className="flex h-8 items-center gap-0.5 rounded-lg border border-[#26262E] bg-[#0A0A0C] px-2 font-[family-name:var(--font-mono)] text-[11px] text-[#D1D5DB] active:scale-95"
+                  className="font-numeric flex h-8 items-center gap-0.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-2.5 text-[11px] font-medium text-[#FAFAFA] hover:border-white/15"
                   aria-label="Adicionar 15 segundos"
                 >
                   <Plus className="h-3 w-3" />
                   15s
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     triggerHaptic(12);
                     onToggleRun();
                   }}
                   aria-label={timer.isRunning ? 'Pausar descanso' : 'Retomar descanso'}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#DC2626]/60 bg-[#991B1B]/30 text-white active:scale-95"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#DC2626]/55 bg-[#991B1B]/30 text-white"
                 >
                   {timer.isRunning ? (
                     <Pause className="h-3.5 w-3.5" />
                   ) : (
                     <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
                   )}
-                </button>
+                </motion.button>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     triggerHaptic(8);
                     onClose();
                   }}
                   aria-label="Fechar cronômetro"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#26262E] bg-[#0A0A0C] text-[#9CA3AF] hover:text-white active:scale-95"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#A1A1AA] hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </motion.button>
               </div>
             </div>
 
@@ -155,44 +179,46 @@ export function RestTimerPill({
                   initial={{ height: 0, opacity: 0 }}
                   animate={{ height: 'auto', opacity: 1 }}
                   exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.18 }}
-                  className="overflow-hidden border-t border-[#26262E]/80 bg-[#0A0A0C]/70 px-3.5 py-3"
+                  transition={ACCORDION_TRANSITION}
+                  className="overflow-hidden border-t border-white/[0.06] bg-[#09090B]/70 px-4 py-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       {[45, 60, 90, 120].map((sec) => {
                         const selected = timer.totalSeconds === sec;
                         return (
-                          <button
+                          <motion.button
                             key={sec}
                             type="button"
+                            whileTap={{ scale: 0.95 }}
                             onClick={() => {
                               triggerHaptic(10);
                               onSetPreset(sec);
                             }}
-                            className={`rounded-lg border px-2.5 py-1.5 font-[family-name:var(--font-mono)] text-[11px] transition-colors active:scale-95 ${
+                            className={`font-numeric rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
                               selected
-                                ? 'border-[#DC2626]/75 bg-[#991B1B]/25 text-white'
-                                : 'border-[#26262E] bg-[#121216] text-[#9CA3AF]'
+                                ? 'border-[#DC2626]/65 bg-[#991B1B]/25 text-white'
+                                : 'border-white/[0.06] bg-[#111115] text-[#A1A1AA] hover:text-white'
                             }`}
                           >
                             {sec}s
-                          </button>
+                          </motion.button>
                         );
                       })}
                     </div>
 
-                    <button
+                    <motion.button
                       type="button"
+                      whileTap={{ scale: 0.95 }}
                       onClick={() => {
                         triggerHaptic(10);
                         onReset();
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#26262E] bg-[#121216] px-2.5 py-1.5 text-[11px] text-[#D1D5DB] active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/[0.06] bg-[#111115] px-2.5 py-1.5 text-[11px] font-medium text-[#FAFAFA]"
                     >
                       <RotateCcw className="h-3 w-3" />
                       Zerar
-                    </button>
+                    </motion.button>
                   </div>
                 </motion.div>
               )}

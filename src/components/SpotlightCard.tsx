@@ -65,11 +65,11 @@ export function SpotlightCard({
           '--spot-opacity': '0',
         } as React.CSSProperties
       }
-      className={`group relative overflow-hidden rounded-2xl border bg-[#111115]/92 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-200 ${
+      className={`group relative overflow-hidden rounded-2xl border bg-[#111115]/90 backdrop-blur-md transition-[border-color,box-shadow,transform] duration-200 ${
         isCrimson
-          ? 'border-[#DC2626]/35 shadow-[0_14px_38px_rgba(0,0,0,0.58),0_0_24px_rgba(153,27,27,0.14)]'
-          : 'border-white/[0.08] shadow-[0_12px_32px_rgba(0,0,0,0.48)]'
-      } ${onClick ? 'cursor-pointer active:scale-[0.98]' : ''} ${className}`}
+          ? 'border-[#DC2626]/28 shadow-[0_14px_38px_rgba(0,0,0,0.52),0_0_24px_rgba(153,27,27,0.12)] hover:border-[#DC2626]/42'
+          : 'border-white/[0.06] shadow-[0_10px_28px_rgba(0,0,0,0.42)] hover:border-white/[0.11]'
+      } ${onClick ? 'cursor-pointer active:scale-[0.985]' : ''} ${className}`}
     >
       <div
         aria-hidden="true"
