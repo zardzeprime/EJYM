@@ -203,7 +203,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '4mb' }));
+  app.use(express.json({ limit: '6mb' }));
   app.use(
     (
       err: unknown,
@@ -1244,7 +1244,7 @@ async function startServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`[EGYM V4 by EJ Consultoria] running on http://${HOST}:${PORT}`);
+    console.log(`[EGYM V6 by EJ Consultoria] running on http://${HOST}:${PORT}`);
   });
 }
 

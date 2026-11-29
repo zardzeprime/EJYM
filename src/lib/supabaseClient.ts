@@ -677,7 +677,7 @@ async function compressImageToBlobAndDataUrl(
   file: File,
   maxEdge = 1280,
   quality = 0.84
-): Promise<{ blob: Blob; dataUrl: string }> {
+): Promise<{ blob: Blob; compactDataUrl: string }> {
   const objectUrl = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -698,7 +698,6 @@ async function compressImageToBlobAndDataUrl(
     if (!ctx) throw new Error('Canvas indisponível.');
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    const dataUrl = canvas.toDataURL('image/jpeg', quality);
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('Falha ao comprimir imagem.'))),
@@ -706,7 +705,21 @@ async function compressImageToBlobAndDataUrl(
         quality
       );
     });
-    return { blob, dataUrl };
+
+    // Versão compacta (960px, q=0.76) para fallback offline-first no localStorage sem estourar cota
+    const compactScale = Math.min(1, 960 / Math.max(img.width || 1, img.height || 1));
+    const compactW = Math.max(1, Math.round(img.width * compactScale));
+    const compactH = Math.max(1, Math.round(img.height * compactScale));
+    const compactCanvas = document.createElement('canvas');
+    compactCanvas.width = compactW;
+    compactCanvas.height = compactH;
+    const compactCtx = compactCanvas.getContext('2d');
+    const compactDataUrl = compactCtx
+      ? (compactCtx.drawImage(img, 0, 0, compactW, compactH),
+        compactCanvas.toDataURL('image/jpeg', 0.76))
+      : canvas.toDataURL('image/jpeg', 0.76);
+
+    return { blob, compactDataUrl };
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
@@ -721,10 +734,10 @@ export async function uploadEvolutionPhotoToStorage(
   userId: string,
   angle: string
 ): Promise<{ url: string; uploadedToStorage: boolean }> {
-  const { blob, dataUrl } = await compressImageToBlobAndDataUrl(file);
+  const { blob, compactDataUrl } = await compressImageToBlobAndDataUrl(file);
   const supabase = getSupabaseClient();
   if (!supabase || (typeof navigator !== 'undefined' && !navigator.onLine)) {
-    return { url: dataUrl, uploadedToStorage: false };
+    return { url: compactDataUrl, uploadedToStorage: false };
   }
 
   try {
@@ -745,7 +758,7 @@ export async function uploadEvolutionPhotoToStorage(
       });
 
     if (error) {
-      return { url: dataUrl, uploadedToStorage: false };
+      return { url: compactDataUrl, uploadedToStorage: false };
     }
 
     const { data } = supabase.storage
@@ -755,8 +768,8 @@ export async function uploadEvolutionPhotoToStorage(
     if (data?.publicUrl) {
       return { url: data.publicUrl, uploadedToStorage: true };
     }
-    return { url: dataUrl, uploadedToStorage: false };
+    return { url: compactDataUrl, uploadedToStorage: false };
   } catch {
-    return { url: dataUrl, uploadedToStorage: false };
+    return { url: compactDataUrl, uploadedToStorage: false };
   }
 }

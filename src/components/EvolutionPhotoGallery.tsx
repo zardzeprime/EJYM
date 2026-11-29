@@ -109,7 +109,7 @@ export function EvolutionPhotoGallery({
     });
   }, [photos, angleFilter]);
 
-  // Seletores Esquerda (Antes) e Direita (Depois)
+  // Seletores Esquerda (Antes) e Direita (Depois) com swap inteligente
   const [leftId, setLeftId] = useState<string>('');
   const [rightId, setRightId] = useState<string>('');
 
@@ -122,10 +122,30 @@ export function EvolutionPhotoGallery({
     const found = sortedPhotos.find((p) => p.id === leftId && p.id !== rightPhoto?.id);
     if (found) return found;
     if (sortedPhotos.length >= 2) {
-      return sortedPhotos[sortedPhotos.length - 1];
+      return (
+        sortedPhotos.find(
+          (p, idx) => idx === sortedPhotos.length - 1 && p.id !== rightPhoto?.id
+        ) ??
+        sortedPhotos.find((p) => p.id !== rightPhoto?.id) ??
+        sortedPhotos[0]
+      );
     }
     return sortedPhotos[0] ?? null;
   }, [sortedPhotos, leftId, rightPhoto?.id]);
+
+  const handleSelectLeft = (nextId: string) => {
+    if (rightPhoto && nextId === rightPhoto.id && leftPhoto) {
+      setRightId(leftPhoto.id);
+    }
+    setLeftId(nextId);
+  };
+
+  const handleSelectRight = (nextId: string) => {
+    if (leftPhoto && nextId === leftPhoto.id && rightPhoto) {
+      setLeftId(rightPhoto.id);
+    }
+    setRightId(nextId);
+  };
 
   const comparisonDelta = useMemo(() => {
     if (!leftPhoto || !rightPhoto || leftPhoto.id === rightPhoto.id) return null;
@@ -236,6 +256,8 @@ export function EvolutionPhotoGallery({
               onClick={() => {
                 triggerHaptic(6);
                 setAngleFilter(ang);
+                setLeftId('');
+                setRightId('');
               }}
               className="relative shrink-0 rounded-xl px-3.5 py-2 text-xs font-medium"
             >
@@ -271,7 +293,7 @@ export function EvolutionPhotoGallery({
               </label>
               <select
                 value={leftPhoto.id}
-                onChange={(e) => setLeftId(e.target.value)}
+                onChange={(e) => handleSelectLeft(e.target.value)}
                 className="font-numeric mt-1.5 w-full rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-2.5 py-2 text-xs text-white"
               >
                 {sortedPhotos.map((p) => (
@@ -290,7 +312,7 @@ export function EvolutionPhotoGallery({
               </label>
               <select
                 value={rightPhoto.id}
-                onChange={(e) => setRightId(e.target.value)}
+                onChange={(e) => handleSelectRight(e.target.value)}
                 className="font-numeric mt-1.5 w-full rounded-xl border border-[#DC2626]/45 bg-[#09090B]/90 px-2.5 py-2 text-xs font-semibold text-white"
               >
                 {sortedPhotos.map((p) => (
@@ -441,7 +463,7 @@ export function EvolutionPhotoGallery({
                     <div className="grid grid-cols-2 gap-1.5 pt-1">
                       <button
                         type="button"
-                        onClick={() => setLeftId(photo.id)}
+                        onClick={() => handleSelectLeft(photo.id)}
                         className={`rounded-lg border py-1 text-[10px] font-medium transition-colors ${
                           leftPhoto?.id === photo.id
                             ? 'border-[#DC2626]/60 bg-[#991B1B]/25 text-white'
@@ -452,7 +474,7 @@ export function EvolutionPhotoGallery({
                       </button>
                       <button
                         type="button"
-                        onClick={() => setRightId(photo.id)}
+                        onClick={() => handleSelectRight(photo.id)}
                         className={`rounded-lg border py-1 text-[10px] font-medium transition-colors ${
                           rightPhoto?.id === photo.id
                             ? 'border-[#DC2626]/60 bg-[#991B1B]/25 text-white'
@@ -528,16 +550,21 @@ export function EvolutionPhotoGallery({
               {/* Upload de Foto (Celular ou Computador) */}
               <label className="flex cursor-pointer flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-dashed border-white/15 bg-[#09090B]/85 p-5 text-center transition-colors hover:border-[#DC2626]/60">
                 {previewUrl ? (
-                  <img
-                    src={previewUrl}
-                    alt="Prévia da foto"
-                    className="max-h-56 w-auto rounded-xl object-contain"
-                  />
+                  <>
+                    <img
+                      src={previewUrl}
+                      alt="Prévia da foto"
+                      className="max-h-56 w-auto rounded-xl object-contain"
+                    />
+                    <span className="text-[11px] font-medium text-[#DC2626]">
+                      Toque novamente para trocar a imagem
+                    </span>
+                  </>
                 ) : (
                   <>
                     <Camera className="h-7 w-7 text-[#DC2626]" />
                     <span className="text-xs font-semibold text-[#FAFAFA]">
-                      Toque para escolher ou tirar foto
+                      Escolher da galeria ou tirar foto
                     </span>
                     <span className="text-[11px] text-[#A1A1AA]">
                       JPG, PNG ou WebP · compressão automática para envio rápido

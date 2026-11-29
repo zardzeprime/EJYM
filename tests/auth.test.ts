@@ -405,6 +405,35 @@ async function runTests() {
       assert.equal(badJsonRes.status, 400);
     });
 
+    await check('Endpoints V6 de /api/fotos-evolucao validam auth, payload e ID corretamente', async () => {
+      const listRes = await fetch(`${baseUrl}/api/fotos-evolucao`, {
+        headers: { Authorization: `Bearer ${aliceToken}` },
+      });
+      assert.equal(listRes.status, 200);
+      const listBody = (await listRes.json()) as { fotos?: unknown[] };
+      assert.ok(Array.isArray(listBody.fotos));
+
+      const invalidPhotoRes = await fetch(`${baseUrl}/api/fotos-evolucao`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${aliceToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          fotoUrl: 'javascript:alert(1)',
+          pesoKg: 78,
+          angulo: 'Frente',
+        }),
+      });
+      assert.equal(invalidPhotoRes.status, 400);
+
+      const invalidIdRes = await fetch(`${baseUrl}/api/fotos-evolucao/not-a-number`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${aliceToken}` },
+      });
+      assert.equal(invalidIdRes.status, 400);
+    });
+
     await check('JWKS real do projeto Supabase responde e rejeita token forjado', async () => {
       clearJwksCacheForTests();
       const liveUrl = 'https://tgmuzjcgrjduhcvujcoh.supabase.co';

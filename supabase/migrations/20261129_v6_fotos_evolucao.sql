@@ -18,6 +18,12 @@ CREATE INDEX IF NOT EXISTS idx_fotos_evolucao_aluno_data
 
 ALTER TABLE public.fotos_evolucao ENABLE ROW LEVEL SECURITY;
 
+REVOKE ALL ON TABLE public.fotos_evolucao FROM anon, authenticated;
+GRANT SELECT, INSERT, DELETE ON TABLE public.fotos_evolucao TO authenticated;
+GRANT USAGE, SELECT ON SEQUENCE public.fotos_evolucao_id_seq TO authenticated;
+GRANT ALL ON TABLE public.fotos_evolucao TO service_role;
+GRANT ALL ON SEQUENCE public.fotos_evolucao_id_seq TO service_role;
+
 DROP POLICY IF EXISTS "fotos_evolucao_select_own_or_trainer" ON public.fotos_evolucao;
 CREATE POLICY "fotos_evolucao_select_own_or_trainer" ON public.fotos_evolucao
   FOR SELECT TO authenticated
@@ -44,6 +50,7 @@ CREATE POLICY "fotos_evolucao_delete_own_or_trainer" ON public.fotos_evolucao
       SELECT 1 FROM public.alunos a
       WHERE a.user_id = (SELECT auth.uid()) AND a.role = 'PROFISSIONAL'
     )
+    OR coalesce(((SELECT auth.jwt()) -> 'app_metadata' ->> 'role'), '') = 'PROFISSIONAL'
   );
 
 -- Bucket público `evolucao-fotos` no Supabase Storage

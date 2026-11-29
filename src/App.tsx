@@ -1260,13 +1260,29 @@ export function App() {
 
   const handleDeleteEvolutionPhoto = useCallback(
     (id: string) => {
+      const target = evolutionPhotos.find((item) => item.id === id);
       setEvolutionPhotos((prev) => prev.filter((item) => item.id !== id));
+      if (target) {
+        const currentQueue = localStore.loadSyncQueue();
+        const filteredQueue = currentQueue.filter(
+          (q) =>
+            !(
+              q.endpoint === '/api/fotos-evolucao' &&
+              q.payload.fotoUrl === target.fotoUrl &&
+              q.payload.dataRegistro === target.dataRegistro
+            )
+        );
+        if (filteredQueue.length !== currentQueue.length) {
+          localStore.saveSyncQueue(filteredQueue);
+          setPendingSyncCount(filteredQueue.length);
+        }
+      }
       if (/^\d+$/.test(id)) {
         void deleteEvolutionPhotoOnServer(id);
       }
       showToast('Foto removida da galeria de evolução.');
     },
-    [showToast]
+    [evolutionPhotos, showToast]
   );
 
   const handleTrainerLaunchBioimpedance = useCallback(
@@ -1539,8 +1555,7 @@ export function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -14 }}
                 transition={SPRING_NATIVE}
-                className="fixed inset-x-0 z-50 mx-auto w-full max-w-[480px] px-5 md:left-[264px] md:right-0 md:max-w-[520px]"
-                style={{ top: 'calc(max(var(--sat), 0.5rem) + 4.1rem)' }}
+                className="fixed inset-x-0 top-[calc(max(var(--sat),0.5rem)+4.1rem)] z-50 mx-auto w-full max-w-[480px] px-5 md:top-5 md:left-[264px] md:right-0 md:max-w-[520px]"
               >
                 <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/45 px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
                   <span className="flex items-center gap-2">
@@ -1561,12 +1576,11 @@ export function App() {
 
           {/* Conteúdo Principal Adaptativo (Mobile 1 col + Desktop Dashboard amplo) */}
           <main
-            className="native-scroll flex-1 px-5 pt-4 md:px-8 md:pt-8 md:pb-12"
-            style={{
-              paddingBottom: restTimer.isOpen
-                ? 'calc(max(var(--sab), 0.75rem) + 11.2rem)'
-                : 'calc(max(var(--sab), 0.75rem) + 7rem)',
-            }}
+            className={`native-scroll flex-1 px-5 pt-4 md:px-8 md:pt-8 md:pb-12 ${
+              restTimer.isOpen
+                ? 'pb-[calc(max(var(--sab),0.75rem)+11.2rem)]'
+                : 'pb-[calc(max(var(--sab),0.75rem)+7rem)]'
+            }`}
           >
             <div className="mx-auto w-full md:max-w-[1140px]">
             <AnimatePresence mode="wait" initial={false}>

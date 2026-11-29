@@ -559,7 +559,7 @@ export function TrainingTab({
                 </span>
               </div>
 
-              <div className="mt-4">
+              <div className="mt-4 md:hidden">
                 <div className="font-numeric flex items-center justify-between text-xs">
                   <span className="font-medium text-[#FAFAFA]">
                     {sessionStats.completedSets}/{sessionStats.totalSets} séries
@@ -576,6 +576,20 @@ export function TrainingTab({
                     className="h-full rounded-full bg-gradient-to-r from-[#991B1B] via-[#DC2626] to-[#FAFAFA]/90"
                   />
                 </div>
+              </div>
+
+              <div className="font-numeric mt-4 hidden items-center gap-4 border-t border-white/[0.06] pt-3.5 text-xs text-[#A1A1AA] md:flex">
+                <span>
+                  <strong className="text-[#FAFAFA]">{activeDivision.exercises.length}</strong> exercícios
+                </span>
+                <span className="opacity-40">·</span>
+                <span>
+                  <strong className="text-[#FAFAFA]">{sessionStats.totalSets}</strong> séries prescritas
+                </span>
+                <span className="opacity-40">·</span>
+                <span>
+                  Duração estimada: <strong className="text-[#FAFAFA]">~{activeDivision.estimatedMinutes} min</strong>
+                </span>
               </div>
             </SpotlightCard>
 
@@ -664,12 +678,15 @@ export function TrainingTab({
                         aria-label={isOpen ? 'Recolher séries' : 'Expandir séries'}
                       >
                         <span
-                          className={`font-numeric rounded-lg px-2 py-0.5 text-[11px] font-medium ${allDone
+                          className={`font-numeric rounded-lg px-2 py-0.5 text-[11px] font-medium md:hidden ${allDone
                             ? 'bg-[#991B1B]/25 text-white'
                             : 'bg-white/[0.04] text-[#FAFAFA]'
                             }`}
                         >
                           {doneCount}/{exercise.sets.length}
+                        </span>
+                        <span className="font-numeric hidden rounded-lg bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#FAFAFA] md:inline-block">
+                          {exercise.sets.length} séries
                         </span>
                         {isOpen ? (
                           <ChevronUp className="h-4 w-4" />
