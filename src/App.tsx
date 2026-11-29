@@ -26,6 +26,7 @@ import { ProfileTab, type ProfileSubView } from './components/tabs/ProfileTab.ts
 import type { ConsultationCategoryId } from './config/contact.ts';
 import { useAuth } from './contexts/AuthContext.tsx';
 import {
+  DEFAULT_BIOIMPEDANCE_ASSESSMENTS,
   DEFAULT_LEADS,
   DEFAULT_ROTEIROS,
   DEFAULT_TRAINER_NOTIFICATIONS,
@@ -38,11 +39,14 @@ import {
 } from './data/defaultData.ts';
 import {
   checkBackendHealth,
+  fetchBioimpedanceFromServer,
   fetchCuriositiesFromServer,
   fetchLeadsFromServer,
   fetchMyProfileFromServer,
   fetchRoteirosFromServer,
+  fetchStudentsListForTrainer,
   fetchTrainerNotifications,
+  fetchWeightEntriesFromServer,
   fetchWorkoutRequests,
   flushSyncQueue,
   forceGenerateCuriosities,
@@ -61,6 +65,7 @@ import { localStore } from './lib/storage.ts';
 import type {
   ActivityLevel,
   AuthSession,
+  BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultationLead,
   DiagnosticOnboarding,
@@ -68,6 +73,7 @@ import type {
   RestTimerState,
   SavedRoteiro,
   SexOption,
+  StudentSummary,
   TabId,
   TrainerNotification,
   TrainingCuriosity,
@@ -115,6 +121,10 @@ export function App() {
   const [weightEntries, setWeightEntries] = useState<BodyWeightEntry[]>(() =>
     localStore.loadWeightEntries()
   );
+  const [bioAssessments, setBioAssessments] = useState<BioimpedanceAssessment[]>(() =>
+    localStore.loadBioimpedance()
+  );
+  const [trainerStudents, setTrainerStudents] = useState<StudentSummary[]>([]);
   const [curiosities, setCuriosities] = useState<TrainingCuriosity[]>(() =>
     localStore.loadCuriosities()
   );
@@ -212,6 +222,9 @@ export function App() {
   useEffect(() => {
     if (authSession) localStore.saveWeightEntries(weightEntries);
   }, [authSession, weightEntries]);
+  useEffect(() => {
+    if (authSession) localStore.saveBioimpedance(bioAssessments);
+  }, [authSession, bioAssessments]);
   useEffect(() => localStore.saveCuriosities(curiosities), [curiosities]);
   useEffect(() => {
     if (authSession) localStore.saveNotifications(notifications);
@@ -289,6 +302,7 @@ export function App() {
       setDivisions(DEFAULT_WORKOUT_DIVISIONS);
       setHistory(DEFAULT_WORKOUT_HISTORY);
       setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
+      setBioAssessments(DEFAULT_BIOIMPEDANCE_ASSESSMENTS);
       setNotifications([]);
       setWorkoutRequests([]);
       setLeads([]);
@@ -386,14 +400,20 @@ export function App() {
           queueResult,
           remoteRoteiros,
           remoteRequests,
+          remoteWeights,
+          remoteBio,
           remoteLeads,
           remoteNotifs,
+          remoteStudents,
         ] = await Promise.all([
           flushSyncQueue(),
           fetchRoteirosFromServer(),
           fetchWorkoutRequests(),
+          fetchWeightEntriesFromServer(),
+          fetchBioimpedanceFromServer(),
           isTrainer ? fetchLeadsFromServer() : Promise.resolve(null),
           isTrainer ? fetchTrainerNotifications() : Promise.resolve(null),
+          isTrainer ? fetchStudentsListForTrainer() : Promise.resolve(null),
         ]);
 
         setPendingSyncCount(queueResult.remaining);
@@ -402,9 +422,18 @@ export function App() {
         if (remoteRequests && remoteRequests.length > 0) {
           setWorkoutRequests(remoteRequests);
         }
+        if (remoteWeights && remoteWeights.length > 0) {
+          setWeightEntries(remoteWeights);
+        }
+        if (remoteBio && remoteBio.length > 0) {
+          setBioAssessments(remoteBio);
+        }
         if (isTrainer && remoteLeads && remoteLeads.length > 0) setLeads(remoteLeads);
         if (isTrainer && remoteNotifs && remoteNotifs.length > 0) {
           setNotifications(remoteNotifs);
+        }
+        if (isTrainer && remoteStudents && remoteStudents.length > 0) {
+          setTrainerStudents(remoteStudents);
         }
 
         if (notify) {
@@ -952,6 +981,112 @@ export function App() {
     [profile.displayName, profile.whatsapp]
   );
 
+  const handleAddWeightEntry = useCallback(
+    (weightKg: number, note: string, dateIso?: string) => {
+      const targetDate = dateIso || getTodayIso();
+      const entry: BodyWeightEntry = {
+        id: `w-${Date.now()}`,
+        dateIso: targetDate,
+        weightKg,
+        note,
+        synced: false,
+      };
+      setWeightEntries((prev) => [...prev, entry]);
+      setProfile((prev) => ({
+        ...prev,
+        currentWeightKg: weightKg,
+        updatedAt: new Date().toISOString(),
+      }));
+      void syncOrQueue('/api/peso', {
+        dateIso: targetDate,
+        weightKg,
+        note,
+      }).then((res) => setPendingSyncCount(res.pendingCount));
+      showToast(`Peso registrado: ${weightKg.toFixed(1).replace('.', ',')} kg.`);
+    },
+    [showToast]
+  );
+
+  const handleAddBioimpedance = useCallback(
+    async (
+      assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
+    ) => {
+      const res = await syncOrQueue('/api/bioimpedancia', {
+        ...assessment,
+      });
+      setPendingSyncCount(res.pendingCount);
+      const created: BioimpedanceAssessment = {
+        ...assessment,
+        id: `bio-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        synced: res.synced,
+      };
+      setBioAssessments((prev) => [created, ...prev]);
+      showToast(
+        res.synced
+          ? 'Avaliação de bioimpedância salva no Supabase!'
+          : 'Avaliação de bioimpedância salva localmente.'
+      );
+    },
+    [showToast]
+  );
+
+  const handleTrainerLaunchBioimpedance = useCallback(
+    async (input: {
+      targetClientKey: string;
+      alunoNome: string;
+      dateIso: string;
+      weightKg: number;
+      bodyFatPct: number;
+      skeletalMuscleKg: number;
+      bodyWaterPct: number;
+      visceralFat: number;
+      bmrKcal: number;
+      trainerNotes: string;
+    }) => {
+      const fatMassKg = Number(((input.weightKg * input.bodyFatPct) / 100).toFixed(1));
+      const leanMassKg = Number((input.weightKg - fatMassKg).toFixed(1));
+      const payload = {
+        targetClientKey: input.targetClientKey,
+        clientKey: input.targetClientKey,
+        alunoNome: input.alunoNome,
+        dateIso: input.dateIso,
+        weightKg: input.weightKg,
+        bodyFatPct: input.bodyFatPct,
+        fatMassKg,
+        leanMassKg,
+        skeletalMuscleKg: input.skeletalMuscleKg,
+        bodyWaterPct: input.bodyWaterPct,
+        visceralFat: input.visceralFat,
+        bmrKcal: input.bmrKcal,
+        trainerNotes: input.trainerNotes,
+        recordedBy: 'treinador' as const,
+      };
+
+      const res = await syncOrQueue('/api/bioimpedancia', payload);
+      setPendingSyncCount(res.pendingCount);
+
+      if (input.targetClientKey === profile.id) {
+        setBioAssessments((prev) => [
+          {
+            ...payload,
+            id: `bio-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+            synced: res.synced,
+          },
+          ...prev,
+        ]);
+      }
+
+      showToast(
+        res.synced
+          ? `Bioimpedância lançada para ${input.alunoNome} no Supabase!`
+          : `Bioimpedância registrada para ${input.alunoNome}.`
+      );
+    },
+    [profile.id, showToast]
+  );
+
   const handleCompleteDiagnostic = useCallback(
     async (diagnostic: DiagnosticOnboarding) => {
       const updated: UserProfile = {
@@ -990,6 +1125,8 @@ export function App() {
     setDivisions(DEFAULT_WORKOUT_DIVISIONS);
     setHistory(DEFAULT_WORKOUT_HISTORY);
     setWeightEntries(DEFAULT_WEIGHT_ENTRIES);
+    setBioAssessments(DEFAULT_BIOIMPEDANCE_ASSESSMENTS);
+    setTrainerStudents([]);
     setNotifications(DEFAULT_TRAINER_NOTIFICATIONS);
     setWorkoutRequests(DEFAULT_WORKOUT_REQUESTS);
     setLeads(DEFAULT_LEADS);
@@ -1094,10 +1231,10 @@ export function App() {
           onCancel={
             redoingDiagnostic
               ? () => {
-                  setRedoingDiagnostic(false);
-                  setProfileSubView('diagnostic');
-                  navigate('/profile', { replace: true });
-                }
+                setRedoingDiagnostic(false);
+                setProfileSubView('diagnostic');
+                navigate('/profile', { replace: true });
+              }
               : undefined
           }
           onComplete={handleCompleteDiagnostic}
@@ -1201,8 +1338,8 @@ export function App() {
                       if (sub) setExploreSubTab(sub);
                       navigateToTab(tab);
                     }}
-                    onOpenDiagnostic={() => {
-                      setProfileSubView('diagnostic');
+                    onOpenProfileSection={(section) => {
+                      setProfileSubView(section);
                       navigate('/profile');
                     }}
                     onOpenRequestWorkout={() => {
@@ -1220,6 +1357,7 @@ export function App() {
                     activeDivisionId={activeDivisionId}
                     history={history}
                     weightEntries={weightEntries}
+                    bioAssessments={bioAssessments}
                     sessionElapsedSeconds={sessionElapsedSeconds}
                     isSessionTimerRunning={isSessionTimerRunning}
                     onToggleSessionTimer={() =>
@@ -1246,23 +1384,8 @@ export function App() {
                       setWorkoutManagerOpen(true);
                     }}
                     onInspectExercise={setInspectedExercise}
-                    onAddWeightEntry={(weightKg, note) => {
-                      setWeightEntries((prev) => [
-                        ...prev,
-                        {
-                          id: `w-${Date.now()}`,
-                          dateIso: getTodayIso(),
-                          weightKg,
-                          note,
-                        },
-                      ]);
-                      setProfile((prev) => ({
-                        ...prev,
-                        currentWeightKg: weightKg,
-                        updatedAt: new Date().toISOString(),
-                      }));
-                      showToast(`Peso atualizado para ${weightKg.toFixed(1)} kg.`);
-                    }}
+                    onAddWeightEntry={handleAddWeightEntry}
+                    onAddBioimpedance={handleAddBioimpedance}
                     onStartRestTimer={startRestTimer}
                     onTrackWhatsAppClick={handleTrackWhatsAppClick}
                   />
@@ -1289,6 +1412,9 @@ export function App() {
                     subView={isTrainerRoute ? 'trainer' : profileSubView}
                     health={health}
                     history={history}
+                    weightEntries={weightEntries}
+                    bioAssessments={bioAssessments}
+                    trainerStudents={trainerStudents}
                     notifications={notifications}
                     workoutRequests={workoutRequests}
                     leads={leads}
@@ -1300,6 +1426,9 @@ export function App() {
                       navigate(view === 'trainer' ? '/trainer' : '/profile');
                     }}
                     onSaveProfile={handleSaveProfile}
+                    onAddWeightEntry={handleAddWeightEntry}
+                    onAddBioimpedance={handleAddBioimpedance}
+                    onTrainerLaunchBioimpedance={handleTrainerLaunchBioimpedance}
                     onMarkNotificationRead={(id) => {
                       setNotifications((prev) =>
                         prev.map((n) => (n.id === id ? { ...n, lida: true } : n))

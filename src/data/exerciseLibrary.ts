@@ -1,4 +1,5 @@
 import type { ExerciseLibraryItem, MuscleGroup } from '../types/app.ts';
+import { EXTENDED_EXERCISES } from './exerciseLibraryExtended.ts';
 
 const CDN = 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@main/';
 
@@ -16,11 +17,11 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 ];
 
 /**
- * Biblioteca de Exercícios EGYM (by EJ Consultoria) — V3.1
- * 68 exercícios completos (pesos livres, polias e máquinas modernas de academia)
- * com demonstração anatômica verificada, explicação prática didática e análise biomecânica.
+ * Biblioteca de Exercícios EGYM (by EJ Consultoria) — V3.2
+ * 135 exercícios completos (pesos livres, polias e máquinas modernas de academia)
+ * com GIFs animados reais 100% validados (HTTP 200 + image/gif), explicação prática e biomecânica.
  */
-export const EXERCISE_LIBRARY: ExerciseLibraryItem[] = [
+const CORE_EXERCISES: ExerciseLibraryItem[] = [
   // ===================== PEITO (12) =====================
   {
     id: 'supino-inclinado-halteres',
@@ -1814,7 +1815,7 @@ export const EXERCISE_LIBRARY: ExerciseLibraryItem[] = [
     musculoPrimario: 'Transverso do Abdômen e Core Profundo',
     musculosSecundarios: ['Reto Abdominal', 'Glúteos', 'Serrátil Anterior'],
     equipamento: 'Peso Corporal',
-    gifUrl: `${CDN}abs/front-plank-with-twist.gif`,
+    gifUrl: `${CDN}abs/weighted-front-plank.gif`,
     explicacaoPratica:
       'Apoie os antebraços exatamente abaixo dos ombros, contraia forte os glúteos e puxe o umbigo para dentro encaixando o quadril (como se quisesse esconder o bumbum) para a lombar ficar totalmente firme. Mantenha o corpo em linha reta respirando de forma calma e contínua.',
     biomecanicaTecnica:
@@ -1855,6 +1856,29 @@ export const EXERCISE_LIBRARY: ExerciseLibraryItem[] = [
     ],
   },
 ];
+
+// Agrupa por grupo muscular na ordem oficial para navegação limpa (135 exercícios validados)
+export const EXERCISE_LIBRARY: ExerciseLibraryItem[] = MUSCLE_GROUPS.flatMap(
+  (group) => [
+    ...CORE_EXERCISES.filter((ex) => ex.grupoMuscular === group),
+    ...EXTENDED_EXERCISES.filter((ex) => ex.grupoMuscular === group),
+  ]
+);
+
+export function getDefaultGifForMuscleGroup(muscleGroup?: string): string {
+  const norm = (muscleGroup || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  const match = EXERCISE_LIBRARY.find((ex) =>
+    ex.grupoMuscular
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .includes(norm)
+  );
+  return match?.gifUrl ?? EXERCISE_LIBRARY[0].gifUrl;
+}
 
 export function findLibraryExercise(
   idOrName?: string

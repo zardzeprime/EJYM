@@ -3,12 +3,14 @@ import { ensureDatabaseSchema, getDb, getSqlClient } from './index.ts';
 import type { ConsultancyStatus, DiagnosticOnboarding } from '../types/app.ts';
 import {
   alunos,
+  avaliacoesBioimpedancia,
   bibliotecaExercicios,
   curiosidadesTreino,
   fichasTreino,
   historicoTreinos,
   leads,
   notificacoesTreinador,
+  registrosPeso,
   roteirosSalvos,
   solicitacoesTreino,
 } from './schema.ts';
@@ -569,4 +571,136 @@ export async function saveRoteiro(input: {
     })
     .returning();
   return inserted ?? null;
+}
+
+export async function listAlunosResumo(limit = 100) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return [];
+
+  const rows = await db
+    .select({
+      clientKey: alunos.clientKey,
+      nome: alunos.nome,
+      whatsapp: alunos.whatsapp,
+      email: alunos.email,
+      objetivo: alunos.objetivo,
+    })
+    .from(alunos)
+    .orderBy(desc(alunos.updatedAt))
+    .limit(limit);
+  return rows;
+}
+
+export async function saveRegistroPeso(input: {
+  clientKey: string;
+  userId?: string | null;
+  dataIso: string;
+  pesoKg: number;
+  observacao?: string;
+}) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return null;
+
+  const [inserted] = await db
+    .insert(registrosPeso)
+    .values({
+      clientKey: input.clientKey,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
+      dataIso: input.dataIso,
+      pesoKg: input.pesoKg,
+      observacao: input.observacao ?? '',
+    })
+    .returning();
+  return inserted ?? null;
+}
+
+export async function listRegistrosPeso(clientKey: string, limit = 90) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return [];
+
+  const resolvedUuid = toUuidOrNull(clientKey);
+  return db
+    .select()
+    .from(registrosPeso)
+    .where(
+      resolvedUuid
+        ? or(eq(registrosPeso.userId, resolvedUuid), eq(registrosPeso.clientKey, clientKey))
+        : eq(registrosPeso.clientKey, clientKey)
+    )
+    .orderBy(desc(registrosPeso.dataIso))
+    .limit(limit);
+}
+
+export async function saveAvaliacaoBioimpedancia(input: {
+  clientKey: string;
+  userId?: string | null;
+  alunoNome: string;
+  dataIso: string;
+  pesoKg: number;
+  percentualGordura: number;
+  massaGordaKg: number;
+  massaMagraKg: number;
+  massaMuscularKg: number;
+  aguaCorporalPct: number;
+  gorduraVisceral: number;
+  tmbKcal: number;
+  observacoesTreinador?: string;
+  registradoPor: 'aluno' | 'treinador';
+}) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return null;
+
+  const [inserted] = await db
+    .insert(avaliacoesBioimpedancia)
+    .values({
+      clientKey: input.clientKey,
+      userId: toUuidOrNull(input.userId ?? input.clientKey),
+      alunoNome: input.alunoNome,
+      dataIso: input.dataIso,
+      pesoKg: input.pesoKg,
+      percentualGordura: input.percentualGordura,
+      massaGordaKg: input.massaGordaKg,
+      massaMagraKg: input.massaMagraKg,
+      massaMuscularKg: input.massaMuscularKg,
+      aguaCorporalPct: input.aguaCorporalPct,
+      gorduraVisceral: input.gorduraVisceral,
+      tmbKcal: input.tmbKcal,
+      observacoesTreinador: input.observacoesTreinador ?? '',
+      registradoPor: input.registradoPor,
+    })
+    .returning();
+  return inserted ?? null;
+}
+
+export async function listAvaliacoesBioimpedancia(clientKey?: string, limit = 60) {
+  const ready = await ensureDatabaseSchema();
+  const db = getDb();
+  if (!ready || !db) return [];
+
+  if (clientKey) {
+    const resolvedUuid = toUuidOrNull(clientKey);
+    return db
+      .select()
+      .from(avaliacoesBioimpedancia)
+      .where(
+        resolvedUuid
+          ? or(
+              eq(avaliacoesBioimpedancia.userId, resolvedUuid),
+              eq(avaliacoesBioimpedancia.clientKey, clientKey)
+            )
+          : eq(avaliacoesBioimpedancia.clientKey, clientKey)
+      )
+      .orderBy(desc(avaliacoesBioimpedancia.dataIso))
+      .limit(limit);
+  }
+
+  return db
+    .select()
+    .from(avaliacoesBioimpedancia)
+    .orderBy(desc(avaliacoesBioimpedancia.dataIso))
+    .limit(limit);
 }

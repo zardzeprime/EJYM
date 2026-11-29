@@ -183,3 +183,38 @@ export const roteirosSalvos = pgTable('roteiros_salvos', {
   origem: text('origem').notNull().default('site_ejc'),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+/**
+ * 10. registros_peso — Histórico mensal de peso corporal para comparativo de evolução
+ */
+export const registrosPeso = pgTable('registros_peso', {
+  id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
+  dataIso: text('data_iso').notNull(),
+  pesoKg: doublePrecision('peso_kg').notNull(),
+  observacao: text('observacao').notNull().default(''),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+/**
+ * 11. avaliacoes_bioimpedancia — Exames de bioimpedância e composição corporal (aluno ou treinador)
+ */
+export const avaliacoesBioimpedancia = pgTable('avaliacoes_bioimpedancia', {
+  id: serial('id').primaryKey(),
+  userId: uuid('user_id'),
+  clientKey: text('client_key').notNull().default('egym-aluno-local'),
+  alunoNome: text('aluno_nome').notNull().default('Atleta EGYM'),
+  dataIso: text('data_iso').notNull(),
+  pesoKg: doublePrecision('peso_kg').notNull(),
+  percentualGordura: doublePrecision('percentual_gordura').notNull(),
+  massaGordaKg: doublePrecision('massa_gorda_kg').notNull(),
+  massaMagraKg: doublePrecision('massa_magra_kg').notNull(),
+  massaMuscularKg: doublePrecision('massa_muscular_kg').notNull(),
+  aguaCorporalPct: doublePrecision('agua_corporal_pct').notNull(),
+  gorduraVisceral: doublePrecision('gordura_visceral').notNull().default(0),
+  tmbKcal: integer('tmb_kcal').notNull().default(0),
+  observacoesTreinador: text('observacoes_treinador').notNull().default(''),
+  registradoPor: text('registrado_por').notNull().default('aluno'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});

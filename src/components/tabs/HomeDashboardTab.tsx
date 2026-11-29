@@ -35,7 +35,7 @@ interface HomeDashboardTabProps {
   weightEntries: BodyWeightEntry[];
   onOpenDivision: (divisionId: string) => void;
   onNavigateTab: (tab: TabId, exploreSubTab?: 'curiosities' | 'calculators' | 'library') => void;
-  onOpenDiagnostic: () => void;
+  onOpenProfileSection: (section: 'diagnostic' | 'history' | 'evolution') => void;
   onOpenRequestWorkout: () => void;
   onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
 }
@@ -73,7 +73,7 @@ export function HomeDashboardTab({
   weightEntries,
   onOpenDivision,
   onNavigateTab,
-  onOpenDiagnostic,
+  onOpenProfileSection,
   onOpenRequestWorkout,
   onTrackWhatsAppClick,
 }: HomeDashboardTabProps) {
@@ -181,7 +181,7 @@ export function HomeDashboardTab({
             type="button"
             onClick={() => {
               triggerHaptic(10);
-              onOpenDiagnostic();
+              onOpenProfileSection('diagnostic');
             }}
             className="inline-flex items-center gap-1.5 rounded-full border border-[#DC2626]/45 bg-[#991B1B]/18 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors hover:border-[#DC2626]/80 active:scale-[0.97]"
           >
@@ -297,8 +297,14 @@ export function HomeDashboardTab({
         </div>
       </section>
 
-      {/* Calendário Semanal de Constância */}
-      <SpotlightCard className="p-4">
+      {/* Calendário Semanal de Constância -> Atalho direto para Histórico */}
+      <SpotlightCard
+        onClick={() => {
+          triggerHaptic(10);
+          onOpenProfileSection('history');
+        }}
+        className="p-4"
+      >
         <div className="flex items-center justify-between">
           <div>
             <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
@@ -308,8 +314,8 @@ export function HomeDashboardTab({
               Dias Treinados
             </h3>
           </div>
-          <span className="font-[family-name:var(--font-mono)] text-[11px] text-[#FAFAFA]">
-            Meta {profile.weeklyGoalDays}x
+          <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#DC2626]">
+            Ver Histórico →
           </span>
         </div>
 
@@ -323,13 +329,12 @@ export function HomeDashboardTab({
                   {day.shortLabel}
                 </span>
                 <div
-                  className={`flex h-9 w-9 items-center justify-center rounded-xl border font-[family-name:var(--font-mono)] text-xs font-semibold transition-all ${
-                    done
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl border font-[family-name:var(--font-mono)] text-xs font-semibold transition-all ${done
                       ? 'border-[#DC2626]/75 bg-[#991B1B]/30 text-white shadow-[0_0_12px_rgba(220,38,38,0.28)]'
                       : isToday
                         ? 'border-white/40 bg-[#18181E] text-white'
                         : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                  }`}
+                    }`}
                 >
                   {done ? <Check className="h-4 w-4 text-white" /> : day.dayNum}
                 </div>
@@ -445,9 +450,15 @@ export function HomeDashboardTab({
         </div>
       </section>
 
-      {/* Curva Compacta de Peso Corporal */}
+      {/* Curva Compacta de Peso Corporal -> Atalho direto para Evolução */}
       {sparkline && (
-        <SpotlightCard className="p-4">
+        <SpotlightCard
+          onClick={() => {
+            triggerHaptic(10);
+            onOpenProfileSection('evolution');
+          }}
+          className="p-4"
+        >
           <div className="flex items-center justify-between">
             <div>
               <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
@@ -457,8 +468,8 @@ export function HomeDashboardTab({
                 Meta: {profile.targetWeightKg.toFixed(1)} kg
               </h3>
             </div>
-            <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-              Atual: {profile.currentWeightKg.toFixed(1)} kg
+            <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#DC2626]">
+              Ver Evolução →
             </span>
           </div>
 

@@ -236,6 +236,42 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
       );
     `;
 
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.registros_peso (
+        id SERIAL PRIMARY KEY,
+        user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+        client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
+        data_iso TEXT NOT NULL,
+        peso_kg DOUBLE PRECISION NOT NULL,
+        observacao TEXT NOT NULL DEFAULT '',
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS public.avaliacoes_bioimpedancia (
+        id SERIAL PRIMARY KEY,
+        user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+        client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
+        aluno_nome TEXT NOT NULL DEFAULT 'Atleta EGYM',
+        data_iso TEXT NOT NULL,
+        peso_kg DOUBLE PRECISION NOT NULL,
+        percentual_gordura DOUBLE PRECISION NOT NULL,
+        massa_gorda_kg DOUBLE PRECISION NOT NULL,
+        massa_magra_kg DOUBLE PRECISION NOT NULL,
+        massa_muscular_kg DOUBLE PRECISION NOT NULL,
+        agua_corporal_pct DOUBLE PRECISION NOT NULL,
+        gordura_visceral DOUBLE PRECISION NOT NULL DEFAULT 0,
+        tmb_kcal INTEGER NOT NULL DEFAULT 0,
+        observacoes_treinador TEXT NOT NULL DEFAULT '',
+        registrado_por TEXT NOT NULL DEFAULT 'aluno',
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `;
+
+    await sql`CREATE INDEX IF NOT EXISTS idx_registros_peso_user_date ON public.registros_peso (user_id, data_iso DESC)`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_bioimpedancia_user_date ON public.avaliacoes_bioimpedancia (user_id, data_iso DESC)`;
+
     // Garante colunas V3.1 em bases já existentes (migração idempotente)
     await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE`;
     await sql`ALTER TABLE public.alunos ADD COLUMN IF NOT EXISTS photo_url TEXT NOT NULL DEFAULT ''`;

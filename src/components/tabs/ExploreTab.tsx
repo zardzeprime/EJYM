@@ -331,9 +331,8 @@ export function ExploreTab({
                 />
               )}
               <span
-                className={`relative z-10 flex items-center gap-1.5 ${
-                  active ? 'text-white' : 'text-[#A1A1AA]'
-                }`}
+                className={`relative z-10 flex items-center gap-1.5 ${active ? 'text-white' : 'text-[#A1A1AA]'
+                  }`}
               >
                 <Icon className="h-3.5 w-3.5" />
                 {item.label}
@@ -398,11 +397,10 @@ export function ExploreTab({
                 key={cat}
                 type="button"
                 onClick={() => setCatFilter(cat)}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
-                  catFilter === cat
+                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold transition-colors ${catFilter === cat
                     ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
                     : 'border-white/[0.08] bg-[#111115] text-[#A1A1AA]'
-                }`}
+                  }`}
               >
                 {cat}
               </button>
@@ -473,11 +471,10 @@ export function ExploreTab({
                     key={s}
                     type="button"
                     onClick={() => setCalcSex(s)}
-                    className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize ${
-                      calcSex === s
+                    className={`rounded-md px-2.5 py-1 text-[10px] font-semibold capitalize ${calcSex === s
                         ? 'bg-[#991B1B]/35 text-white'
                         : 'text-[#A1A1AA]'
-                    }`}
+                      }`}
                   >
                     {s}
                   </button>
@@ -569,11 +566,10 @@ export function ExploreTab({
                   key={opt.id}
                   type="button"
                   onClick={() => setProteinGoal(opt.id)}
-                  className={`rounded-xl border px-2 py-2 text-center transition-colors ${
-                    proteinGoal === opt.id
+                  className={`rounded-xl border px-2 py-2 text-center transition-colors ${proteinGoal === opt.id
                       ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
                       : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                  }`}
+                    }`}
                 >
                   <span className="block text-[11px] font-bold">{opt.label}</span>
                   <span className="font-[family-name:var(--font-mono)] text-[9px] opacity-80">
@@ -654,11 +650,10 @@ export function ExploreTab({
               <button
                 type="button"
                 onClick={() => setHydrationDay('normal')}
-                className={`rounded-xl border px-3 py-2 text-left text-xs ${
-                  hydrationDay === 'normal'
+                className={`rounded-xl border px-3 py-2 text-left text-xs ${hydrationDay === 'normal'
                     ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
                     : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                }`}
+                  }`}
               >
                 <span className="block font-bold">Dia Comum (35ml/kg)</span>
                 <span className="font-[family-name:var(--font-mono)] text-[10px]">
@@ -668,11 +663,10 @@ export function ExploreTab({
               <button
                 type="button"
                 onClick={() => setHydrationDay('intenso')}
-                className={`rounded-xl border px-3 py-2 text-left text-xs ${
-                  hydrationDay === 'intenso'
+                className={`rounded-xl border px-3 py-2 text-left text-xs ${hydrationDay === 'intenso'
                     ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
                     : 'border-white/[0.08] bg-[#09090B] text-[#A1A1AA]'
-                }`}
+                  }`}
               >
                 <span className="block font-bold">Treino Intenso (45ml/kg)</span>
                 <span className="font-[family-name:var(--font-mono)] text-[10px]">
@@ -828,11 +822,10 @@ export function ExploreTab({
                 key={group}
                 type="button"
                 onClick={() => setLibMuscle(group)}
-                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold ${
-                  libMuscle === group
+                className={`shrink-0 rounded-xl border px-3 py-1.5 text-[11px] font-semibold ${libMuscle === group
                     ? 'border-[#DC2626]/70 bg-[#991B1B]/25 text-white'
                     : 'border-white/[0.08] bg-[#111115] text-[#A1A1AA]'
-                }`}
+                  }`}
               >
                 {group}
               </button>

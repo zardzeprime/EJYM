@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Activity,
   ArrowLeft,
   ArrowUpRight,
-  Award,
-  BarChart3,
   Bell,
   Bookmark,
   Brain,
@@ -23,6 +22,7 @@ import {
   Mail,
   MessageCircle,
   Phone,
+  Plus,
   RefreshCw,
   RotateCcw,
   Save,
@@ -33,9 +33,11 @@ import {
   Trophy,
   User,
   Utensils,
-  X,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
+import { HistoryView } from '../HistoryView.tsx';
+import { EvolutionView } from '../EvolutionView.tsx';
+import { getTodayIso } from '../../data/defaultData.ts';
 import {
   CONSULTATION_CHANNELS,
   WHATSAPP_PHONE,
@@ -51,8 +53,11 @@ import {
   triggerHaptic,
 } from '../../lib/integrations.ts';
 import type {
+  BioimpedanceAssessment,
+  BodyWeightEntry,
   ConsultationLead,
   SavedRoteiro,
+  StudentSummary,
   TrainerNotification,
   UserProfile,
   WorkoutHistoryEntry,
@@ -65,6 +70,7 @@ export type ProfileSubView =
   | 'consultancy'
   | 'diagnostic'
   | 'history'
+  | 'evolution'
   | 'trainer';
 
 interface ProfileTabProps {
@@ -72,6 +78,9 @@ interface ProfileTabProps {
   subView: ProfileSubView;
   health: HealthStatus;
   history: WorkoutHistoryEntry[];
+  weightEntries: BodyWeightEntry[];
+  bioAssessments: BioimpedanceAssessment[];
+  trainerStudents: StudentSummary[];
   notifications: TrainerNotification[];
   workoutRequests: WorkoutRequestPayload[];
   leads: ConsultationLead[];
@@ -80,6 +89,22 @@ interface ProfileTabProps {
   isSyncing: boolean;
   onChangeSubView: (view: ProfileSubView) => void;
   onSaveProfile: (updated: UserProfile) => Promise<void>;
+  onAddWeightEntry: (weightKg: number, note: string, dateIso?: string) => void;
+  onAddBioimpedance: (
+    assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
+  ) => Promise<void>;
+  onTrainerLaunchBioimpedance: (input: {
+    targetClientKey: string;
+    alunoNome: string;
+    dateIso: string;
+    weightKg: number;
+    bodyFatPct: number;
+    skeletalMuscleKg: number;
+    bodyWaterPct: number;
+    visceralFat: number;
+    bmrKcal: number;
+    trainerNotes: string;
+  }) => Promise<void>;
   onMarkNotificationRead: (id: string) => void;
   onManualSync: () => Promise<void>;
   onOpenRequestWorkout: () => void;
@@ -139,6 +164,9 @@ export function ProfileTab({
   subView,
   health,
   history,
+  weightEntries,
+  bioAssessments,
+  trainerStudents,
   notifications,
   workoutRequests,
   leads,
@@ -147,6 +175,9 @@ export function ProfileTab({
   isSyncing,
   onChangeSubView,
   onSaveProfile,
+  onAddWeightEntry,
+  onAddBioimpedance,
+  onTrainerLaunchBioimpedance,
   onMarkNotificationRead,
   onManualSync,
   onOpenRequestWorkout,
@@ -178,9 +209,18 @@ export function ProfileTab({
   const [timerSound, setTimerSound] = useState(profile.timerSoundEnabled);
   const [saving, setSaving] = useState(false);
 
-  // Modal de detalhe de sessão na sub-tela "Histórico & Evolução"
-  const [selectedHistoryEntry, setSelectedHistoryEntry] =
-    useState<WorkoutHistoryEntry | null>(null);
+  // Formulário Admin: Lançar Bioimpedância para qualquer aluno
+  const [trainerBioOpen, setTrainerBioOpen] = useState(false);
+  const [tbStudentKey, setTbStudentKey] = useState(profile.id);
+  const [tbDate, setTbDate] = useState(getTodayIso());
+  const [tbWeight, setTbWeight] = useState('78.0');
+  const [tbFatPct, setTbFatPct] = useState('16.0');
+  const [tbMuscleKg, setTbMuscleKg] = useState('37.0');
+  const [tbWaterPct, setTbWaterPct] = useState('59.5');
+  const [tbVisceral, setTbVisceral] = useState('5');
+  const [tbBmr, setTbBmr] = useState('1830');
+  const [tbNotes, setTbNotes] = useState('');
+  const [savingTrainerBio, setSavingTrainerBio] = useState(false);
 
   useEffect(() => {
     setDisplayName(profile.displayName);
@@ -207,80 +247,55 @@ export function ProfileTab({
       .map((part) => part[0]?.toUpperCase() ?? '')
       .join('') || 'EJ';
 
-  // Calendário mensal & progressão para a sub-tela Histórico & Evolução
-  const monthCalendar = useMemo(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const trainedSet = new Set(history.map((h) => h.dateIso));
-    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-    const label = now.toLocaleDateString('pt-BR', {
-      month: 'long',
-      year: 'numeric',
-    });
+  const studentChoices: StudentSummary[] =
+    trainerStudents.length > 0
+      ? trainerStudents
+      : [
+          {
+            clientKey: profile.id,
+            nome: `${profile.displayName} (Conta atual)`,
+            whatsapp: profile.whatsapp,
+          },
+          ...workoutRequests.map((r) => ({
+            clientKey: r.clientKey,
+            nome: r.alunoNome,
+            whatsapp: r.whatsapp,
+          })),
+        ];
 
-    const days = Array.from({ length: daysInMonth }, (_, i) => {
-      const dayNum = i + 1;
-      const iso = `${prefix}-${String(dayNum).padStart(2, '0')}`;
-      return {
-        dayNum,
-        iso,
-        trained: trainedSet.has(iso),
-        isToday: dayNum === now.getDate(),
-      };
-    });
+  const handleSubmitTrainerBio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const w = parseFloat(tbWeight.replace(',', '.'));
+    const bf = parseFloat(tbFatPct.replace(',', '.'));
+    const muscle = parseFloat(tbMuscleKg.replace(',', '.'));
+    const water = parseFloat(tbWaterPct.replace(',', '.')) || 58.5;
+    const visceral = parseFloat(tbVisceral.replace(',', '.')) || 0;
+    const bmr = parseInt(tbBmr, 10) || 0;
+    if (!Number.isFinite(w) || !Number.isFinite(bf)) return;
 
-    return {
-      label,
-      days,
-      trainedCount: days.filter((d) => d.trained).length,
-    };
-  }, [history]);
-
-  const loadProgressions = useMemo(() => {
-    const byExercise = new Map<
-      string,
-      Array<{ dateIso: string; maxLoadKg: number; name: string }>
-    >();
-    const chronological = [...history].sort((a, b) =>
-      a.dateIso.localeCompare(b.dateIso)
-    );
-
-    for (const entry of chronological) {
-      for (const snap of entry.exerciseSnapshots) {
-        if (snap.maxLoadKg <= 0) continue;
-        const key = snap.exerciseName.toLowerCase();
-        const list = byExercise.get(key) ?? [];
-        list.push({
-          dateIso: entry.dateIso,
-          maxLoadKg: snap.maxLoadKg,
-          name: snap.exerciseName,
-        });
-        byExercise.set(key, list);
-      }
-    }
-
-    const out: Array<{
-      name: string;
-      firstLoad: number;
-      latestLoad: number;
-      deltaKg: number;
-    }> = [];
-    for (const [, list] of byExercise) {
-      const first = list[0];
-      const latest = list[list.length - 1];
-      out.push({
-        name: latest.name,
-        firstLoad: first.maxLoadKg,
-        latestLoad: latest.maxLoadKg,
-        deltaKg: Number((latest.maxLoadKg - first.maxLoadKg).toFixed(1)),
+    const chosen =
+      studentChoices.find((s) => s.clientKey === tbStudentKey) ?? studentChoices[0];
+    setSavingTrainerBio(true);
+    triggerHaptic(14);
+    try {
+      await onTrainerLaunchBioimpedance({
+        targetClientKey: chosen?.clientKey || profile.id,
+        alunoNome: chosen?.nome || profile.displayName,
+        dateIso: tbDate,
+        weightKg: w,
+        bodyFatPct: bf,
+        skeletalMuscleKg: Number.isFinite(muscle) ? muscle : Number((w * 0.45).toFixed(1)),
+        bodyWaterPct: water,
+        visceralFat: visceral,
+        bmrKcal: bmr,
+        trainerNotes: tbNotes.trim(),
       });
+      setTbNotes('');
+      setTrainerBioOpen(false);
+    } finally {
+      setSavingTrainerBio(false);
     }
-    return out
-      .sort((a, b) => b.deltaKg - a.deltaKg || b.latestLoad - a.latestLoad)
-      .slice(0, 6);
-  }, [history]);
+  };
 
   const handleSavePersonal = async () => {
     setSaving(true);
@@ -475,14 +490,38 @@ export function ProfileTab({
               >
                 <div className="flex min-w-0 items-center gap-3.5">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
-                    <BarChart3 className="h-4 w-4 text-[#DC2626]" />
+                    <CalendarDays className="h-4 w-4 text-[#DC2626]" />
                   </span>
                   <div className="min-w-0">
                     <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Histórico &amp; Evolução
+                      Histórico
                     </p>
                     <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
-                      {history.length} sessão(ões) · Calendário e progressão de cargas
+                      Calendário mensal, streak e treinos de cada dia
+                    </p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#A1A1AA] transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onChangeSubView('evolution');
+                }}
+                className="glass-surface group flex w-full items-center justify-between gap-3 rounded-2xl p-4 text-left transition-all hover:border-white/20 active:scale-[0.985]"
+              >
+                <div className="flex min-w-0 items-center gap-3.5">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-[#FAFAFA]">
+                    <TrendingUp className="h-4 w-4 text-[#DC2626]" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
+                      Evolução
+                    </p>
+                    <p className="mt-0.5 truncate text-xs text-[#A1A1AA]">
+                      Mês a mês (cargas, peso, volume) e Bioimpedância
                     </p>
                   </div>
                 </div>
@@ -1063,7 +1102,7 @@ export function ProfileTab({
           </motion.div>
         )}
 
-        {/* ===================== SUB-TELA 4: HISTÓRICO & EVOLUÇÃO ===================== */}
+        {/* ===================== SUB-TELA 4: HISTÓRICO (CALENDÁRIO & SESSÕES) ===================== */}
         {activeView === 'history' && (
           <motion.div
             key="profile-history"
@@ -1074,158 +1113,35 @@ export function ProfileTab({
             className="space-y-4"
           >
             <SubScreenHeader
-              title="Histórico & Evolução"
+              title="Histórico"
               onBack={() => onChangeSubView('menu')}
             />
+            <HistoryView history={history} />
+          </motion.div>
+        )}
 
-            {/* Resumo Rápido */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="glass-surface rounded-2xl p-3.5">
-                <span className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase text-[#A1A1AA]">
-                  <Award className="h-3.5 w-3.5 text-[#DC2626]" />
-                  Sessões Registradas
-                </span>
-                <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums text-white">
-                  {history.length}
-                </p>
-              </div>
-              <div className="glass-surface rounded-2xl p-3.5">
-                <span className="flex items-center gap-1.5 font-[family-name:var(--font-mono)] text-[10px] uppercase text-[#A1A1AA]">
-                  <CalendarDays className="h-3.5 w-3.5 text-[#DC2626]" />
-                  Dias no Mês
-                </span>
-                <p className="mt-1.5 font-[family-name:var(--font-display)] text-2xl font-bold tabular-nums text-white">
-                  {monthCalendar.trainedCount}
-                </p>
-              </div>
-            </div>
-
-            {/* Calendário Mensal de Dias Treinados */}
-            <SpotlightCard className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4 text-[#DC2626]" />
-                  <h2 className="font-[family-name:var(--font-display)] text-sm font-bold capitalize text-[#FAFAFA]">
-                    {monthCalendar.label}
-                  </h2>
-                </div>
-                <span className="rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-white">
-                  {monthCalendar.trainedCount} treino(s)
-                </span>
-              </div>
-
-              <div className="mt-3 grid grid-cols-7 gap-1.5">
-                {monthCalendar.days.map((day) => (
-                  <div
-                    key={day.iso}
-                    className={`flex h-8 items-center justify-center rounded-lg border font-[family-name:var(--font-mono)] text-[11px] font-semibold ${
-                      day.trained
-                        ? 'border-[#DC2626] bg-[#991B1B]/35 text-white shadow-[0_0_10px_rgba(220,38,38,0.28)]'
-                        : day.isToday
-                          ? 'border-white/40 bg-[#18181E] text-white'
-                          : 'border-white/[0.06] bg-[#09090B] text-[#A1A1AA]'
-                    }`}
-                  >
-                    {day.dayNum}
-                  </div>
-                ))}
-              </div>
-            </SpotlightCard>
-
-            {/* Progressão de Cargas */}
-            {loadProgressions.length > 0 && (
-              <SpotlightCard className="space-y-2.5 p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4 text-[#DC2626]" />
-                    <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      Evolução de Cargas
-                    </h2>
-                  </div>
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                    Máxima
-                  </span>
-                </div>
-
-                <div className="space-y-2">
-                  {loadProgressions.map((item) => {
-                    const pct =
-                      item.firstLoad > 0
-                        ? Math.round((item.deltaKg / item.firstLoad) * 100)
-                        : 0;
-                    return (
-                      <div
-                        key={item.name}
-                        className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold text-[#FAFAFA]">
-                            {item.name}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded-md px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold ${
-                              item.deltaKg > 0
-                                ? 'border border-[#DC2626]/55 bg-[#991B1B]/30 text-white'
-                                : 'bg-[#18181E] text-[#A1A1AA]'
-                            }`}
-                          >
-                            {item.deltaKg > 0
-                              ? `+${item.deltaKg}kg (+${pct}%)`
-                              : `${item.latestLoad}kg`}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 flex items-center justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                          <span>Inicial: {item.firstLoad} kg</span>
-                          <span className="text-[#FAFAFA]">Atual: {item.latestLoad} kg</span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </SpotlightCard>
-            )}
-
-            {/* Sessões Registradas */}
-            <div className="space-y-2.5">
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
-                Treinos Registrados · Toque para detalhes
-              </p>
-              {history.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic(8);
-                    setSelectedHistoryEntry(entry);
-                  }}
-                  className="glass-surface flex w-full flex-col rounded-2xl p-3.5 text-left transition-all hover:border-[#DC2626]/50 active:scale-[0.985]"
-                >
-                  <div className="flex w-full items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="rounded-md border border-[#DC2626]/50 bg-[#991B1B]/25 px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold text-white">
-                          TREINO {entry.divisionCode}
-                        </span>
-                        <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                          {entry.dateIso}
-                        </span>
-                      </div>
-                      <h3 className="mt-1.5 truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                        {entry.divisionTitle}
-                      </h3>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <span className="block font-[family-name:var(--font-mono)] text-xs font-bold tabular-nums text-[#FAFAFA]">
-                        {entry.totalVolumeKg.toLocaleString('pt-BR')} kg
-                      </span>
-                      <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                        {entry.durationMinutes} min
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+        {/* ===================== SUB-TELA 5: EVOLUÇÃO (MÊS A MÊS & BIOIMPEDÂNCIA) ===================== */}
+        {activeView === 'evolution' && (
+          <motion.div
+            key="profile-evolution"
+            initial={{ opacity: 0, x: 18 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 18 }}
+            transition={SPRING_NATIVE}
+            className="space-y-4"
+          >
+            <SubScreenHeader
+              title="Evolução"
+              onBack={() => onChangeSubView('menu')}
+            />
+            <EvolutionView
+              profile={profile}
+              history={history}
+              weightEntries={weightEntries}
+              bioAssessments={bioAssessments}
+              onAddWeightEntry={onAddWeightEntry}
+              onAddBioimpedance={onAddBioimpedance}
+            />
           </motion.div>
         )}
 
@@ -1257,7 +1173,7 @@ export function ProfileTab({
               }
             />
 
-            <SpotlightCard accent="crimson" className="p-4">
+            <SpotlightCard accent="crimson" className="space-y-3 p-4">
               <div className="flex items-center gap-2.5">
                 <ShieldCheck className="h-5 w-5 text-[#DC2626]" />
                 <div>
@@ -1270,6 +1186,158 @@ export function ProfileTab({
                   </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(10);
+                  setTrainerBioOpen((v) => !v);
+                }}
+                className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
+              >
+                <Activity className="h-4 w-4" />
+                {trainerBioOpen
+                  ? 'Fechar Lançamento de Bioimpedância'
+                  : '+ Lançar Bioimpedância para Aluno'}
+              </button>
+
+              {/* Formulário do Treinador: Lançar Bioimpedância para qualquer aluno cadastrado */}
+              <AnimatePresence>
+                {trainerBioOpen && (
+                  <motion.form
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={SPRING_NATIVE}
+                    onSubmit={handleSubmitTrainerBio}
+                    className="overflow-hidden"
+                  >
+                    <div className="space-y-2.5 rounded-2xl border border-white/[0.08] bg-[#09090B] p-3">
+                      <div>
+                        <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                          Selecionar Aluno Cadastrado
+                        </label>
+                        <select
+                          value={tbStudentKey}
+                          onChange={(e) => setTbStudentKey(e.target.value)}
+                          className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-3 py-2 text-xs text-white"
+                        >
+                          {studentChoices.map((st) => (
+                            <option key={st.clientKey} value={st.clientKey}>
+                              {st.nome} {st.whatsapp ? `(${st.whatsapp})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Data
+                          </label>
+                          <input
+                            type="date"
+                            required
+                            value={tbDate}
+                            onChange={(e) => setTbDate(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Peso (kg)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            required
+                            value={tbWeight}
+                            onChange={(e) => setTbWeight(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Gordura (% BF)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            required
+                            value={tbFatPct}
+                            onChange={(e) => setTbFatPct(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Massa Muscular (kg)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            required
+                            value={tbMuscleKg}
+                            onChange={(e) => setTbMuscleKg(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Água (%)
+                          </label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={tbWaterPct}
+                            onChange={(e) => setTbWaterPct(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-[family-name:var(--font-mono)] text-[9px] uppercase text-[#A1A1AA]">
+                            Gordura Visceral
+                          </label>
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={tbVisceral}
+                            onChange={(e) => setTbVisceral(e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-white/[0.08] bg-[#111115] px-2.5 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                          />
+                        </div>
+                      </div>
+
+                      <input
+                        type="number"
+                        value={tbBmr}
+                        onChange={(e) => setTbBmr(e.target.value)}
+                        placeholder="TMB medida (kcal)"
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#111115] px-3 py-2 font-[family-name:var(--font-mono)] text-xs text-white"
+                      />
+
+                      <textarea
+                        rows={2}
+                        value={tbNotes}
+                        onChange={(e) => setTbNotes(e.target.value)}
+                        placeholder="Observações do treinador sobre a evolução do aluno..."
+                        className="w-full rounded-xl border border-white/[0.08] bg-[#111115] p-2.5 text-xs text-white focus:border-[#DC2626] focus:outline-none"
+                      />
+
+                      <button
+                        type="submit"
+                        disabled={savingTrainerBio}
+                        className="btn-metallic-primary flex w-full items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold disabled:opacity-50"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        {savingTrainerBio
+                          ? 'Registrando...'
+                          : 'Salvar Bioimpedância no Perfil do Aluno'}
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
             </SpotlightCard>
 
             {/* 1. Notificações de Treinos Finalizados */}
@@ -1445,105 +1513,6 @@ export function ProfileTab({
                 </div>
               ))}
             </section>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom Sheet de Detalhes de Uma Sessão Passada */}
-      <AnimatePresence>
-        {selectedHistoryEntry && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setSelectedHistoryEntry(null)}
-          >
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={SPRING_NATIVE}
-              onClick={(e) => e.stopPropagation()}
-              className="native-scroll max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-4 sm:rounded-3xl"
-              style={{ paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)' }}
-            >
-              <div className="flex items-start justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <div>
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase text-[#DC2626]">
-                    {selectedHistoryEntry.dateIso} · {selectedHistoryEntry.durationMinutes}{' '}
-                    min
-                  </span>
-                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-white">
-                    Treino {selectedHistoryEntry.divisionCode} ·{' '}
-                    {selectedHistoryEntry.divisionTitle}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedHistoryEntry(null)}
-                  aria-label="Fechar detalhes da sessão"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181E] text-[#A1A1AA]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                  <span className="text-[10px] text-[#A1A1AA]">Volume Total</span>
-                  <p className="font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                    {selectedHistoryEntry.totalVolumeKg.toLocaleString('pt-BR')} kg
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                  <span className="text-[10px] text-[#A1A1AA]">Séries Concluídas</span>
-                  <p className="font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                    {selectedHistoryEntry.completedSets}/{selectedHistoryEntry.totalSets}
-                  </p>
-                </div>
-              </div>
-
-              {selectedHistoryEntry.notes && (
-                <p className="mt-3 rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs text-[#A1A1AA]">
-                  <strong className="text-white">Observação: </strong>
-                  {selectedHistoryEntry.notes}
-                </p>
-              )}
-
-              <div className="mt-3 space-y-2">
-                <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                  Cargas Utilizadas na Sessão
-                </p>
-                {selectedHistoryEntry.exerciseSnapshots.map((snap) => (
-                  <div
-                    key={snap.exerciseId}
-                    className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white">
-                        {snap.exerciseName}
-                      </span>
-                      <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[#DC2626]">
-                        Máx: {snap.maxLoadKg} kg
-                      </span>
-                    </div>
-                    {snap.setsDetail && snap.setsDetail.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {snap.setsDetail.map((s) => (
-                          <span
-                            key={s.setNumber}
-                            className="rounded-md border border-white/[0.08] bg-[#18181E] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#FAFAFA]"
-                          >
-                            S{s.setNumber}: {s.loadKg}kg ({s.targetReps})
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

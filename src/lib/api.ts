@@ -1,8 +1,11 @@
 import type {
+  BioimpedanceAssessment,
+  BodyWeightEntry,
   ConsultancyStatus,
   ConsultationLead,
   DiagnosticOnboarding,
   SavedRoteiro,
+  StudentSummary,
   SyncQueueItem,
   TrainerNotification,
   TrainingCuriosity,
@@ -352,6 +355,63 @@ export async function fetchWorkoutRequests(): Promise<WorkoutRequestPayload[] | 
     };
     if (!data.synced || !Array.isArray(data.solicitacoes)) return null;
     return data.solicitacoes.map((s) => ({ ...s, synced: true }));
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchWeightEntriesFromServer(): Promise<BodyWeightEntry[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/peso'), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      registros?: BodyWeightEntry[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.registros)) return null;
+    return data.registros;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchBioimpedanceFromServer(
+  clientKey?: string
+): Promise<BioimpedanceAssessment[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const q = clientKey ? `?clientKey=${encodeURIComponent(clientKey)}` : '';
+    const res = await fetch(buildUrl(`/api/bioimpedancia${q}`), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      avaliacoes?: BioimpedanceAssessment[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.avaliacoes)) return null;
+    return data.avaliacoes;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchStudentsListForTrainer(): Promise<StudentSummary[] | null> {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  try {
+    const headers = await buildAuthHeaders(false);
+    if (!headers.Authorization) return null;
+    const res = await fetch(buildUrl('/api/alunos'), { headers });
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      alunos?: StudentSummary[];
+      synced?: boolean;
+    };
+    if (!data.synced || !Array.isArray(data.alunos)) return null;
+    return data.alunos;
   } catch {
     return null;
   }

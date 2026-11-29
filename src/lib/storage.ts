@@ -1,5 +1,6 @@
 import type {
   AuthSession,
+  BioimpedanceAssessment,
   BodyWeightEntry,
   ConsultationLead,
   SavedRoteiro,
@@ -12,6 +13,7 @@ import type {
   WorkoutRequestPayload,
 } from '../types/app.ts';
 import {
+  DEFAULT_BIOIMPEDANCE_ASSESSMENTS,
   DEFAULT_CURIOSITIES,
   DEFAULT_LEADS,
   DEFAULT_ROTEIROS,
@@ -29,6 +31,7 @@ const KEYS = {
   divisions: 'egym_v2_divisions',
   history: 'egym_v2_history',
   weightEntries: 'egym_v2_weight_entries',
+  bioimpedance: 'egym_v3_bioimpedance',
   curiosities: 'egym_v2_curiosities',
   notifications: 'egym_v2_trainer_notifications',
   workoutRequests: 'egym_v2_workout_requests',
@@ -88,7 +91,12 @@ export const localStore = {
   loadWeightEntries: (): BodyWeightEntry[] =>
     readJson(KEYS.weightEntries, DEFAULT_WEIGHT_ENTRIES),
   saveWeightEntries: (entries: BodyWeightEntry[]) =>
-    writeJson(KEYS.weightEntries, entries.slice(-60)),
+    writeJson(KEYS.weightEntries, entries.slice(-90)),
+
+  loadBioimpedance: (): BioimpedanceAssessment[] =>
+    readJson(KEYS.bioimpedance, DEFAULT_BIOIMPEDANCE_ASSESSMENTS),
+  saveBioimpedance: (items: BioimpedanceAssessment[]) =>
+    writeJson(KEYS.bioimpedance, items.slice(0, 60)),
 
   loadCuriosities: (): TrainingCuriosity[] =>
     readJson(KEYS.curiosities, DEFAULT_CURIOSITIES),
@@ -142,6 +150,7 @@ export const localStore = {
       KEYS.divisions,
       KEYS.history,
       KEYS.weightEntries,
+      KEYS.bioimpedance,
       KEYS.notifications,
       KEYS.workoutRequests,
       KEYS.leads,

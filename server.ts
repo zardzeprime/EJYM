@@ -9,17 +9,22 @@ import {
   createNotificacaoTreinador,
   getAlunoByKey,
   insertCuriosidades,
+  listAlunosResumo,
+  listAvaliacoesBioimpedancia,
   listBibliotecaExercicios,
   listCuriosidades,
   listFichasTreino,
   listHistoricoTreinos,
   listLeads,
   listNotificacoesTreinador,
+  listRegistrosPeso,
   listRoteirosSalvos,
   listSolicitacoesTreino,
   markNotificacaoLida,
+  saveAvaliacaoBioimpedancia,
   saveFichaTreino,
   saveHistoricoTreino,
+  saveRegistroPeso,
   saveRoteiro,
   saveSolicitacaoTreino,
   upsertAluno,
@@ -617,7 +622,166 @@ export function createApp(options: CreateAppOptions = {}): Express {
     }
   });
 
+  // ===================== REGISTROS DE PESO CORPORAL (PROTEGIDO) =====================
+  app.get('/api/peso', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const queryKey = sanitize(req.query.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && queryKey ? queryKey : auth.userId;
+    try {
+      const rows = await listRegistrosPeso(targetKey, 90);
+      res.json({
+        registros: rows.map((r) => ({
+          id: String(r.id),
+          dateIso: r.dataIso,
+          weightKg: r.pesoKg,
+          note: r.observacao || undefined,
+          synced: true,
+        })),
+        synced: true,
+      });
+    } catch {
+      res.json({ registros: [], synced: false });
+    }
+  });
+
+  app.post('/api/peso', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const targetKey =
+      auth.role === 'PROFISSIONAL' && sanitize(req.body?.targetClientKey, 64)
+        ? sanitize(req.body?.targetClientKey, 64)
+        : auth.userId;
+    const pesoKg = Number(req.body?.weightKg ?? req.body?.pesoKg);
+    if (!Number.isFinite(pesoKg) || pesoKg < 25 || pesoKg > 280) {
+      res.status(400).json({ error: 'Peso corporal inválido.' });
+      return;
+    }
+    const dataIso =
+      sanitize(req.body?.dateIso || req.body?.dataIso, 20) ||
+      new Date().toISOString().slice(0, 10);
+    const observacao = sanitize(req.body?.note || req.body?.observacao, 200);
+
+    try {
+      const saved = await saveRegistroPeso({
+        clientKey: targetKey,
+        userId: targetKey,
+        dataIso,
+        pesoKg: Number(pesoKg.toFixed(1)),
+        observacao,
+      });
+      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
+    } catch (error) {
+      console.error('[API] POST /api/peso failed:', error);
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
+  // ===================== AVALIAÇÕES DE BIOIMPEDÂNCIA (ALUNO & TREINADOR) =====================
+  app.get('/api/bioimpedancia', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const queryKey = sanitize(req.query.clientKey, 64);
+    const targetKey =
+      auth.role === 'PROFISSIONAL'
+        ? queryKey === 'all'
+          ? undefined
+          : queryKey || auth.userId
+        : auth.userId;
+    try {
+      const rows = await listAvaliacoesBioimpedancia(targetKey, 60);
+      res.json({
+        avaliacoes: rows.map((r) => ({
+          id: String(r.id),
+          clientKey: r.clientKey,
+          alunoNome: r.alunoNome,
+          dateIso: r.dataIso,
+          weightKg: r.pesoKg,
+          bodyFatPct: r.percentualGordura,
+          fatMassKg: r.massaGordaKg,
+          leanMassKg: r.massaMagraKg,
+          skeletalMuscleKg: r.massaMuscularKg,
+          bodyWaterPct: r.aguaCorporalPct,
+          visceralFat: r.gorduraVisceral,
+          bmrKcal: r.tmbKcal,
+          trainerNotes: r.observacoesTreinador || undefined,
+          recordedBy: r.registradoPor === 'treinador' ? 'treinador' : 'aluno',
+          createdAt: new Date(r.createdAt).toISOString(),
+          synced: true,
+        })),
+        synced: true,
+      });
+    } catch {
+      res.json({ avaliacoes: [], synced: false });
+    }
+  });
+
+  app.post('/api/bioimpedancia', requireAuth, async (req: AuthenticatedRequest, res) => {
+    const auth = req.auth!;
+    const isTrainer = auth.role === 'PROFISSIONAL';
+    const requestedTarget = sanitize(req.body?.targetClientKey || req.body?.clientKey, 64);
+    const targetKey = isTrainer && requestedTarget ? requestedTarget : auth.userId;
+
+    const pesoKg = Number(req.body?.weightKg ?? req.body?.pesoKg);
+    const bodyFatPct = Number(req.body?.bodyFatPct ?? req.body?.percentualGordura);
+    if (!Number.isFinite(pesoKg) || pesoKg < 25 || pesoKg > 280) {
+      res.status(400).json({ error: 'Peso da avaliação inválido.' });
+      return;
+    }
+    if (!Number.isFinite(bodyFatPct) || bodyFatPct < 2 || bodyFatPct > 70) {
+      res.status(400).json({ error: 'Percentual de gordura inválido.' });
+      return;
+    }
+
+    const computedFatMass = Number(((pesoKg * bodyFatPct) / 100).toFixed(1));
+    const computedLeanMass = Number((pesoKg - computedFatMass).toFixed(1));
+    const fatMassKg = Number(req.body?.fatMassKg) || computedFatMass;
+    const leanMassKg = Number(req.body?.leanMassKg) || computedLeanMass;
+    const skeletalMuscleKg =
+      Number(req.body?.skeletalMuscleKg) || Number((leanMassKg * 0.56).toFixed(1));
+    const bodyWaterPct = Number(req.body?.bodyWaterPct) || 58;
+    const visceralFat = Number(req.body?.visceralFat) || 0;
+    const bmrKcal = Math.max(0, Math.round(Number(req.body?.bmrKcal) || 0));
+
+    try {
+      const saved = await saveAvaliacaoBioimpedancia({
+        clientKey: targetKey,
+        userId: targetKey,
+        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM',
+        dataIso:
+          sanitize(req.body?.dateIso || req.body?.dataIso, 20) ||
+          new Date().toISOString().slice(0, 10),
+        pesoKg: Number(pesoKg.toFixed(1)),
+        percentualGordura: Number(bodyFatPct.toFixed(1)),
+        massaGordaKg: Number(fatMassKg.toFixed(1)),
+        massaMagraKg: Number(leanMassKg.toFixed(1)),
+        massaMuscularKg: Number(skeletalMuscleKg.toFixed(1)),
+        aguaCorporalPct: Number(bodyWaterPct.toFixed(1)),
+        gorduraVisceral: Number(visceralFat.toFixed(1)),
+        tmbKcal: bmrKcal,
+        observacoesTreinador: sanitize(req.body?.trainerNotes || req.body?.observacoesTreinador, 500),
+        registradoPor: isTrainer && req.body?.recordedBy === 'treinador' ? 'treinador' : 'aluno',
+      });
+      res.status(201).json({ synced: Boolean(saved), id: saved?.id ?? null });
+    } catch (error) {
+      console.error('[API] POST /api/bioimpedancia failed:', error);
+      res.status(202).json({ synced: false, id: null });
+    }
+  });
+
   // ===================== ROTAS EXCLUSIVAS DO TREINADOR (requireAuth + requireTrainer) =====================
+  app.get(
+    '/api/alunos',
+    requireAuth,
+    requireTrainer,
+    async (_req: AuthenticatedRequest, res) => {
+      try {
+        const rows = await listAlunosResumo(100);
+        res.json({ alunos: rows, synced: true });
+      } catch {
+        res.json({ alunos: [], synced: false });
+      }
+    }
+  );
+
   app.get(
     '/api/notificacoes',
     requireAuth,

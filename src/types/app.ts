@@ -165,6 +165,34 @@ export interface BodyWeightEntry {
   dateIso: string;
   weightKg: number;
   note?: string;
+  synced?: boolean;
+}
+
+export interface BioimpedanceAssessment {
+  id: string;
+  clientKey?: string;
+  alunoNome?: string;
+  dateIso: string; // YYYY-MM-DD
+  weightKg: number;
+  bodyFatPct: number;
+  fatMassKg: number;
+  leanMassKg: number;
+  skeletalMuscleKg: number;
+  bodyWaterPct: number;
+  visceralFat: number;
+  bmrKcal: number;
+  trainerNotes?: string;
+  recordedBy: 'aluno' | 'treinador';
+  createdAt: string;
+  synced?: boolean;
+}
+
+export interface StudentSummary {
+  clientKey: string;
+  nome: string;
+  whatsapp: string;
+  email?: string;
+  objetivo?: string;
 }
 
 export interface WorkoutRequestPayload {
@@ -244,6 +272,8 @@ export interface SyncQueueItem {
     | '/api/alunos'
     | '/api/fichas'
     | '/api/historico'
+    | '/api/peso'
+    | '/api/bioimpedancia'
     | '/api/solicitacoes'
     | '/api/notificacoes'
     | '/api/leads'

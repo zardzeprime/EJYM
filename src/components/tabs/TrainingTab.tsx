@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  CalendarDays,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -16,19 +15,23 @@ import {
   PlayCircle,
   Plus,
   RotateCcw,
-  Scale,
   Timer,
   TrendingUp,
   Volume2,
   VolumeX,
-  X,
 } from 'lucide-react';
 import { SpotlightCard } from '../SpotlightCard.tsx';
 import { ConsultancyCtaCard } from '../ConsultancyCtaCard.tsx';
-import { findLibraryExercise } from '../../data/exerciseLibrary.ts';
+import { HistoryView } from '../HistoryView.tsx';
+import { EvolutionView } from '../EvolutionView.tsx';
+import {
+  findLibraryExercise,
+  getDefaultGifForMuscleGroup,
+} from '../../data/exerciseLibrary.ts';
 import type { ConsultationCategoryId } from '../../config/contact.ts';
 import { SPRING_NATIVE, triggerHaptic } from '../../lib/integrations.ts';
 import type {
+  BioimpedanceAssessment,
   BodyWeightEntry,
   ExerciseItem,
   ExerciseLibraryItem,
@@ -43,6 +46,7 @@ interface TrainingTabProps {
   activeDivisionId: string;
   history: WorkoutHistoryEntry[];
   weightEntries: BodyWeightEntry[];
+  bioAssessments: BioimpedanceAssessment[];
   sessionElapsedSeconds: number;
   isSessionTimerRunning: boolean;
   onToggleSessionTimer: () => void;
@@ -61,7 +65,10 @@ interface TrainingTabProps {
   onFinishWorkout: (division: WorkoutDivision, notes: string) => Promise<void>;
   onOpenWorkoutManager: (mode?: 'menu' | 'request_ej' | 'build' | 'import') => void;
   onInspectExercise: (exercise: ExerciseLibraryItem) => void;
-  onAddWeightEntry: (weightKg: number, note: string) => void;
+  onAddWeightEntry: (weightKg: number, note: string, dateIso?: string) => void;
+  onAddBioimpedance: (
+    assessment: Omit<BioimpedanceAssessment, 'id' | 'createdAt' | 'synced'>
+  ) => Promise<void>;
   onStartRestTimer: (seconds: number, label: string) => void;
   onTrackWhatsAppClick: (category: ConsultationCategoryId, summary: string) => void;
 }
@@ -80,6 +87,7 @@ export function TrainingTab({
   activeDivisionId,
   history,
   weightEntries,
+  bioAssessments,
   sessionElapsedSeconds,
   isSessionTimerRunning,
   onToggleSessionTimer,
@@ -94,22 +102,15 @@ export function TrainingTab({
   onOpenWorkoutManager,
   onInspectExercise,
   onAddWeightEntry,
+  onAddBioimpedance,
   onStartRestTimer,
   onTrackWhatsAppClick,
 }: TrainingTabProps) {
-  const [viewMode, setViewMode] = useState<'workout' | 'history'>('workout');
+  const [viewMode, setViewMode] = useState<'workout' | 'history' | 'evolution'>('workout');
   const [expandedExId, setExpandedExId] = useState<string | null>(null);
   const [sessionNotes, setSessionNotes] = useState('');
   const [confirmFinishOpen, setConfirmFinishOpen] = useState(false);
   const [savingSession, setSavingSession] = useState(false);
-
-  // Histórico: detalhe de uma sessão passada clicada
-  const [selectedHistoryEntry, setSelectedHistoryEntry] =
-    useState<WorkoutHistoryEntry | null>(null);
-
-  // Registro rápido de peso
-  const [weightInput, setWeightInput] = useState(profile.currentWeightKg.toFixed(1));
-  const [weightNote, setWeightNote] = useState('');
 
   const activeDivision =
     divisions.find((d) => d.id === activeDivisionId) ?? divisions[0];
@@ -143,84 +144,6 @@ export function TrainingTab({
     return { completedSets, totalSets, volumeKg: Math.round(volumeKg), progressPct };
   }, [activeDivision]);
 
-  // Calendário mensal para o Histórico
-  const monthCalendar = useMemo(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const trainedSet = new Set(history.map((h) => h.dateIso));
-    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
-    const label = now.toLocaleDateString('pt-BR', {
-      month: 'long',
-      year: 'numeric',
-    });
-
-    const days = Array.from({ length: daysInMonth }, (_, i) => {
-      const dayNum = i + 1;
-      const iso = `${prefix}-${String(dayNum).padStart(2, '0')}`;
-      return {
-        dayNum,
-        iso,
-        trained: trainedSet.has(iso),
-        isToday: dayNum === now.getDate(),
-      };
-    });
-
-    const trainedCount = days.filter((d) => d.trained).length;
-    return { label, days, trainedCount };
-  }, [history]);
-
-  // Progressão de Carga por Exercício (comparando primeira vs última sessão registrada)
-  const loadProgressions = useMemo(() => {
-    const byExercise = new Map<
-      string,
-      Array<{ dateIso: string; maxLoadKg: number; name: string }>
-    >();
-
-    const chronological = [...history].sort((a, b) =>
-      a.dateIso.localeCompare(b.dateIso)
-    );
-
-    for (const entry of chronological) {
-      for (const snap of entry.exerciseSnapshots) {
-        if (snap.maxLoadKg <= 0) continue;
-        const key = snap.exerciseName.toLowerCase();
-        const list = byExercise.get(key) ?? [];
-        list.push({
-          dateIso: entry.dateIso,
-          maxLoadKg: snap.maxLoadKg,
-          name: snap.exerciseName,
-        });
-        byExercise.set(key, list);
-      }
-    }
-
-    const results: Array<{
-      name: string;
-      firstLoad: number;
-      latestLoad: number;
-      deltaKg: number;
-      sessions: number;
-    }> = [];
-
-    for (const [, list] of byExercise) {
-      const first = list[0];
-      const latest = list[list.length - 1];
-      results.push({
-        name: latest.name,
-        firstLoad: first.maxLoadKg,
-        latestLoad: latest.maxLoadKg,
-        deltaKg: Number((latest.maxLoadKg - first.maxLoadKg).toFixed(1)),
-        sessions: list.length,
-      });
-    }
-
-    return results
-      .sort((a, b) => b.deltaKg - a.deltaKg || b.latestLoad - a.latestLoad)
-      .slice(0, 6);
-  }, [history]);
-
   const handleOpenExerciseGuide = (exercise: ExerciseItem) => {
     triggerHaptic(10);
     const lib = findLibraryExercise(exercise.libraryId || exercise.name);
@@ -228,7 +151,7 @@ export function TrainingTab({
       onInspectExercise(lib);
       return;
     }
-    // Fallback estruturado caso seja um exercício manual sem correspondência exata
+    // Fallback vinculado a GIF real do grupo muscular (nunca URL vazia ou desenho estático)
     onInspectExercise({
       id: exercise.id,
       nomePt: exercise.name,
@@ -236,7 +159,7 @@ export function TrainingTab({
       musculoPrimario: String(exercise.muscleGroup),
       musculosSecundarios: ['Estabilizadores do Core'],
       equipamento: 'Equipamento da Academia',
-      gifUrl: '',
+      gifUrl: getDefaultGifForMuscleGroup(String(exercise.muscleGroup)),
       explicacaoPratica:
         exercise.biomechanicsCue ||
         'Estabilize a postura, controle a descida em 2 a 3 segundos e execute a subida com intenção mantendo respiração cadenciada.',
@@ -270,14 +193,14 @@ export function TrainingTab({
 
   return (
     <div className="space-y-4 pb-8">
-      {/* Cabeçalho Limpo + Switcher Ficha vs Histórico */}
-      <div className="flex items-center justify-between gap-2 pt-1">
+      {/* Cabeçalho Limpo + Switcher Separado: Ficha | Histórico | Evolução */}
+      <div className="space-y-2.5 pt-1">
         <h1 className="font-[family-name:var(--font-display)] text-xl font-bold text-[#FAFAFA]">
           Treinos
         </h1>
 
-        <div className="relative flex rounded-xl border border-white/[0.08] bg-[#111115] p-1">
-          {(['workout', 'history'] as const).map((tab) => {
+        <div className="relative grid grid-cols-3 rounded-2xl border border-white/[0.08] bg-[#111115] p-1">
+          {(['workout', 'history', 'evolution'] as const).map((tab) => {
             const active = viewMode === tab;
             return (
               <button
@@ -287,13 +210,13 @@ export function TrainingTab({
                   triggerHaptic(8);
                   setViewMode(tab);
                 }}
-                className="relative flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-semibold"
+                className="relative flex items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-semibold"
               >
                 {active && (
                   <motion.span
                     layoutId="training-view-pill"
                     transition={SPRING_NATIVE}
-                    className="absolute inset-0 rounded-lg border border-[#DC2626]/55 bg-[#991B1B]/25"
+                    className="absolute inset-0 rounded-xl border border-[#DC2626]/55 bg-[#991B1B]/25"
                   />
                 )}
                 <span
@@ -306,10 +229,15 @@ export function TrainingTab({
                       <Dumbbell className="h-3.5 w-3.5" />
                       Ficha
                     </>
-                  ) : (
+                  ) : tab === 'history' ? (
                     <>
                       <History className="h-3.5 w-3.5" />
                       Histórico
+                    </>
+                  ) : (
+                    <>
+                      <TrendingUp className="h-3.5 w-3.5" />
+                      Evolução
                     </>
                   )}
                 </span>
@@ -843,194 +771,17 @@ export function TrainingTab({
             onTrackWhatsAppClick={onTrackWhatsAppClick}
           />
         </>
+      ) : viewMode === 'history' ? (
+        <HistoryView history={history} />
       ) : (
-        /* ===================== SUB-ABA HISTÓRICO & EVOLUÇÃO ===================== */
-        <div className="space-y-4">
-          {/* Calendário Mensal de Treinos */}
-          <SpotlightCard className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarDays className="h-4 w-4 text-[#DC2626]" />
-                <h2 className="font-[family-name:var(--font-display)] text-sm font-bold capitalize text-[#FAFAFA]">
-                  {monthCalendar.label}
-                </h2>
-              </div>
-              <span className="rounded-full border border-[#DC2626]/45 bg-[#991B1B]/20 px-2.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-semibold text-white">
-                {monthCalendar.trainedCount} treino(s) no mês
-              </span>
-            </div>
-
-            <div className="mt-3 grid grid-cols-7 gap-1.5">
-              {monthCalendar.days.map((day) => (
-                <div
-                  key={day.iso}
-                  className={`flex h-8 items-center justify-center rounded-lg border font-[family-name:var(--font-mono)] text-[11px] font-semibold ${
-                    day.trained
-                      ? 'border-[#DC2626] bg-[#991B1B]/35 text-white shadow-[0_0_10px_rgba(220,38,38,0.28)]'
-                      : day.isToday
-                        ? 'border-white/40 bg-[#18181E] text-white'
-                        : 'border-white/[0.06] bg-[#09090B] text-[#A1A1AA]'
-                  }`}
-                >
-                  {day.dayNum}
-                </div>
-              ))}
-            </div>
-          </SpotlightCard>
-
-          {/* Indicador Visual de Progressão de Carga por Exercício */}
-          {loadProgressions.length > 0 && (
-            <SpotlightCard className="space-y-2.5 p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-[#DC2626]" />
-                  <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                    Progressão de Carga por Exercício
-                  </h2>
-                </div>
-                <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                  Máxima registrada
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {loadProgressions.map((item) => {
-                  const pct =
-                    item.firstLoad > 0
-                      ? Math.round((item.deltaKg / item.firstLoad) * 100)
-                      : 0;
-                  return (
-                    <div
-                      key={item.name}
-                      className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-xs font-semibold text-[#FAFAFA]">
-                          {item.name}
-                        </span>
-                        <span
-                          className={`shrink-0 rounded-md px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold ${
-                            item.deltaKg > 0
-                              ? 'bg-[#991B1B]/30 text-white border border-[#DC2626]/55'
-                              : 'bg-[#18181E] text-[#A1A1AA]'
-                          }`}
-                        >
-                          {item.deltaKg > 0
-                            ? `+${item.deltaKg}kg (+${pct}%)`
-                            : `${item.latestLoad}kg`}
-                        </span>
-                      </div>
-
-                      <div className="mt-1.5 flex items-center justify-between font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                        <span>Inicial: {item.firstLoad} kg</span>
-                        <span className="text-[#FAFAFA]">Atual: {item.latestLoad} kg</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </SpotlightCard>
-          )}
-
-          {/* Lista Cronológica de Sessões Finalizadas (Clicável para ver Cargas do Dia) */}
-          <div className="space-y-2.5">
-            <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
-              Sessões Finalizadas ({history.length}) · Toque para inspecionar cargas
-            </p>
-
-            {history.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setSelectedHistoryEntry(entry);
-                }}
-                className="glass-surface flex w-full flex-col rounded-2xl p-3.5 text-left transition-all hover:border-[#DC2626]/50 active:scale-[0.985]"
-              >
-                <div className="flex w-full items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md border border-[#DC2626]/50 bg-[#991B1B]/25 px-1.5 py-0.5 font-[family-name:var(--font-mono)] text-[10px] font-bold text-white">
-                        TREINO {entry.divisionCode}
-                      </span>
-                      <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                        {entry.dateIso}
-                      </span>
-                    </div>
-                    <h3 className="mt-1.5 truncate font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                      {entry.divisionTitle}
-                    </h3>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="block font-[family-name:var(--font-mono)] text-xs font-bold tabular-nums text-[#FAFAFA]">
-                      {entry.totalVolumeKg.toLocaleString('pt-BR')} kg
-                    </span>
-                    <span className="font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]">
-                      {entry.durationMinutes} min
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  {entry.exerciseSnapshots.slice(0, 3).map((snap) => (
-                    <span
-                      key={snap.exerciseId}
-                      className="rounded-md border border-white/[0.08] bg-[#09090B] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#A1A1AA]"
-                    >
-                      {snap.exerciseName.split(' ').slice(0, 2).join(' ')}:{' '}
-                      <strong className="text-white">{snap.maxLoadKg}kg</strong>
-                    </span>
-                  ))}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Registro Rápido de Peso Corporal */}
-          <SpotlightCard className="p-4">
-            <div className="flex items-center gap-2">
-              <Scale className="h-4 w-4 text-[#DC2626]" />
-              <h2 className="font-[family-name:var(--font-display)] text-sm font-bold text-[#FAFAFA]">
-                Registrar Peso Corporal
-              </h2>
-            </div>
-
-            <div className="mt-3 grid grid-cols-[100px_1fr] gap-2">
-              <input
-                type="number"
-                inputMode="decimal"
-                step="0.1"
-                value={weightInput}
-                onChange={(e) => setWeightInput(e.target.value)}
-                aria-label="Peso atual em kg"
-                className="rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 font-[family-name:var(--font-mono)] text-sm text-white focus:border-[#DC2626]/70 focus:outline-none"
-              />
-              <input
-                type="text"
-                value={weightNote}
-                onChange={(e) => setWeightNote(e.target.value)}
-                placeholder="Nota rápida (ex.: jejum)"
-                className="rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-2.5 text-sm text-white placeholder:text-[#A1A1AA]/55 focus:border-[#DC2626]/70 focus:outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                const parsed = parseFloat(weightInput.replace(',', '.'));
-                if (!Number.isFinite(parsed) || parsed < 25 || parsed > 260) return;
-                triggerHaptic(12);
-                onAddWeightEntry(parsed, weightNote.trim() || 'Registro no EGYM');
-                setWeightNote('');
-              }}
-              className="btn-metallic-secondary mt-2.5 w-full rounded-xl py-2.5 text-xs font-semibold"
-            >
-              Salvar Medição ({weightEntries.length} registros)
-            </button>
-          </SpotlightCard>
-        </div>
+        <EvolutionView
+          profile={profile}
+          history={history}
+          weightEntries={weightEntries}
+          bioAssessments={bioAssessments}
+          onAddWeightEntry={onAddWeightEntry}
+          onAddBioimpedance={onAddBioimpedance}
+        />
       )}
 
       {/* Modal de Confirmação antes de Finalizar Treino */}
@@ -1087,104 +838,6 @@ export function TrainingTab({
                 >
                   {savingSession ? 'Salvando...' : 'Confirmar & Salvar'}
                 </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Bottom Sheet de Detalhes de Uma Sessão Passada */}
-      <AnimatePresence>
-        {selectedHistoryEntry && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
-            onClick={() => setSelectedHistoryEntry(null)}
-          >
-            <motion.div
-              initial={{ y: '100%' }}
-              animate={{ y: 0 }}
-              exit={{ y: '100%' }}
-              transition={SPRING_NATIVE}
-              onClick={(e) => e.stopPropagation()}
-              className="native-scroll max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-4 sm:rounded-3xl"
-              style={{ paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)' }}
-            >
-              <div className="flex items-start justify-between gap-2 border-b border-white/[0.08] pb-3">
-                <div>
-                  <span className="font-[family-name:var(--font-mono)] text-[10px] uppercase text-[#DC2626]">
-                    {selectedHistoryEntry.dateIso} · {selectedHistoryEntry.durationMinutes}{' '}
-                    min
-                  </span>
-                  <h3 className="font-[family-name:var(--font-display)] text-base font-bold text-white">
-                    Treino {selectedHistoryEntry.divisionCode} ·{' '}
-                    {selectedHistoryEntry.divisionTitle}
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedHistoryEntry(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181E] text-[#A1A1AA]"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                  <span className="text-[10px] text-[#A1A1AA]">Volume Total</span>
-                  <p className="font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                    {selectedHistoryEntry.totalVolumeKg.toLocaleString('pt-BR')} kg
-                  </p>
-                </div>
-                <div className="rounded-xl border border-white/[0.08] bg-[#09090B] p-2.5">
-                  <span className="text-[10px] text-[#A1A1AA]">Séries Concluídas</span>
-                  <p className="font-[family-name:var(--font-mono)] text-sm font-bold text-white">
-                    {selectedHistoryEntry.completedSets}/{selectedHistoryEntry.totalSets}
-                  </p>
-                </div>
-              </div>
-
-              {selectedHistoryEntry.notes && (
-                <p className="mt-3 rounded-xl border border-white/[0.08] bg-[#09090B] p-3 text-xs text-[#A1A1AA]">
-                  <strong className="text-white">Observação: </strong>
-                  {selectedHistoryEntry.notes}
-                </p>
-              )}
-
-              <div className="mt-3 space-y-2">
-                <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wider text-[#A1A1AA]">
-                  Cargas Utilizadas na Sessão
-                </p>
-                {selectedHistoryEntry.exerciseSnapshots.map((snap) => (
-                  <div
-                    key={snap.exerciseId}
-                    className="rounded-xl border border-white/[0.08] bg-[#09090B] p-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-white">
-                        {snap.exerciseName}
-                      </span>
-                      <span className="font-[family-name:var(--font-mono)] text-xs font-bold text-[#DC2626]">
-                        Máx: {snap.maxLoadKg} kg
-                      </span>
-                    </div>
-                    {snap.setsDetail && snap.setsDetail.length > 0 && (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {snap.setsDetail.map((s) => (
-                          <span
-                            key={s.setNumber}
-                            className="rounded-md border border-white/[0.08] bg-[#18181E] px-2 py-0.5 font-[family-name:var(--font-mono)] text-[10px] text-[#FAFAFA]"
-                          >
-                            S{s.setNumber}: {s.loadKg}kg ({s.targetReps})
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
               </div>
             </motion.div>
           </motion.div>

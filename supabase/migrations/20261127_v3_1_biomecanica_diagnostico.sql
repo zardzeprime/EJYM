@@ -32,3 +32,4 @@ END $$;
 CREATE INDEX IF NOT EXISTS idx_alunos_diagnostico_concluido
   ON public.alunos (diagnostico_concluido)
   WHERE diagnostico_concluido = TRUE;
+
