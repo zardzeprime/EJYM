@@ -1,4 +1,4 @@
-name: Build Android APK (Edinho-ATK.apk)
+name: Build & Auto-Release Android APK (EGYM.apk)
 
 on:
   push:
@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android-apk:
-    name: Compilar Edinho-ATK.apk
+    name: Compilar e Publicar EGYM.apk
     runs-on: ubuntu-latest
 
     steps:
@@ -60,12 +60,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Package Edinho-ATK.apk artifact
+      - name: Prepare EGYM.apk at runner root
         run: |
-          mkdir -p release-apk
           APK_SOURCE=""
-          if [ -f "android/app/build/outputs/apk/debug/Edinho-ATK.apk" ]; then
-            APK_SOURCE="android/app/build/outputs/apk/debug/Edinho-ATK.apk"
+          if [ -f "android/app/build/outputs/apk/debug/EGYM.apk" ]; then
+            APK_SOURCE="android/app/build/outputs/apk/debug/EGYM.apk"
           else
             APK_SOURCE="$(find android/app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | head -n 1)"
           fi
@@ -73,13 +72,26 @@ jobs:
             echo "Erro: nenhum APK gerado em android/app/build/outputs/apk/debug"
             exit 1
           fi
-          cp "$APK_SOURCE" "release-apk/Edinho-ATK.apk"
-          ls -lh "release-apk/Edinho-ATK.apk"
+          cp "$APK_SOURCE" "./EGYM.apk"
+          ls -lh "./EGYM.apk"
 
-      - name: Upload Edinho-ATK.apk
+      - name: Publish EGYM.apk to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          make_latest: true
+          name: EGYM Oficial (Android)
+          body: |
+            Versão oficial mais recente do aplicativo **EGYM** (*by EJ Consultoria*) para Android.
+
+            - Download direto sempre atualizado: `EGYM.apk`
+            - Commit: `${{ github.sha }}`
+          files: EGYM.apk
+
+      - name: Upload EGYM.apk artifact (backup)
         uses: actions/upload-artifact@v4
         with:
-          name: Edinho-ATK-apk
-          path: release-apk/Edinho-ATK.apk
+          name: EGYM-apk
+          path: EGYM.apk
           retention-days: 30
           if-no-files-found: error

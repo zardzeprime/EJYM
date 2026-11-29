@@ -6,13 +6,13 @@
  */
 export const WHATSAPP_PHONE = '5575999999999';
 
-export const EGYM_APK_FILENAME = 'Edinho-ATK.apk';
+export const EGYM_APK_FILENAME = 'EGYM.apk';
 
 export const EGYM_APK_DOWNLOAD_URL =
   (typeof import.meta !== 'undefined' &&
     (import.meta as unknown as { env?: Record<string, string | undefined> }).env
       ?.VITE_APK_DOWNLOAD_URL?.trim()) ||
-  'https://github.com/zardzeprime/GYMZ/actions/workflows/build-apk.yml';
+  'https://github.com/zardzeprime/GYMZ/releases/latest/download/EGYM.apk';
 
 export const EJ_MANIFESTO =
   'Não transformamos só o seu corpo, transformamos a sua visão sobre ele.';

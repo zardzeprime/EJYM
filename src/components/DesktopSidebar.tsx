@@ -176,7 +176,7 @@ export function DesktopSidebar({
         })}
       </nav>
 
-      {/* Card App Android (Edinho-ATK.apk) + Rodapé do Usuário */}
+      {/* Card App Android (EGYM.apk) + Rodapé do Usuário */}
       <div className="space-y-3 border-t border-white/[0.06] p-4">
         <div className="rounded-2xl border border-[#DC2626]/25 bg-gradient-to-br from-[#18181E] via-[#111115] to-[#09090B] p-3.5">
           <div className="flex items-center gap-2">
