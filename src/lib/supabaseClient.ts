@@ -10,7 +10,7 @@ import type { AuthSession, UserRole } from '../types/app.ts';
 const OAUTH_POPUP_NAME = 'egym_supabase_google_oauth';
 const OAUTH_CHANNEL_NAME = 'egym-supabase-oauth-channel';
 const OAUTH_RESULT_STORAGE_KEY = 'egym_supabase_oauth_result_v1';
-export const ANDROID_OAUTH_REDIRECT_URL = 'com.ejconsultoria.egym://login-callback';
+export const ANDROID_OAUTH_REDIRECT_URL = 'egym://login-callback';
 
 // Fallback público do projeto Supabase (URL + Publishable Key pública para builds APK/Web)
 const DEFAULT_PUBLIC_SUPABASE_URL = 'https://tgmuzjcgrjduhcvujcoh.supabase.co';
@@ -412,12 +412,12 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
   const isNative = isNativeMobilePlatform();
   const redirectTo = getOAuthRedirectUrl();
 
-  // No Android nativo (Capacitor APK/AAB), usa deep link com.ejconsultoria.egym://login-callback
+  // No Android nativo (Capacitor APK/AAB), usa deep link curto egym://login-callback
   if (isNative) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo,
+        redirectTo: ANDROID_OAUTH_REDIRECT_URL,
         skipBrowserRedirect: true,
         queryParams: {
           prompt: 'select_account',
@@ -630,12 +630,12 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
 
 
 /**
- * Conclui o retorno do Google OAuth via Deep Link Android (`com.ejconsultoria.egym://login-callback`).
+ * Conclui o retorno do Google OAuth via Deep Link Android (`egym://login-callback`).
  */
 export async function handleNativeOAuthCallbackUrl(
   callbackUrl: string
 ): Promise<{ ok: boolean; error?: string }> {
-  if (!callbackUrl || !callbackUrl.startsWith('com.ejconsultoria.egym://')) {
+  if (!callbackUrl || !callbackUrl.startsWith('egym://login-callback')) {
     return { ok: false };
   }
   const supabase = getSupabaseClient();

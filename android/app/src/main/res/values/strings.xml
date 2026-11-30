@@ -3,5 +3,5 @@
     <string name="app_name">EGYM</string>
     <string name="title_activity_main">EGYM</string>
     <string name="package_name">com.ejconsultoria.egym</string>
-    <string name="custom_url_scheme">com.ejconsultoria.egym</string>
+    <string name="custom_url_scheme">egym</string>
 </resources>

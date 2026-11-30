@@ -58,7 +58,7 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
 5. Em **Redirect URLs**, adicione **todas** as URLs abaixo para suportar Web + Android nativo (APK/AAB):
    ```text
    http://localhost:3000/auth-callback
-   com.ejconsultoria.egym://login-callback
+   egym://login-callback
    ```
    *(Adicione também `https://SEU-DOMINIO.com.br/auth-callback` quando publicar a versão web).*
 6. Clique em **Save**.
@@ -68,6 +68,6 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
 ## Etapa 4 — Testar no Web e no Aplicativo Android
 
 - **Web:** clique em **Continuar com Google** — a tela do Google passará a exibir **"Fazer login no EGYM"** com a logo oficial da EJ Consultoria.
-- **Android (Capacitor APK/AAB):** o app já está configurado com `appId: "com.ejconsultoria.egym"` e o Deep Link nativo `com.ejconsultoria.egym://login-callback` no `AndroidManifest.xml` e no `src/lib/supabaseClient.ts`. Ao concluir o login no Google, o Android retorna automaticamente para dentro do **EGYM** autenticado.
+- **Android (Capacitor APK/AAB):** o app já está configurado com `appId: "com.ejconsultoria.egym"` e o Deep Link nativo `egym://login-callback` no `AndroidManifest.xml` e no `src/lib/supabaseClient.ts`. Ao concluir o login no Google, o Android retorna automaticamente para dentro do **EGYM** autenticado.
 
 > **Dica Extra (Domínio Customizado no Supabase):** caso queira eliminar até o subtítulo `tgmuzjcgrjduhcvujcoh.supabase.co` nas telas de consentimento, basta ativar um *Custom Domain* (ex.: `auth.ejconsultoria.com.br`) no Supabase Pro e atualizar `VITE_SUPABASE_URL` no `.env`.

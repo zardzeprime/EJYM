@@ -225,12 +225,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     let nativeListenerHandle: { remove: () => Promise<void> } | null = null;
     if (isNativeMobilePlatform()) {
-      void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
-        if (!active || !url) return;
+      const processNativeCallback = async (url?: string) => {
+        if (!active || !url || !url.startsWith('egym://login-callback')) return;
         const res = await handleNativeOAuthCallbackUrl(url);
         if (res.error && active) {
           setAuthError(`Erro ao concluir login Google: ${res.error}`);
         }
+      };
+
+      void CapacitorApp.getLaunchUrl()
+        .then((launch) => {
+          if (launch?.url) {
+            void processNativeCallback(launch.url);
+          }
+        })
+        .catch(() => {});
+
+      void CapacitorApp.addListener('appUrlOpen', async ({ url }) => {
+        await processNativeCallback(url);
       }).then((handle) => {
         nativeListenerHandle = handle;
       });
