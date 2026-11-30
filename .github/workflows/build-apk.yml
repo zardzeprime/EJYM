@@ -1,4 +1,4 @@
-name: Build & Auto-Release Android APK (EGYM.apk)
+name: Build & Auto-Release Android APK (EJYM.apk)
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-android-apk:
-    name: Compilar e Publicar EGYM.apk
+    name: Compilar e Publicar EJYM.apk
     runs-on: ubuntu-latest
 
     steps:
@@ -27,7 +27,7 @@ jobs:
           echo "BUILD_NUM=${BUILD_NUM}" >> "$GITHUB_ENV"
           echo "VERSION_NAME=${VERSION_NAME}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
-          echo "Versão deste build: ${VERSION_NAME} (tag ${TAG_NAME}, versionCode ${BUILD_NUM})"
+          echo "Versão deste build EJYM: ${VERSION_NAME} (tag ${TAG_NAME}, versionCode ${BUILD_NUM})"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v7
@@ -72,7 +72,7 @@ jobs:
           sed -i -E "s/versionName \"[^\"]+\"/versionName \"${VERSION_NAME}\"/" android/app/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle
 
-      - name: Build EGYM web bundle
+      - name: Build EJYM web bundle
         env:
           VITE_APP_VERSION: ${{ env.VERSION_NAME }}
           VITE_APP_BUILD: ${{ env.BUILD_NUM }}
@@ -97,11 +97,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Prepare EGYM.apk at runner root
+      - name: Prepare EJYM.apk at runner root
         run: |
           APK_SOURCE=""
-          if [ -f "android/app/build/outputs/apk/debug/EGYM.apk" ]; then
-            APK_SOURCE="android/app/build/outputs/apk/debug/EGYM.apk"
+          if [ -f "android/app/build/outputs/apk/debug/EJYM.apk" ]; then
+            APK_SOURCE="android/app/build/outputs/apk/debug/EJYM.apk"
           else
             APK_SOURCE="$(find android/app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | head -n 1)"
           fi
@@ -109,24 +109,25 @@ jobs:
             echo "Erro: nenhum APK gerado em android/app/build/outputs/apk/debug"
             exit 1
           fi
-          cp "$APK_SOURCE" "./EGYM.apk"
-          ls -lh "./EGYM.apk"
+          cp "$APK_SOURCE" "./EJYM.apk"
+          ls -lh "./EJYM.apk"
 
-      - name: Publish EGYM.apk to GitHub Releases
+      - name: Publish EJYM.apk to GitHub Releases
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ env.TAG_NAME }}
           make_latest: true
-          name: EGYM v${{ env.VERSION_NAME }} (Android)
+          name: EJYM v${{ env.VERSION_NAME }} (Android)
           overwrite_files: true
           fail_on_unmatched_files: true
           body: |
-            Versão oficial **EGYM v${{ env.VERSION_NAME }}** (*by EJ Consultoria*) para Android.
+            Versão oficial **EJYM v${{ env.VERSION_NAME }}** (*by EJ Consultoria*) para Android.
 
             - Build: `#${{ env.BUILD_NUM }}`
             - Commit: `${{ github.sha }}`
-            - Download direto sempre atualizado: `EGYM.apk`
-          files: EGYM.apk
+            - Download direto sempre atualizado: `EJYM.apk`
+            - Web oficial: https://ejconsultorias.vercel.app
+          files: EJYM.apk
 
       - name: Publish version.json & backup APK to Supabase Storage
         shell: bash
@@ -139,8 +140,8 @@ jobs:
             exit 0
           fi
 
-          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/EGYM.apk"
-          FALLBACK_URL="${SUPABASE_URL}/storage/v1/object/public/downloads/EGYM.apk"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/EJYM.apk"
+          FALLBACK_URL="${SUPABASE_URL}/storage/v1/object/public/downloads/EJYM.apk"
           NOW_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 
           # 1. Garante que o bucket público `downloads` exista
@@ -150,17 +151,17 @@ jobs:
             -H "Content-Type: application/json" \
             -d '{"id":"downloads","name":"downloads","public":true}' >/dev/null || true
 
-          # 2. Publica cópia pública do EGYM.apk no bucket `downloads` (fallback para repositório privado)
-          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/EGYM.apk" \
+          # 2. Publica cópia pública do EJYM.apk no bucket `downloads`
+          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/EJYM.apk" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/vnd.android.package-archive" \
             -H "x-upsert: true" \
-            --data-binary "@./EGYM.apk" >/dev/null || true
+            --data-binary "@./EJYM.apk" >/dev/null || true
 
-          # 3. Gera e publica `downloads/version.json` com JSON garantido via Node
+          # 3. Gera e publica `downloads/version.json`
           export APK_URL FALLBACK_URL NOW_ISO
-          node -e 'const fs=require("fs"); fs.writeFileSync("version.json", JSON.stringify({ version: process.env.VERSION_NAME, build: Number(process.env.BUILD_NUM), apk_url: process.env.APK_URL, fallback_apk_url: process.env.FALLBACK_URL, notas: "Nova versão do EGYM disponível com melhorias e novidades.", updated_at: process.env.NOW_ISO }, null, 2));'
+          node -e 'const fs=require("fs"); fs.writeFileSync("version.json", JSON.stringify({ version: process.env.VERSION_NAME, build: Number(process.env.BUILD_NUM), apk_url: process.env.APK_URL, fallback_apk_url: process.env.FALLBACK_URL, notas: "Nova versão do EJYM disponível com melhorias e novidades.", updated_at: process.env.NOW_ISO }, null, 2));'
           cat version.json
 
           curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/version.json" \
@@ -171,20 +172,20 @@ jobs:
             -H "x-upsert: true" \
             --data-binary "@./version.json" >/dev/null
 
-          # 4. Atualiza tabela `public.app_config` (caso já exista no banco)
+          # 4. Atualiza tabela `public.app_config`
           curl -sS -X POST "${SUPABASE_URL}/rest/v1/app_config?on_conflict=key" \
             -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
             -H "Content-Type: application/json" \
             -H "Prefer: resolution=merge-duplicates" \
-            -d "{\"key\":\"android_apk\",\"version\":\"${VERSION_NAME}\",\"build\":${BUILD_NUM},\"apk_url\":\"${APK_URL}\",\"notas\":\"Nova versão do EGYM disponível com melhorias e novidades.\",\"updated_at\":\"${NOW_ISO}\"}" >/dev/null || true
+            -d "{\"key\":\"android_apk\",\"version\":\"${VERSION_NAME}\",\"build\":${BUILD_NUM},\"apk_url\":\"${APK_URL}\",\"notas\":\"Nova versão do EJYM disponível com melhorias e novidades.\",\"updated_at\":\"${NOW_ISO}\"}" >/dev/null || true
 
-          echo "Manifesto downloads/version.json publicado com sucesso no Supabase para v${VERSION_NAME} (build ${BUILD_NUM})."
+          echo "Manifesto downloads/version.json publicado com sucesso no Supabase para EJYM v${VERSION_NAME} (build ${BUILD_NUM})."
 
-      - name: Upload EGYM.apk artifact (backup)
+      - name: Upload EJYM.apk artifact (backup)
         uses: actions/upload-artifact@v7
         with:
-          name: EGYM-apk
-          path: EGYM.apk
+          name: EJYM-apk
+          path: EJYM.apk
           retention-days: 30
           if-no-files-found: error

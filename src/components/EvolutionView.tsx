@@ -254,7 +254,7 @@ export function EvolutionView({
     const parsed = parseFloat(weightInput.replace(',', '.'));
     if (!Number.isFinite(parsed) || parsed < 25 || parsed > 260) return;
     triggerHaptic(14);
-    onAddWeightEntry(parsed, weightNote.trim() || 'Registro mensal EGYM', weightDate);
+    onAddWeightEntry(parsed, weightNote.trim() || 'Registro mensal EJYM', weightDate);
     setWeightNote('');
     setWeightFormOpen(false);
   };

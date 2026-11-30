@@ -30,8 +30,8 @@ import {
   getDefaultGifForMuscleGroup,
 } from '../../data/exerciseLibrary.ts';
 import {
-  EGYM_APK_DOWNLOAD_URL,
-  EGYM_APK_FILENAME,
+  EJYM_APK_DOWNLOAD_URL,
+  EJYM_APK_FILENAME,
   type ConsultationCategoryId,
 } from '../../config/contact.ts';
 import { triggerHaptic } from '../../lib/integrations.ts';
@@ -413,7 +413,7 @@ export function TrainingTab({
                     Execução em tempo real disponível no App Mobile
                   </p>
                   <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                    Abra o EGYM no seu celular para cronometrar suas séries na academia.
+                    Abra o EJYM no seu celular para cronometrar suas séries na academia.
                     No computador, visualize fichas, abra os GIFs biomecânicos e edite seus treinos.
                   </p>
                 </div>
@@ -421,13 +421,13 @@ export function TrainingTab({
 
               <div className="flex shrink-0 items-center gap-2">
                 <a
-                  href={EGYM_APK_DOWNLOAD_URL}
+                  href={EJYM_APK_DOWNLOAD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-crimson-accent inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Baixar {EGYM_APK_FILENAME}
+                  Baixar {EJYM_APK_FILENAME}
                 </a>
                 <motion.button
                   type="button"

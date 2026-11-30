@@ -1,5 +1,5 @@
 /**
- * Coreografia de movimento EGYM V4 — curvas contínuas e orgânicas (Linear / Apple Fitness+ / Whoop).
+ * Coreografia de movimento EJYM V4 — curvas contínuas e orgânicas (Linear / Apple Fitness+ / Whoop).
  */
 
 export const EASE_SMOOTH = [0.22, 1, 0.36, 1] as const;

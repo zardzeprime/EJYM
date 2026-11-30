@@ -1,7 +1,7 @@
 {
-  "name": "EGYM",
-  "short_name": "EGYM",
-  "description": "Plataforma mobile de Educação Física, Prescrição de Treinamento Personalizado, Biblioteca Anatômica e Consultoria Esportiva — by EJ Consultoria.",
+  "name": "EJYM",
+  "short_name": "EJYM",
+  "description": "Plataforma de Educação Física, Prescrição de Treinamento Personalizado, Biblioteca Anatômica e Consultoria Esportiva — by EJ Consultoria.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

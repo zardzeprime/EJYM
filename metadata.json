@@ -1,5 +1,5 @@
 {
-  "name": "EGYM — by EJ Consultoria",
+  "name": "EJYM — by EJ Consultoria",
   "description": "Plataforma mobile de Educação Física, prescrição de treinamento personalizado, biblioteca anatômica de exercícios com GIFs, histórico de evolução, curiosidades científicas e calculadoras fitness.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

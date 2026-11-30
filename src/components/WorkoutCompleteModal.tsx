@@ -48,7 +48,7 @@ export function WorkoutCompleteModal({
   }, [entry, onClose]);
 
   const shareText = entry
-    ? `Treino pago no EGYM (by EJ Consultoria)!\n• ${entry.divisionCode} — ${entry.divisionTitle}\n• Tempo: ${formatDuration(entry.durationSeconds)}\n• Volume total: ${entry.totalVolumeKg.toLocaleString('pt-BR')} kg\n• Séries: ${entry.completedSets}/${entry.totalSets}\n• Semana: ${weeklyCount}/${weeklyGoal} dias concluídos!`
+    ? `Treino pago no EJYM (by EJ Consultoria)!\n• ${entry.divisionCode} — ${entry.divisionTitle}\n• Tempo: ${formatDuration(entry.durationSeconds)}\n• Volume total: ${entry.totalVolumeKg.toLocaleString('pt-BR')} kg\n• Séries: ${entry.completedSets}/${entry.totalSets}\n• Semana: ${weeklyCount}/${weeklyGoal} dias concluídos!`
     : '';
 
   return (
@@ -85,7 +85,7 @@ export function WorkoutCompleteModal({
             </motion.div>
 
             <p className="mt-4 text-xs font-medium text-[#DC2626]">
-              Sessão concluída · EGYM
+              Sessão concluída · EJYM
             </p>
             <h2 className="mt-1 text-xl font-semibold text-[#FAFAFA]">
               Parabéns, {studentName.split(' ')[0]}!

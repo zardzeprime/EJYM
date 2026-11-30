@@ -322,7 +322,7 @@ export function ProfileTab({
       const normalizedPhone = normalizeBrazilianPhoneDigits(whatsappFormatted);
       await onSaveProfile({
         ...profile,
-        displayName: displayName.trim() || 'Atleta EGYM',
+        displayName: displayName.trim() || 'Atleta EJYM',
         photoUrl: photoUrl.trim() || undefined,
         whatsapp: normalizedPhone || profile.whatsapp,
         role: profile.role,
@@ -353,7 +353,7 @@ export function ProfileTab({
   };
 
   const consultancyDirectUrl = buildWhatsAppUrl(
-    `Olá Esdras! Sou ${profile.displayName} no app EGYM. Meu foco atual é ${profile.goal} (${profile.weeklyGoalDays}x/sem) e quero saber como funciona o acompanhamento individual da EJ Consultoria.`
+    `Olá Esdras! Sou ${profile.displayName} no app EJYM. Meu foco atual é ${profile.goal} (${profile.weeklyGoalDays}x/sem) e quero saber como funciona o acompanhamento individual da EJ Consultoria.`
   );
 
   return (
@@ -557,7 +557,7 @@ export function ProfileTab({
                 Sair da Conta
               </motion.button>
               <p className="font-numeric mt-4 text-center text-[11px] font-medium text-[#A1A1AA]/55">
-                EGYM v{APP_VERSION} · by EJ Consultoria
+                EJYM v{APP_VERSION} · by EJ Consultoria
               </p>
             </motion.div>
           </motion.div>
@@ -792,7 +792,7 @@ export function ProfileTab({
                   onClick={() => {
                     triggerHaptic(10);
                     downloadCalendarReminder({
-                      title: `EGYM · Check-in EJ Consultoria (${profile.displayName})`,
+                      title: `EJYM · Check-in EJ Consultoria (${profile.displayName})`,
                       description:
                         'Revisão de evolução, cargas e periodização com Esdras Oliveira.',
                     });
@@ -1067,7 +1067,7 @@ export function ProfileTab({
                   </h2>
                   <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
                     Responda às 6 perguntas rápidas de rotina, hidratação, alimentação,
-                    objetivo e mentalidade para personalizar o seu EGYM.
+                    objetivo e mentalidade para personalizar o seu EJYM.
                   </p>
                 </div>
                 <button
@@ -1350,7 +1350,7 @@ export function ProfileTab({
                 {notifications.map((notif) => {
                   const studentPhone = notif.alunoWhatsapp || WHATSAPP_PHONE;
                   const feedbackUrl = buildWhatsAppUrl(
-                    `Fala ${notif.alunoNome}! Vi aqui no EGYM que você finalizou o Treino ${notif.fichaCodigo} (${notif.fichaTitulo}) em ${notif.duracaoMin} min${notif.resumoCargas ? ` (${notif.resumoCargas})` : ''}. Parabéns pela constância! Como sentiu a execução hoje?`,
+                    `Fala ${notif.alunoNome}! Vi aqui no EJYM que você finalizou o Treino ${notif.fichaCodigo} (${notif.fichaTitulo}) em ${notif.duracaoMin} min${notif.resumoCargas ? ` (${notif.resumoCargas})` : ''}. Parabéns pela constância! Como sentiu a execução hoje?`,
                     studentPhone
                   );
 
@@ -1440,7 +1440,7 @@ export function ProfileTab({
                     </div>
                     <a
                       href={buildWhatsAppUrl(
-                        `Olá ${req.alunoNome}! Recebi sua solicitação de treino personalizado no EGYM (${req.objetivo}, ${req.diasSemana}x/sem). Vamos iniciar sua avaliação!`,
+                        `Olá ${req.alunoNome}! Recebi sua solicitação de treino personalizado no EJYM (${req.objetivo}, ${req.diasSemana}x/sem). Vamos iniciar sua avaliação!`,
                         req.whatsapp || WHATSAPP_PHONE
                       )}
                       target="_blank"
@@ -1486,7 +1486,7 @@ export function ProfileTab({
                   </div>
                   <a
                     href={buildWhatsAppUrl(
-                      `Olá ${lead.nome}! Aqui é Esdras Oliveira da EJ Consultoria. Vi seu contato pelo site/EGYM!`,
+                      `Olá ${lead.nome}! Aqui é Esdras Oliveira da EJ Consultoria. Vi seu contato pelo site/EJYM!`,
                       lead.whatsapp || WHATSAPP_PHONE
                     )}
                     target="_blank"

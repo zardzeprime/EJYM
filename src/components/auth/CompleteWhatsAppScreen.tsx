@@ -43,7 +43,7 @@ export function CompleteWhatsAppScreen({
     setSaving(true);
     try {
       await onComplete({
-        displayName: name.trim() || displayName || 'Atleta EGYM',
+        displayName: name.trim() || displayName || 'Atleta EJYM',
         whatsapp: digits,
       });
     } finally {

@@ -40,9 +40,9 @@ function formatMb(bytes: number): string {
 }
 
 /**
- * Modal de Auto-Update estilo Snaptube para EGYM (Android Nativo + Web/PWA):
+ * Modal de Auto-Update estilo Snaptube para EJYM (Android Nativo + Web/PWA):
  * - Detecta nova versão via `downloads/version.json` (Supabase) ou GitHub Releases ao abrir e ao retomar o app.
- * - No Android APK: baixa o novo `EGYM.apk` com barra de progresso real (0% -> 100%) e dispara
+ * - No Android APK: baixa o novo `EJYM.apk` com barra de progresso real (0% -> 100%) e dispara
  *   diretamente o instalador nativo (`ACTION_VIEW` / `application/vnd.android.package-archive`).
  * - Na Web / Modo Live: limpa caches do Service Worker e recarrega na hora.
  */
@@ -152,7 +152,7 @@ export function UpdateModal() {
               prev ?? {
                 latestVersion: APP_VERSION,
                 buildNumber: 0,
-                releaseName: 'Nova versão EGYM',
+                releaseName: 'Nova versão EJYM',
                 notes: 'Melhorias de desempenho e atualizações prontas para carregar.',
                 publishedAt: new Date().toISOString(),
                 apkDownloadUrl: GITHUB_APK_DIRECT_URL,
@@ -273,7 +273,7 @@ export function UpdateModal() {
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label={`Nova atualização disponível — EGYM v${updateInfo.latestVersion}`}
+          aria-label={`Nova atualização disponível — EJYM v${updateInfo.latestVersion}`}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -320,7 +320,7 @@ export function UpdateModal() {
               </span>
 
               <h2 className="mt-2.5 text-lg font-bold text-[#FAFAFA]">
-                EGYM v{updateInfo.latestVersion}
+                EJYM v{updateInfo.latestVersion}
               </h2>
 
               <p className="font-numeric mt-1 text-[11px] text-[#A1A1AA]">
@@ -341,7 +341,7 @@ export function UpdateModal() {
                     {phase === 'downloading' ? (
                       <>
                         <Loader2 className="h-3.5 w-3.5 animate-spin text-[#DC2626]" />
-                        Baixando EGYM.apk...
+                        Baixando EJYM.apk...
                       </>
                     ) : phase === 'needs_permission' ? (
                       <>
@@ -402,7 +402,7 @@ export function UpdateModal() {
                   className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#FAFAFA] underline"
                 >
                   <ExternalLink className="h-3 w-3" />
-                  Baixar EGYM.apk pelo navegador
+                  Baixar EJYM.apk pelo navegador
                 </button>
               </div>
             )}
@@ -446,7 +446,7 @@ export function UpdateModal() {
                   className="btn-metallic-secondary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
                 >
                   <Download className="h-3.5 w-3.5 text-[#DC2626]" />
-                  Instalar novo EGYM.apk
+                  Instalar novo EJYM.apk
                 </button>
               )}
 

@@ -17,7 +17,7 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 ];
 
 /**
- * Biblioteca de Exercícios EGYM (by EJ Consultoria) — V3.2
+ * Biblioteca de Exercícios EJYM (by EJ Consultoria) — V3.2
  * 135 exercícios completos (pesos livres, polias e máquinas modernas de academia)
  * com GIFs animados reais 100% validados (HTTP 200 + image/gif), explicação prática e biomecânica.
  */

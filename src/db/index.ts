@@ -91,7 +91,7 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
       CREATE TABLE IF NOT EXISTS public.alunos (
         id SERIAL PRIMARY KEY,
         client_key TEXT NOT NULL UNIQUE,
-        nome TEXT NOT NULL DEFAULT 'Atleta EGYM',
+        nome TEXT NOT NULL DEFAULT 'Atleta EJYM',
         email TEXT NOT NULL DEFAULT '',
         whatsapp TEXT NOT NULL DEFAULT '',
         password_hash TEXT NOT NULL DEFAULT '',
@@ -259,7 +259,7 @@ export async function ensureDatabaseSchema(): Promise<boolean> {
         id SERIAL PRIMARY KEY,
         user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
         client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
-        aluno_nome TEXT NOT NULL DEFAULT 'Atleta EGYM',
+        aluno_nome TEXT NOT NULL DEFAULT 'Atleta EJYM',
         data_iso TEXT NOT NULL,
         peso_kg DOUBLE PRECISION NOT NULL,
         percentual_gordura DOUBLE PRECISION NOT NULL,

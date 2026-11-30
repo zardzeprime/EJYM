@@ -1,18 +1,18 @@
 /**
- * Configuração centralizada de contato — EJ Consultoria / EGYM
+ * Configuração centralizada de contato — EJ Consultoria / EJYM
  * Fundada por Esdras Oliveira — Educação Física & Integração Real entre Mente e Corpo.
  *
  * Substitua WHATSAPP_PHONE pelo número oficial no formato DDI + DDD + Número (somente dígitos).
  */
 export const WHATSAPP_PHONE = '5575999999999';
 
-export const EGYM_APK_FILENAME = 'EGYM.apk';
+export const EJYM_APK_FILENAME = 'EJYM.apk';
 
-export const EGYM_APK_DOWNLOAD_URL =
+export const EJYM_APK_DOWNLOAD_URL =
   (typeof import.meta !== 'undefined' &&
     (import.meta as unknown as { env?: Record<string, string | undefined> }).env
       ?.VITE_APK_DOWNLOAD_URL?.trim()) ||
-  'https://github.com/zardzeprime/GYMZ/releases/latest/download/EGYM.apk';
+  'https://github.com/zardzeprime/GYMZ/releases/latest/download/EJYM.apk';
 
 export const EJ_MANIFESTO =
   'Não transformamos só o seu corpo, transformamos a sua visão sobre ele.';
@@ -67,7 +67,7 @@ export const CONSULTATION_CHANNELS: ConsultationChannel[] = [
       'Acompanhamento individual presencial ou híbrido focado em hipertrofia, emagrecimento sustentável, força e correção biomecânica.',
     badge: 'Presencial / Híbrido',
     defaultMessage: (name, goal) =>
-      `Olá Esdras! ${name ? `Aqui é ${name}, ` : ''}estou falando pelo app EGYM (EJ Consultoria). Tenho interesse no acompanhamento como Personal Trainer${goal ? ` com foco em ${goal}` : ''}. Como funciona a disponibilidade?`,
+      `Olá Esdras! ${name ? `Aqui é ${name}, ` : ''}estou falando pelo app EJYM (EJ Consultoria). Tenho interesse no acompanhamento como Personal Trainer${goal ? ` com foco em ${goal}` : ''}. Como funciona a disponibilidade?`,
   },
   {
     id: 'consultoria_treino',
@@ -78,7 +78,7 @@ export const CONSULTATION_CHANNELS: ConsultationChannel[] = [
       'Planejamento científico sob medida com controle de volume, intensidade e progressão de cargas.',
     badge: 'Planilha Sob Medida',
     defaultMessage: (name, goal) =>
-      `Olá Esdras! ${name ? `Sou ${name}, ` : ''}vim pelo app EGYM e quero contratar a Consultoria de Treino & Periodização personalizada${goal ? ` (objetivo: ${goal})` : ''}.`,
+      `Olá Esdras! ${name ? `Sou ${name}, ` : ''}vim pelo app EJYM e quero contratar a Consultoria de Treino & Periodização personalizada${goal ? ` (objetivo: ${goal})` : ''}.`,
   },
   {
     id: 'educacao_corporal',
@@ -89,7 +89,7 @@ export const CONSULTATION_CHANNELS: ConsultationChannel[] = [
       'Ensino prático sobre anatomia aplicada, execução consciente, análise de vídeos e autonomia no treino.',
     badge: 'Análise Técnica',
     defaultMessage: (name) =>
-      `Olá Esdras! ${name ? `Aqui é ${name}. ` : ''}Pelo app EGYM, quero enviar um vídeo de execução para receber sua análise biomecânica e evoluir minha técnica.`,
+      `Olá Esdras! ${name ? `Aqui é ${name}. ` : ''}Pelo app EJYM, quero enviar um vídeo de execução para receber sua análise biomecânica e evoluir minha técnica.`,
   },
   {
     id: 'direcionamento_rotina',
@@ -100,7 +100,7 @@ export const CONSULTATION_CHANNELS: ConsultationChannel[] = [
       'Construção de hábitos, organização da rotina semanal, recuperação muscular e suporte direto.',
     badge: 'Suporte Direto',
     defaultMessage: (name, goal) =>
-      `Olá Esdras! ${name ? `Aqui é ${name}. ` : ''}Busco direcionamento prático pelo app EGYM para organizar minha rotina de treinos, recuperação e constância${goal ? ` (${goal})` : ''}.`,
+      `Olá Esdras! ${name ? `Aqui é ${name}. ` : ''}Busco direcionamento prático pelo app EJYM para organizar minha rotina de treinos, recuperação e constância${goal ? ` (${goal})` : ''}.`,
   },
 ];
 

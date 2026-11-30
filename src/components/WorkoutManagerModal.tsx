@@ -254,7 +254,7 @@ export function WorkoutManagerModal({
       code: cleanCode,
       title: buildTitle.trim() || `${cleanCode} · Personalizado`,
       category: buildCategory.trim() || 'Personalizado',
-      focus: buildFocus.trim() || buildCategory.trim() || 'Ficha Própria · EGYM',
+      focus: buildFocus.trim() || buildCategory.trim() || 'Ficha Própria · EJYM',
       estimatedMinutes: Math.max(20, exercises.length * 9),
       prescribedBy: `Montado por ${profile.displayName}`,
       origin: 'proprio',
@@ -296,7 +296,7 @@ export function WorkoutManagerModal({
       category: impCategory.trim() || 'Importado',
       focus: 'Treino Externo Importado',
       estimatedMinutes: Math.max(20, exercises.length * 9),
-      prescribedBy: 'Importado pelo Aluno · EGYM',
+      prescribedBy: 'Importado pelo Aluno · EJYM',
       origin: 'terceiros',
       exercises,
     });
@@ -305,7 +305,7 @@ export function WorkoutManagerModal({
     onClose();
   };
 
-  const requestWhatsAppMsg = `Olá Esdras! Acabei de solicitar um treino personalizado pelo app EGYM.\n• Nome: ${profile.displayName}\n• Objetivo: ${reqObjetivo}\n• Nível: ${reqNivel}\n• Frequência: ${reqDias}x/semana (${reqLocal})${reqLesoes ? `\n• Restrições/Lesões: ${reqLesoes}` : ''}${reqObs ? `\n• Obs: ${reqObs}` : ''}`;
+  const requestWhatsAppMsg = `Olá Esdras! Acabei de solicitar um treino personalizado pelo app EJYM.\n• Nome: ${profile.displayName}\n• Objetivo: ${reqObjetivo}\n• Nível: ${reqNivel}\n• Frequência: ${reqDias}x/semana (${reqLocal})${reqLesoes ? `\n• Restrições/Lesões: ${reqLesoes}` : ''}${reqObs ? `\n• Obs: ${reqObs}` : ''}`;
 
   return (
     <AnimatePresence>
@@ -345,7 +345,7 @@ export function WorkoutManagerModal({
                 )}
                 <div>
                   <span className="font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-[0.18em] text-[#DC2626]">
-                    Gestão de Treinos · EGYM
+                    Gestão de Treinos · EJYM
                   </span>
                   <h2 className="font-[family-name:var(--font-display)] text-base font-bold text-[#FAFAFA]">
                     {mode === 'menu'
@@ -444,7 +444,7 @@ export function WorkoutManagerModal({
                       </h3>
                       <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
                         Cole sua ficha atual linha por linha e vincule automaticamente à
-                        Biblioteca de Exercícios e ao cronômetro do EGYM.
+                        Biblioteca de Exercícios e ao cronômetro do EJYM.
                       </p>
                     </div>
                   </button>
@@ -967,7 +967,7 @@ export function WorkoutManagerModal({
                     onClick={handleSaveImportedWorkout}
                     className="btn-metallic-primary w-full rounded-xl py-3 text-xs font-bold disabled:opacity-45"
                   >
-                    Importar e Ativar Ficha no EGYM
+                    Importar e Ativar Ficha no EJYM
                   </button>
                 </div>
               )}

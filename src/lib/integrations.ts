@@ -102,12 +102,12 @@ export function downloadCalendarReminder(params: {
   start.setHours(9, 0, 0, 0);
 
   const end = new Date(start.getTime() + (params.durationMinutes ?? 45) * 60_000);
-  const uid = `egym-ej-${Date.now()}@ejconsultoria.app`;
+  const uid = `ejym-ej-${Date.now()}@ejconsultorias.vercel.app`;
 
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//EGYM by EJ Consultoria//PT-BR',
+    'PRODID:-//EJYM by EJ Consultoria//PT-BR',
     'CALSCALE:GREGORIAN',
     'BEGIN:VEVENT',
     `UID:${uid}`,
@@ -116,7 +116,7 @@ export function downloadCalendarReminder(params: {
     `DTEND:${formatIcsUtc(end)}`,
     `SUMMARY:${escapeIcsText(params.title)}`,
     `DESCRIPTION:${escapeIcsText(params.description)}`,
-    'LOCATION:EGYM by EJ Consultoria',
+    'LOCATION:EJYM by EJ Consultoria',
     'END:VEVENT',
     'END:VCALENDAR',
   ];
@@ -127,7 +127,7 @@ export function downloadCalendarReminder(params: {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'egym-ej-consultoria.ics';
+  anchor.download = 'ejym-ej-consultoria.ics';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);

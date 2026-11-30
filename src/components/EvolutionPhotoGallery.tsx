@@ -46,7 +46,7 @@ function diffDaysBetween(isoA: string, isoB: string): number {
 }
 
 /**
- * Evolução Visual por Fotos (Antes & Depois) — EGYM V6:
+ * Evolução Visual por Fotos (Antes & Depois) — EJYM V6:
  * Upload para Supabase Storage (`evolucao-fotos`), registro em `fotos_evolucao`
  * e comparador interativo lado a lado com delta automático de dias e peso corporal.
  */

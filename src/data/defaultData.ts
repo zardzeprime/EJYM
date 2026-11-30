@@ -30,7 +30,7 @@ export function getOffsetIso(daysAgo: number): string {
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
   id: 'egym-aluno-local',
-  displayName: 'Atleta EGYM',
+  displayName: 'Atleta EJYM',
   email: '',
   whatsapp: '',
   role: 'ALUNO',
@@ -694,7 +694,7 @@ export const DEFAULT_BIOIMPEDANCE_ASSESSMENTS: BioimpedanceAssessment[] = [
   {
     id: 'bio-seed-2',
     clientKey: 'egym-aluno-local',
-    alunoNome: 'Atleta EGYM',
+    alunoNome: 'Atleta EJYM',
     dateIso: getOffsetIso(3),
     weightKg: 78.4,
     bodyFatPct: 15.8,
@@ -713,7 +713,7 @@ export const DEFAULT_BIOIMPEDANCE_ASSESSMENTS: BioimpedanceAssessment[] = [
   {
     id: 'bio-seed-1',
     clientKey: 'egym-aluno-local',
-    alunoNome: 'Atleta EGYM',
+    alunoNome: 'Atleta EJYM',
     dateIso: getOffsetIso(45),
     weightKg: 80.8,
     bodyFatPct: 18.6,
@@ -751,7 +751,7 @@ export const DEFAULT_CURIOSITIES: TrainingCuriosity[] = [
     resumo:
       'Recuperar melhor entre séries preserva o volume de carga e a qualidade das repetições estimulantes.',
     conteudoCompleto:
-      'A sensação de queimação causada por descansos curtíssimos (30 segundos) frequentemente engana: ela aumenta a fadiga metabólica aguda, mas reduz drasticamente o número de repetições e a carga que você consegue mover nas séries seguintes.\n\nEvidências consistentes mostram que intervalos de 90 a 120 segundos em exercícios multiarticulares (como supino, agachamento e remada) e 60 a 90 segundos em isoladores permitem maior volume total efetivo e superior ganho de massa muscular. Use o cronômetro do EGYM para manter seu descanso consistente.',
+      'A sensação de queimação causada por descansos curtíssimos (30 segundos) frequentemente engana: ela aumenta a fadiga metabólica aguda, mas reduz drasticamente o número de repetições e a carga que você consegue mover nas séries seguintes.\n\nEvidências consistentes mostram que intervalos de 90 a 120 segundos em exercícios multiarticulares (como supino, agachamento e remada) e 60 a 90 segundos em isoladores permitem maior volume total efetivo e superior ganho de massa muscular. Use o cronômetro do EJYM para manter seu descanso consistente.',
     fonteCientifica: 'Grgic et al., Sports Medicine — Rest Interval Duration & Hypertrophy',
     criadoEm: new Date(Date.now() - 2 * 86400_000).toISOString(),
     geradoPor: 'curadoria_ej',

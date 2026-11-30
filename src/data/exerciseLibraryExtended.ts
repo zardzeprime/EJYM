@@ -3,7 +3,7 @@ import type { ExerciseLibraryItem } from '../types/app.ts';
 const CDN = 'https://cdn.jsdelivr.net/gh/JahelCuadrado/ExerciseGymGifsDB@main/';
 
 /**
- * Expansão V3.2 da Biblioteca de Exercícios EGYM (+67 exercícios = 135 no total).
+ * Expansão V3.2 da Biblioteca de Exercícios EJYM (+67 exercícios = 135 no total).
  * 100% das URLs validadas via HTTP 200 + Content-Type: image/gif.
  */
 export const EXTENDED_EXERCISES: ExerciseLibraryItem[] = [

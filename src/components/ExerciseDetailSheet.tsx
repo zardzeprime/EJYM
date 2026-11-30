@@ -19,7 +19,7 @@ interface ExerciseDetailSheetProps {
 }
 
 /**
- * Bottom Sheet Gestual & Didático da Biblioteca de Exercícios (EGYM V4):
+ * Bottom Sheet Gestual & Didático da Biblioteca de Exercícios (EJYM V4):
  * 1. GIF animado real em loop (grande e nítido)
  * 2. Como Executar na Prática (leitura confortável line-height 1.65)
  * 3. Biomecânica do Movimento (técnica e postura)
@@ -185,7 +185,7 @@ export function ExerciseDetailSheet({
                       Musculatura ativa em destaque
                     </span>
                     <span className="font-numeric text-[10px] text-[#52525B]">
-                      Biblioteca EGYM
+                      Biblioteca EJYM
                     </span>
                   </div>
                 </div>

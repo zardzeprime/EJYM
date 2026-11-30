@@ -338,7 +338,7 @@ export function App() {
         void CapacitorApp.minimizeApp();
       } else {
         lastBackPressRef.current = now;
-        showToast('Pressione Voltar novamente para sair do EGYM.');
+        showToast('Pressione Voltar novamente para sair do EJYM.');
       }
     }).then((handle) => {
       listenerHandle = handle;
@@ -380,9 +380,9 @@ export function App() {
           displayName:
             extra?.displayName ||
             session.displayName ||
-            (isSameUser && prev.displayName !== 'Atleta EGYM'
+            (isSameUser && prev.displayName !== 'Atleta EJYM'
               ? prev.displayName
-              : 'Atleta EGYM'),
+              : 'Atleta EJYM'),
           email: extra?.email ?? session.email ?? base.email,
           whatsapp: extra?.whatsapp || session.whatsapp || base.whatsapp,
           photoUrl: extra?.photoUrl ?? session.photoUrl ?? base.photoUrl,
@@ -1359,7 +1359,7 @@ export function App() {
       showToast(
         redoingDiagnostic
           ? 'Diagnóstico atualizado com sucesso!'
-          : 'Diagnóstico concluído! Bem-vindo ao EGYM.'
+          : 'Diagnóstico concluído! Bem-vindo ao EJYM.'
       );
       if (redoingDiagnostic) {
         setProfileSubView('diagnostic');
@@ -1455,7 +1455,7 @@ export function App() {
             updateSessionContact({ displayName, whatsapp });
             await syncOrQueue('/api/alunos', { ...updated });
             if (updated.onboardingCompleted) {
-              showToast('WhatsApp vinculado! Bem-vindo ao EGYM.');
+              showToast('WhatsApp vinculado! Bem-vindo ao EJYM.');
               navigate(redirectTarget, { replace: true });
             } else {
               const query =

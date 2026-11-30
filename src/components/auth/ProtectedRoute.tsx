@@ -24,7 +24,7 @@ export function AuthLoadingShell({ label = 'Verificando sessão Supabase...' }: 
     <div className="flex min-h-dvh w-full flex-col items-center justify-center bg-[#09090B] px-6 text-center text-[#FAFAFA]">
       <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/15 border-t-[#DC2626]" />
       <p className="mt-4 font-[family-name:var(--font-display)] text-base font-bold tracking-[0.18em]">
-        EGYM
+        EJYM
       </p>
       <p className="mt-1.5 text-xs text-[#A1A1AA]">{label}</p>
     </div>
@@ -164,7 +164,7 @@ export function PublicOnlyRoute({ children }: { children: ReactNode }) {
   }
 
   if (status === 'authenticated' && session && !isPasswordRecovery) {
-    return <AuthLoadingShell label="Abrindo seu painel EGYM..." />;
+    return <AuthLoadingShell label="Abrindo seu painel EJYM..." />;
   }
 
   return <>{children}</>;

@@ -14,8 +14,8 @@ import {
 import { SpotlightCard } from '../SpotlightCard.tsx';
 import { ConsultancyCtaCard } from '../ConsultancyCtaCard.tsx';
 import {
-  EGYM_APK_DOWNLOAD_URL,
-  EGYM_APK_FILENAME,
+  EJYM_APK_DOWNLOAD_URL,
+  EJYM_APK_FILENAME,
   type ConsultationCategoryId,
 } from '../../config/contact.ts';
 import type {
@@ -254,7 +254,7 @@ export function HomeDashboardTab({
                     Execução em tempo real disponível no App Mobile
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-[#A1A1AA]">
-                    Abra o EGYM no seu celular para cronometrar suas séries na academia.
+                    Abra o EJYM no seu celular para cronometrar suas séries na academia.
                     No computador, você pode visualizar fichas, GIFs biomecânicos e montar
                     novos treinos.
                   </p>
@@ -263,13 +263,13 @@ export function HomeDashboardTab({
 
               <div className="mt-4 flex flex-wrap items-center gap-2.5">
                 <a
-                  href={EGYM_APK_DOWNLOAD_URL}
+                  href={EJYM_APK_DOWNLOAD_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-crimson-accent inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  Baixar {EGYM_APK_FILENAME}
+                  Baixar {EJYM_APK_FILENAME}
                 </a>
 
                 <button

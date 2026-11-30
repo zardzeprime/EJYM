@@ -1,19 +1,19 @@
-# Como Configurar o Nome **EGYM** e a Logo no Login com Google (OAuth Branding)
+# Como Configurar o Nome **EJYM** e a Logo no Login com Google (OAuth Branding)
 
 > **Por que aparece `"Prosseguir para tgmuzjcgrjduhcvujcoh.supabase.co"`?**  
-> Quando você ainda não personalizou o nome/logo do aplicativo na **Tela de permissão OAuth** no Google Cloud Console (ou ainda não vinculou seu próprio **Client ID** no Supabase), o Google exibe o domínio técnico do callback do Supabase em vez da marca **EGYM**.
+> Quando você ainda não personalizou o nome/logo do aplicativo na **Tela de permissão OAuth** no Google Cloud Console (ou ainda não vinculou seu próprio **Client ID** no Supabase), o Google exibe o domínio técnico do callback do Supabase em vez da marca **EJYM**.
 
 Siga este passo a passo rápido (leva cerca de 3 minutos):
 
 ---
 
-## Etapa 1 — Configurar o Nome **EGYM** e a Logo no Google Cloud Console
+## Etapa 1 — Configurar o Nome **EJYM** e a Logo no Google Cloud Console
 
 1. Acesse o **Google Cloud Console**:  
    `https://console.cloud.google.com/auth/branding`  
    *(ou navegue em **APIs e Serviços → Tela de permissão OAuth → Branding / Identidade visual**)*.
 2. Preencha os campos principais:
-   - **Nome do aplicativo:** `EGYM`
+   - **Nome do aplicativo:** `EJYM`
    - **E-mail de suporte ao usuário:** seu e-mail principal da EJ Consultoria.
    - **Logotipo do aplicativo:** faça upload da logo oficial (`public/logo-ej.png`, recomendada em `512×512` PNG).
    - **Domínio da página inicial do app:** seu domínio oficial (ou URL de produção).
@@ -32,9 +32,9 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
 1. Acesse **APIs e Serviços → Credenciais**:  
    `https://console.cloud.google.com/apis/credentials`
 2. Clique em **+ Criar credenciais → ID do cliente OAuth** (ou edite o cliente Web já existente).
-3. Selecione **Tipo de aplicativo:** `Aplicativo da Web` e dê o nome `EGYM Web & Android (Supabase)`.
+3. Selecione **Tipo de aplicativo:** `Aplicativo da Web` e dê o nome `EJYM Web & Android (Supabase)`.
 4. Em **Origens JavaScript autorizadas**, adicione:
-   - `http://localhost:3000` (desenvolvimento local)
+   - `https://ejconsultorias.vercel.app` (desenvolvimento local)
    - `https://tgmuzjcgrjduhcvujcoh.supabase.co`
    - Sua URL HTTPS de produção (quando publicada)
 5. Em **URIs de redirecionamento autorizados**, adicione **exatamente**:
@@ -57,8 +57,8 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
    `https://supabase.com/dashboard/project/tgmuzjcgrjduhcvujcoh/auth/url-configuration`
 5. Em **Redirect URLs**, adicione **todas** as URLs abaixo para suportar Web + Android nativo (APK/AAB):
    ```text
-   http://localhost:3000/auth-callback
-   egym://login-callback
+   https://ejconsultorias.vercel.app/auth-callback
+   ejym://login-callback
    ```
    *(Adicione também `https://SEU-DOMINIO.com.br/auth-callback` quando publicar a versão web).*
 6. Clique em **Save**.
@@ -67,7 +67,7 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
 
 ## Etapa 4 — Testar no Web e no Aplicativo Android
 
-- **Web:** clique em **Continuar com Google** — a tela do Google passará a exibir **"Fazer login no EGYM"** com a logo oficial da EJ Consultoria.
-- **Android (Capacitor APK/AAB):** o app já está configurado com `appId: "com.ejconsultoria.egym"` e o Deep Link nativo `egym://login-callback` no `AndroidManifest.xml` e no `src/lib/supabaseClient.ts`. Ao concluir o login no Google, o Android retorna automaticamente para dentro do **EGYM** autenticado.
+- **Web:** clique em **Continuar com Google** — a tela do Google passará a exibir **"Fazer login no EJYM"** com a logo oficial da EJ Consultoria.
+- **Android (Capacitor APK/AAB):** o app já está configurado com `appId: "com.ejconsultoria.egym"` e o Deep Link nativo `ejym://login-callback` no `AndroidManifest.xml` e no `src/lib/supabaseClient.ts`. Ao concluir o login no Google, o Android retorna automaticamente para dentro do **EJYM** autenticado.
 
 > **Dica Extra (Domínio Customizado no Supabase):** caso queira eliminar até o subtítulo `tgmuzjcgrjduhcvujcoh.supabase.co` nas telas de consentimento, basta ativar um *Custom Domain* (ex.: `auth.ejconsultoria.com.br`) no Supabase Pro e atualizar `VITE_SUPABASE_URL` no `.env`.

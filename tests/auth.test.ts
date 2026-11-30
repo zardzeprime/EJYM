@@ -63,7 +63,7 @@ async function runTests() {
     console.log(`  ✓ ${name}`);
   };
 
-  console.log('\n[EGYM Auth & Protected Routes Verification Suite]\n');
+  console.log('\n[EJYM Auth & Protected Routes Verification Suite]\n');
 
   // 1. Testes de sanitização de redirecionamento e roteador
   await check('sanitizeRedirectPath bloqueia open redirects e rotas de login', () => {

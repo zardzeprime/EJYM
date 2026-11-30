@@ -39,7 +39,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
-                    android:scheme="egym"
+                    android:scheme="ejym"
                     android:host="login-callback" />
             </intent-filter>
 

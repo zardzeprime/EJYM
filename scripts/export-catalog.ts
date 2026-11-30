@@ -40,7 +40,7 @@ function resolveWindowsDesktopDir(): string {
 
 function resolveTargetExportDir(): string {
   const desktop = resolveWindowsDesktopDir();
-  const preferredSubdirs = ['AIDEN', 'egym-app', 'edin-app'];
+  const preferredSubdirs = ['AIDEN', 'ejym-app', 'edin-app'];
   for (const sub of preferredSubdirs) {
     const full = path.join(desktop, sub);
     if (fs.existsSync(full) && fs.statSync(full).isDirectory()) {
@@ -124,7 +124,7 @@ function generateTxtCatalog(
   const out: string[] = [];
 
   out.push(line);
-  out.push('EGYM — by EJ CONSULTORIA (Esdras Oliveira)');
+  out.push('EJYM — by EJ CONSULTORIA (Esdras Oliveira)');
   out.push('CATALOGO OFICIAL DE EXERCICIOS — EXECUCAO PRATICA & BIOMECANICA');
   out.push(line);
   out.push(`Gerado em: ${generatedAtBr}`);
@@ -163,7 +163,7 @@ function generateTxtCatalog(
   }
 
   out.push(line);
-  out.push('EGYM (by EJ Consultoria) — Periodizacao Cientifica & Biomecanica Aplicada');
+  out.push('EJYM (by EJ Consultoria) — Periodizacao Cientifica & Biomecanica Aplicada');
   out.push(line);
   return out.join('\r\n');
 }
@@ -180,7 +180,7 @@ function generatePdfCatalog(
       margins: { top: 48, bottom: 48, left: 46, right: 46 },
       bufferPages: true,
       info: {
-        Title: 'Catálogo Oficial de Exercícios — EGYM (by EJ Consultoria)',
+        Title: 'Catálogo Oficial de Exercícios — EJYM (by EJ Consultoria)',
         Author: 'EJ Consultoria · Esdras Oliveira',
         Subject: `Biblioteca completa com ${total} exercícios, execução prática e biomecânica`,
       },
@@ -220,7 +220,7 @@ function generatePdfCatalog(
       .fillColor('#FAFAFA')
       .font('Helvetica-Bold')
       .fontSize(26)
-      .text('EGYM — Catálogo de Exercícios', 46, 56);
+      .text('EJYM — Catálogo de Exercícios', 46, 56);
 
     doc
       .fillColor('#A1A1AA')
@@ -308,7 +308,7 @@ function generatePdfCatalog(
       .font('Helvetica')
       .fontSize(8.8)
       .text(
-        'Todos os exercícios listados abaixo possuem demonstração em GIF animado real no aplicativo EGYM, acompanhados de guia prático passo a passo e análise cinesiológica.',
+        'Todos os exercícios listados abaixo possuem demonstração em GIF animado real no aplicativo EJYM, acompanhados de guia prático passo a passo e análise cinesiológica.',
         60,
         doc.y + 24,
         { width: contentWidth - 26 }
@@ -411,7 +411,7 @@ function generatePdfCatalog(
         .fillColor('#71717A')
         .font('Helvetica')
         .fontSize(8)
-        .text('EGYM · by EJ Consultoria (Esdras Oliveira)', 46, footerY, {
+        .text('EJYM · by EJ Consultoria (Esdras Oliveira)', 46, footerY, {
           lineBreak: false,
         });
       doc
@@ -441,8 +441,8 @@ async function main() {
     year: 'numeric',
   });
 
-  const txtPath = path.join(targetDir, 'Catalogo_Exercicios_EGYM.txt');
-  const pdfPath = path.join(targetDir, 'Catalogo_Exercicios_EGYM.pdf');
+  const txtPath = path.join(targetDir, 'Catalogo_Exercicios_EJYM.txt');
+  const pdfPath = path.join(targetDir, 'Catalogo_Exercicios_EJYM.pdf');
 
   const txtContent = generateTxtCatalog(grouped, items.length, generatedAtBr);
   fs.writeFileSync(txtPath, txtContent, 'utf8');
@@ -451,15 +451,15 @@ async function main() {
   const txtSize = fs.statSync(txtPath).size;
   const pdfSize = fs.statSync(pdfPath).size;
 
-  console.log(`[EGYM Catalog Export] Origem: ${source}`);
-  console.log(`[EGYM Catalog Export] Total: ${items.length} exercícios em ${grouped.length} grupos`);
-  console.log(`[EGYM Catalog Export] TXT salvo em: ${txtPath} (${txtSize} bytes)`);
-  console.log(`[EGYM Catalog Export] PDF salvo em: ${pdfPath} (${pdfSize} bytes)`);
+  console.log(`[EJYM Catalog Export] Origem: ${source}`);
+  console.log(`[EJYM Catalog Export] Total: ${items.length} exercícios em ${grouped.length} grupos`);
+  console.log(`[EJYM Catalog Export] TXT salvo em: ${txtPath} (${txtSize} bytes)`);
+  console.log(`[EJYM Catalog Export] PDF salvo em: ${pdfPath} (${pdfSize} bytes)`);
 }
 
 main()
   .then(() => process.exit(0))
   .catch((err) => {
-    console.error('[EGYM Catalog Export] Falha:', err);
+    console.error('[EJYM Catalog Export] Falha:', err);
     process.exit(1);
   });

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'egym-app-v6-1';
+const CACHE_NAME = 'ejym-app-v6-2';
 const APP_SHELL = [
   './',
   './index.html',

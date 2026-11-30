@@ -49,7 +49,7 @@ interface GitHubLatestReleaseResponse {
   assets?: GitHubReleaseAsset[];
 }
 
-const APPLIED_RELEASE_STORAGE_KEY = 'egym_last_applied_release_key_v2';
+const APPLIED_RELEASE_STORAGE_KEY = 'ejym_last_applied_release_key_v2';
 const BUILD_TIMESTAMP_MARGIN_MS = 10 * 60 * 1000;
 
 function parseSemverParts(version: string): [number, number, number] | null {
@@ -160,10 +160,10 @@ async function fetchFromSupabaseVersionJson(): Promise<AppUpdateInfo | null> {
     return {
       latestVersion: version,
       buildNumber: build,
-      releaseName: `EGYM v${version}`,
+      releaseName: `EJYM v${version}`,
       notes:
         data.notas?.trim() ||
-        'Nova versão do EGYM disponível com melhorias e novidades.',
+        'Nova versão do EJYM disponível com melhorias e novidades.',
       publishedAt,
       apkDownloadUrl: apkUrl || GITHUB_APK_DIRECT_URL,
       fallbackApkUrl: data.fallback_apk_url?.trim() || SUPABASE_APK_FALLBACK_URL,
@@ -210,10 +210,10 @@ async function fetchFromSupabaseAppConfigTable(): Promise<AppUpdateInfo | null> 
     return {
       latestVersion: version,
       buildNumber: build,
-      releaseName: `EGYM v${version}`,
+      releaseName: `EJYM v${version}`,
       notes:
         row.notas?.trim() ||
-        'Nova versão do EGYM disponível com melhorias e novidades.',
+        'Nova versão do EJYM disponível com melhorias e novidades.',
       publishedAt,
       apkDownloadUrl: row.apk_url?.trim() || GITHUB_APK_DIRECT_URL,
       fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
@@ -257,8 +257,8 @@ async function fetchFromGitHubReleases(): Promise<AppUpdateInfo | null> {
     return {
       latestVersion: version,
       buildNumber: build,
-      releaseName: data.name?.trim() || `EGYM v${version}`,
-      notes: 'Nova versão do EGYM disponível com melhorias e novidades.',
+      releaseName: data.name?.trim() || `EJYM v${version}`,
+      notes: 'Nova versão do EJYM disponível com melhorias e novidades.',
       publishedAt,
       apkDownloadUrl: apkAsset?.browser_download_url || GITHUB_APK_DIRECT_URL,
       fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,

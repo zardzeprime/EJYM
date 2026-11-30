@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">EGYM</string>
-    <string name="title_activity_main">EGYM</string>
+    <string name="app_name">EJYM</string>
+    <string name="title_activity_main">EJYM</string>
     <string name="package_name">com.ejconsultoria.egym</string>
-    <string name="custom_url_scheme">egym</string>
+    <string name="custom_url_scheme">ejym</string>
 </resources>

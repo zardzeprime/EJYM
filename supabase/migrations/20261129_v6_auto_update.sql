@@ -1,7 +1,7 @@
--- EGYM V6 — Infraestrutura de Auto-Update estilo Snaptube (`downloads/version.json` + tabela pública `app_config`)
+-- EJYM V6 — Infraestrutura de Auto-Update estilo Snaptube (`downloads/version.json` + tabela pública `app_config`)
 -- Execute no SQL Editor do Supabase (idempotente)
 
--- 1. Bucket público `downloads` no Supabase Storage (para `version.json` e backup `EGYM.apk`)
+-- 1. Bucket público `downloads` no Supabase Storage (para `version.json` e backup `EJYM.apk`)
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('downloads', 'downloads', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.app_config (
   version TEXT NOT NULL,
   build INTEGER NOT NULL DEFAULT 0,
   apk_url TEXT NOT NULL,
-  notas TEXT NOT NULL DEFAULT 'Nova versão do EGYM disponível com melhorias e novidades.',
+  notas TEXT NOT NULL DEFAULT 'Nova versão do EJYM disponível com melhorias e novidades.',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

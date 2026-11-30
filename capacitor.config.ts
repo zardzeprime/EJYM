@@ -19,11 +19,10 @@ if (useLiveProdUrl) {
 
 const allowNavigation = Array.from(
   new Set([
+    'ejconsultorias.vercel.app',
     '*.vercel.app',
     '*.supabase.co',
     'tgmuzjcgrjduhcvujcoh.supabase.co',
-    'ejconsultoria.app',
-    '*.ejconsultoria.app',
     'github.com',
     'objects.githubusercontent.com',
     ...(prodHost ? [prodHost] : []),
@@ -32,7 +31,7 @@ const allowNavigation = Array.from(
 
 const config: CapacitorConfig = {
   appId: 'com.ejconsultoria.egym',
-  appName: 'EGYM',
+  appName: 'EJYM',
   webDir: 'dist',
   backgroundColor: '#09090B',
   server: {

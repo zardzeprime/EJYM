@@ -291,7 +291,7 @@ export function LogoEJ({
           true
         )}
         <span className="silver-text mt-3 font-[family-name:var(--font-display)] text-2xl font-extrabold tracking-[0.28em] pl-[0.28em]">
-          EGYM
+          EJYM
         </span>
         <span className="mt-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.26em] text-[#9CA3AF]">
           by EJ CONSULTORIA
@@ -300,7 +300,7 @@ export function LogoEJ({
     );
   }
 
-  // variant === 'header' (compacto mobile-first: EGYM by EJ Consultoria)
+  // variant === 'header' (compacto mobile-first: EJYM by EJ Consultoria)
   return (
     <span
       className={`inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap select-none ${className}`}
@@ -309,7 +309,7 @@ export function LogoEJ({
       <span className="flex flex-col leading-none">
         <span className="flex items-baseline gap-1.5">
           <span className="silver-text font-[family-name:var(--font-display)] text-[15px] font-extrabold tracking-[0.2em]">
-            EGYM
+            EJYM
           </span>
           <span className="rounded border border-[#DC2626]/50 bg-[#991B1B]/25 px-1 py-0.5 font-[family-name:var(--font-mono)] text-[8px] font-semibold uppercase tracking-wider text-[#FAFAFA]">
             V2

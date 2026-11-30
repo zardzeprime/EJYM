@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { LogoEJ } from './LogoEJ.tsx';
-import { EGYM_APK_DOWNLOAD_URL, EGYM_APK_FILENAME } from '../config/contact.ts';
+import { EJYM_APK_DOWNLOAD_URL, EJYM_APK_FILENAME } from '../config/contact.ts';
 import type { HealthStatus } from '../lib/api.ts';
 import { triggerHaptic } from '../lib/integrations.ts';
 import { SPRING_PILL } from '../lib/motion.ts';
@@ -76,7 +76,7 @@ export function DesktopSidebar({
       aria-label="Menu principal desktop"
       className="fixed inset-y-0 left-0 z-40 hidden w-[264px] flex-col border-r border-white/[0.06] bg-[#0B0B0F]/95 backdrop-blur-xl md:flex"
     >
-      {/* Topo: Identidade Oficial EGYM */}
+      {/* Topo: Identidade Oficial EJYM */}
       <div className="flex h-[74px] items-center justify-between border-b border-white/[0.06] px-5">
         <button
           type="button"
@@ -176,7 +176,7 @@ export function DesktopSidebar({
         })}
       </nav>
 
-      {/* Card App Android (EGYM.apk) + Rodapé do Usuário */}
+      {/* Card App Android (EJYM.apk) + Rodapé do Usuário */}
       <div className="space-y-3 border-t border-white/[0.06] p-4">
         <div className="rounded-2xl border border-[#DC2626]/25 bg-gradient-to-br from-[#18181E] via-[#111115] to-[#09090B] p-3.5">
           <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export function DesktopSidebar({
                 App Android
               </p>
               <p className="font-numeric truncate text-[10px] text-[#A1A1AA]">
-                {EGYM_APK_FILENAME}
+                {EJYM_APK_FILENAME}
               </p>
             </div>
           </div>
@@ -196,13 +196,13 @@ export function DesktopSidebar({
             Use no celular na academia para cronometrar séries e descanso em tempo real.
           </p>
           <a
-            href={EGYM_APK_DOWNLOAD_URL}
+            href={EJYM_APK_DOWNLOAD_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-crimson-accent mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[11px] font-semibold"
           >
             <Download className="h-3.5 w-3.5" />
-            Baixar {EGYM_APK_FILENAME}
+            Baixar {EJYM_APK_FILENAME}
           </a>
         </div>
 

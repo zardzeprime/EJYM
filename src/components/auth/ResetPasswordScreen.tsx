@@ -119,7 +119,7 @@ export function ResetPasswordScreen() {
           </h1>
           <p className="mt-1.5 text-xs leading-relaxed text-[#A1A1AA]">
             {canSetNewPassword
-              ? 'Escolha uma nova senha forte para acessar sua conta EGYM.'
+              ? 'Escolha uma nova senha forte para acessar sua conta EJYM.'
               : 'Informe o e-mail da sua conta para receber um link seguro de redefinição.'}
           </p>
         </div>

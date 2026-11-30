@@ -21,8 +21,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Plugin nativo Android de Auto-Update estilo Snaptube para o EGYM:
- * - Baixa o EGYM.apk em segundo plano emitindo progresso real (0% -> 100%)
+ * Plugin nativo Android de Auto-Update estilo Snaptube para o EJYM:
+ * - Baixa o EJYM.apk em segundo plano emitindo progresso real (0% -> 100%)
  * - Segue redirecionamentos do GitHub Releases -> objects.githubusercontent.com
  * - Abre o instalador nativo do Android via FileProvider (application/vnd.android.package-archive)
  */
@@ -42,7 +42,7 @@ public class ApkUpdaterPlugin extends Plugin {
             //noinspection ResultOfMethodCallIgnored
             updatesDir.mkdirs();
         }
-        return new File(updatesDir, "EGYM.apk");
+        return new File(updatesDir, "EJYM.apk");
     }
 
     private boolean hasInstallPermission() {
@@ -93,7 +93,7 @@ public class ApkUpdaterPlugin extends Plugin {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
-            conn.setRequestProperty("User-Agent", "EGYM-Android-Updater");
+            conn.setRequestProperty("User-Agent", "EJYM-Android-Updater");
             conn.setRequestProperty("Accept", "application/vnd.android.package-archive,application/octet-stream,*/*");
             conn.connect();
 
@@ -128,7 +128,7 @@ public class ApkUpdaterPlugin extends Plugin {
             }
 
             long totalBytes = conn.getContentLengthLong();
-            File tempFile = new File(destFile.getParentFile(), "EGYM.apk.part");
+            File tempFile = new File(destFile.getParentFile(), "EJYM.apk.part");
             if (tempFile.exists()) {
                 //noinspection ResultOfMethodCallIgnored
                 tempFile.delete();
@@ -171,7 +171,7 @@ public class ApkUpdaterPlugin extends Plugin {
                 destFile.delete();
             }
             if (!tempFile.renameTo(destFile)) {
-                throw new IOException("Falha ao finalizar arquivo EGYM.apk no cache.");
+                throw new IOException("Falha ao finalizar arquivo EJYM.apk no cache.");
             }
 
             emitProgress(100, downloadedBytes, totalBytes > 0 ? totalBytes : downloadedBytes, "ready");
@@ -197,7 +197,7 @@ public class ApkUpdaterPlugin extends Plugin {
     public void installDownloadedApk(PluginCall call) {
         File apkFile = getApkDestinationFile();
         if (!apkFile.exists() || apkFile.length() < MIN_APK_SIZE_BYTES) {
-            call.reject("Nenhum arquivo EGYM.apk baixado encontrado no cache.");
+            call.reject("Nenhum arquivo EJYM.apk baixado encontrado no cache.");
             return;
         }
         if (!hasInstallPermission()) {

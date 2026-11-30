@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { Browser } from '@capacitor/browser';
 import {
   createClient,
   type EmailOtpType,
@@ -7,10 +8,11 @@ import {
 } from '@supabase/supabase-js';
 import type { AuthSession, UserRole } from '../types/app.ts';
 
-const OAUTH_POPUP_NAME = 'egym_supabase_google_oauth';
-const OAUTH_CHANNEL_NAME = 'egym-supabase-oauth-channel';
-const OAUTH_RESULT_STORAGE_KEY = 'egym_supabase_oauth_result_v1';
-export const ANDROID_OAUTH_REDIRECT_URL = 'egym://login-callback';
+const OAUTH_POPUP_NAME = 'ejym_supabase_google_oauth';
+const OAUTH_CHANNEL_NAME = 'ejym-supabase-oauth-channel';
+const OAUTH_RESULT_STORAGE_KEY = 'ejym_supabase_oauth_result_v1';
+export const ANDROID_OAUTH_REDIRECT_URL = 'ejym://login-callback';
+export const OFFICIAL_WEB_URL = 'https://ejconsultorias.vercel.app';
 
 // Fallback público do projeto Supabase (URL + Publishable Key pública para builds APK/Web)
 const DEFAULT_PUBLIC_SUPABASE_URL = 'https://tgmuzjcgrjduhcvujcoh.supabase.co';
@@ -25,11 +27,21 @@ export function isNativeMobilePlatform(): boolean {
   }
 }
 
+export function getWebOriginFallback(): string {
+  if (typeof window !== 'undefined' && !isNativeMobilePlatform()) {
+    const origin = window.location.origin;
+    if (/^https?:\/\//i.test(origin)) {
+      return origin;
+    }
+  }
+  return OFFICIAL_WEB_URL;
+}
+
 export function getOAuthRedirectUrl(): string {
   if (isNativeMobilePlatform()) {
     return ANDROID_OAUTH_REDIRECT_URL;
   }
-  return `${window.location.origin}/auth-callback`;
+  return `${getWebOriginFallback()}/auth-callback`;
 }
 
 let cachedSupabase: SupabaseClient | null = null;
@@ -127,7 +139,7 @@ export function mapSupabaseSessionToApp(
     meta.full_name?.trim() ||
     meta.name?.trim() ||
     user.email?.split('@')[0]?.replace(/[._-]/g, ' ') ||
-    'Atleta EGYM';
+    'Atleta EJYM';
 
   const whatsapp = (meta.whatsapp || user.phone || '').replace(/\D/g, '');
   const photoUrl = meta.avatar_url || meta.picture || undefined;
@@ -372,7 +384,7 @@ export interface GoogleSupabasePopupResult {
 
 function renderPopupLoadingShell(popup: Window): void {
   try {
-    popup.document.title = 'EGYM · Conectando ao Google';
+    popup.document.title = 'EJYM · Conectando ao Google';
     popup.document.body.style.margin = '0';
     popup.document.body.style.background = '#09090B';
     popup.document.body.style.color = '#FAFAFA';
@@ -385,7 +397,7 @@ function renderPopupLoadingShell(popup: Window): void {
     popup.document.body.innerHTML = `
       <div style="text-align:center;padding:24px;">
         <div style="width:42px;height:42px;border-radius:9999px;border:3px solid rgba(255,255,255,0.12);border-top-color:#DC2626;margin:0 auto 16px;animation:spin 0.8s linear infinite;"></div>
-        <div style="font-size:15px;font-weight:700;letter-spacing:0.12em;">EGYM</div>
+        <div style="font-size:15px;font-weight:700;letter-spacing:0.12em;">EJYM</div>
         <div style="font-size:12px;color:#A1A1AA;margin-top:6px;">Abrindo conta Google via Supabase...</div>
       </div>
       <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
@@ -412,7 +424,7 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
   const isNative = isNativeMobilePlatform();
   const redirectTo = getOAuthRedirectUrl();
 
-  // No Android nativo (Capacitor APK/AAB), usa deep link curto egym://login-callback
+  // No Android nativo (Capacitor APK/AAB), força deep link ejym://login-callback via Capacitor Browser
   if (isNative) {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
@@ -433,7 +445,7 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
       };
     }
 
-    window.open(data.url, '_blank', 'noopener,noreferrer');
+    await Browser.open({ url: data.url });
     return { redirected: true };
   }
 
@@ -630,14 +642,18 @@ export async function signInWithGoogleSupabasePopup(): Promise<GoogleSupabasePop
 
 
 /**
- * Conclui o retorno do Google OAuth via Deep Link Android (`egym://login-callback`).
+ * Conclui o retorno do Google OAuth via Deep Link Android (`ejym://login-callback`):
+ * fecha o Capacitor Browser, executa PKCE `exchangeCodeForSession` (ou `setSession`) e retorna a sessão.
  */
 export async function handleNativeOAuthCallbackUrl(
   callbackUrl: string
-): Promise<{ ok: boolean; error?: string }> {
-  if (!callbackUrl || !callbackUrl.startsWith('egym://login-callback')) {
+): Promise<{ ok: boolean; session?: Session | null; error?: string }> {
+  if (!callbackUrl || !callbackUrl.startsWith('ejym://login-callback')) {
     return { ok: false };
   }
+
+  await Browser.close().catch(() => {});
+
   const supabase = getSupabaseClient();
   if (!supabase) return { ok: false, error: 'Supabase Auth não configurado.' };
 
@@ -652,21 +668,21 @@ export async function handleNativeOAuthCallbackUrl(
 
     const code = parsed.searchParams.get('code');
     if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (error) return { ok: false, error: error.message };
-      return { ok: true };
+      return { ok: true, session: data.session ?? null };
     }
 
     const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
     const accessToken = hashParams.get('access_token');
     const refreshToken = hashParams.get('refresh_token');
     if (accessToken && refreshToken) {
-      const { error } = await supabase.auth.setSession({
+      const { data, error } = await supabase.auth.setSession({
         access_token: accessToken,
         refresh_token: refreshToken,
       });
       if (error) return { ok: false, error: error.message };
-      return { ok: true };
+      return { ok: true, session: data.session ?? null };
     }
     return { ok: false };
   } catch (err) {

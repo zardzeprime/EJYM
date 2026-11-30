@@ -125,7 +125,7 @@ async function generateThreeCuriositiesWithGemini(): Promise<GeneratedCuriosity[
     new Set([preferredModel, 'gemini-flash-latest', 'gemini-flash-lite-latest'])
   );
 
-  const prompt = `Você é o curador científico de Educação Física da EJ Consultoria (app EGYM, fundado por Esdras Oliveira).
+  const prompt = `Você é o curador científico de Educação Física da EJ Consultoria (app EJYM, fundado por Esdras Oliveira).
 Gere exatamente 3 novas curiosidades/dicas práticas e embasadas em fisiologia do exercício, biomecânica, hipertrofia, nutrição esportiva, recuperação ou suplementação.
 Regras obrigatórias:
 - Português do Brasil, linguagem clara, direta, prática e sem exageros sensacionalistas.
@@ -169,7 +169,7 @@ Regras obrigatórias:
               ? item.conteudoCompleto.trim().slice(0, 1800)
               : '',
           fonteCientifica:
-            sanitize(item.fonteCientifica, 140) || 'Fisiologia do Exercício · EGYM',
+            sanitize(item.fonteCientifica, 140) || 'Fisiologia do Exercício · EJYM',
           geradoPor: 'gemini' as const,
         }));
       }
@@ -250,7 +250,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
     const dbStatus = await checkDatabaseConnection();
     res.json({
       ok: true,
-      app: 'EGYM by EJ Consultoria V6',
+      app: 'EJYM by EJ Consultoria V6',
       database: dbStatus.connected ? 'supabase-connected' : 'local-fallback',
       auth: isServerAuthConfigured(options.authOptions?.supabaseUrl)
         ? 'supabase-jwks'
@@ -488,7 +488,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       const saved = await upsertAluno({
         clientKey: auth.userId,
         userId: auth.userId,
-        nome: sanitize(req.body?.displayName || req.body?.nome, 80) || 'Atleta EGYM',
+        nome: sanitize(req.body?.displayName || req.body?.nome, 80) || 'Atleta EJYM',
         email: auth.email || sanitize(req.body?.email, 120).toLowerCase(),
         whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
         photoUrl:
@@ -570,7 +570,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
         clientKey: targetKey,
         userId: targetKey,
         codigo: sanitize(req.body?.code || req.body?.codigo, 32) || 'A',
-        titulo: sanitize(req.body?.title || req.body?.titulo, 120) || 'Ficha EGYM',
+        titulo: sanitize(req.body?.title || req.body?.titulo, 120) || 'Ficha EJYM',
         categoria: sanitize(req.body?.category || req.body?.categoria, 60) || 'Personalizado',
         foco: sanitize(req.body?.focus || req.body?.foco, 120) || 'Hipertrofia',
         duracaoMin: Math.max(10, Number(req.body?.estimatedMinutes) || 55),
@@ -622,10 +622,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.post('/api/historico', requireAuth, async (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
-    const alunoNome = sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM';
+    const alunoNome = sanitize(req.body?.alunoNome, 80) || 'Atleta EJYM';
     const alunoWhatsapp = sanitize(req.body?.alunoWhatsapp, 25).replace(/\D/g, '');
     const fichaCodigo = sanitize(req.body?.divisionCode, 8) || 'A';
-    const fichaTitulo = sanitize(req.body?.divisionTitle, 120) || 'Treino EGYM';
+    const fichaTitulo = sanitize(req.body?.divisionTitle, 120) || 'Treino EJYM';
     const dataIso = sanitize(req.body?.dateIso, 20) || new Date().toISOString().slice(0, 10);
     const duracaoSegundos = Math.max(60, Number(req.body?.durationSeconds) || 3000);
     const duracaoMin = Math.max(1, Math.round(duracaoSegundos / 60));
@@ -721,7 +721,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       const saved = await saveSolicitacaoTreino({
         clientKey: auth.userId,
         userId: auth.userId,
-        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM',
+        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EJYM',
         whatsapp: sanitize(req.body?.whatsapp, 25).replace(/\D/g, ''),
         objetivo: sanitize(req.body?.objetivo, 80) || 'Hipertrofia',
         nivel: sanitize(req.body?.nivel, 40) || 'Intermediário',
@@ -753,7 +753,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.post('/api/roteiros', requireAuth, async (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
-    const titulo = sanitize(req.body?.titulo, 140) || 'Protocolo EGYM';
+    const titulo = sanitize(req.body?.titulo, 140) || 'Protocolo EJYM';
     const categoria = sanitize(req.body?.categoria, 48) || 'Periodização';
     const conteudo = sanitize(req.body?.conteudo, 3000);
     const origem = sanitize(req.body?.origem, 48) || 'app_egym';
@@ -780,7 +780,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.post('/api/leads', requireAuth, async (req: AuthenticatedRequest, res) => {
     const auth = req.auth!;
-    const nome = sanitize(req.body?.clientName || req.body?.nome, 100) || 'Atleta EGYM';
+    const nome = sanitize(req.body?.clientName || req.body?.nome, 100) || 'Atleta EJYM';
     const mensagem = sanitize(req.body?.goalSummary || req.body?.mensagem, 600);
     const categoria =
       sanitize(req.body?.serviceCategory || req.body?.categoria, 64) ||
@@ -932,7 +932,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
       const saved = await saveAvaliacaoBioimpedancia({
         clientKey: targetKey,
         userId: targetKey,
-        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EGYM',
+        alunoNome: sanitize(req.body?.alunoNome, 80) || 'Atleta EJYM',
         dataIso:
           sanitize(req.body?.dateIso || req.body?.dataIso, 20) ||
           new Date().toISOString().slice(0, 10),
@@ -1244,7 +1244,7 @@ async function startServer() {
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`[EGYM V6 by EJ Consultoria] running on http://${HOST}:${PORT}`);
+    console.log(`[EJYM V6 by EJ Consultoria] running on http://${HOST}:${PORT}`);
   });
 }
 

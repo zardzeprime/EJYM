@@ -18,7 +18,7 @@ interface ConsultancyCtaCardProps {
 }
 
 /**
- * Card discreto e elegante de CTA da EJ Consultoria (EGYM V4).
+ * Card discreto e elegante de CTA da EJ Consultoria (EJYM V4).
  */
 export function ConsultancyCtaCard({
   studentName,
@@ -27,7 +27,7 @@ export function ConsultancyCtaCard({
   onRequestPersonalizedWorkout,
   onTrackWhatsAppClick,
 }: ConsultancyCtaCardProps) {
-  const directMsg = `Olá Esdras! Aqui é ${studentName} falando pelo app EGYM (EJ Consultoria). Meu objetivo atual é "${studentGoal}" e quero conversar sobre acompanhamento individualizado.`;
+  const directMsg = `Olá Esdras! Aqui é ${studentName} falando pelo app EJYM (EJ Consultoria). Meu objetivo atual é "${studentGoal}" e quero conversar sobre acompanhamento individualizado.`;
   const whatsappUrl = buildWhatsAppUrl(directMsg);
 
   return (

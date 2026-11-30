@@ -190,11 +190,8 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
           <h1 className="silver-text mt-3 font-[family-name:var(--font-display)] text-2xl font-extrabold tracking-[0.22em]">
-            EGYM
+            EJYM
           </h1>
-          <p className="mt-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.22em] text-[#A1A1AA]">
-            BY EJ CONSULTORIA • ESDRAS OLIVEIRA
-          </p>
         </div>
 
         <div className="glass-surface relative rounded-3xl p-5 shadow-[0_24px_60px_rgba(0,0,0,0.75)]">
@@ -438,18 +435,16 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
                 {loading
                   ? 'Validando acesso...'
                   : flow === 'login'
-                    ? 'Acessar EGYM'
-                    : 'Criar Conta no EGYM'}
+                    ? 'Acessar EJYM'
+                    : 'Criar Conta no EJYM'}
               </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-[10px] text-[#A1A1AA]">
+          <p className="mt-3.5 flex items-center justify-center gap-1.5 text-center text-[11px] font-medium text-[#A1A1AA]">
             <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
-            {isConfigured
-              ? 'Protegido por Supabase Auth (PKCE + JWT ES256)'
-              : 'Configure a chave do Supabase no .env para habilitar o acesso'}
+            <span>Login seguro</span>
           </p>
         </div>
       </motion.div>

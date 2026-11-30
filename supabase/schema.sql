@@ -1,5 +1,5 @@
 -- ============================================================================
--- EGYM (by EJ Consultoria) V2 — Schema Completo Supabase PostgreSQL + Auth + RLS
+-- EJYM (by EJ Consultoria) V2 — Schema Completo Supabase PostgreSQL + Auth + RLS
 -- Tabelas: alunos, biblioteca_exercicios, fichas_treino, historico_treinos,
 --          solicitacoes_treino, notificacoes_treinador, curiosidades_treino,
 --          leads, roteiros_salvos
@@ -15,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.alunos (
   id SERIAL PRIMARY KEY,
   user_id UUID UNIQUE REFERENCES auth.users(id) ON DELETE CASCADE,
   client_key TEXT NOT NULL UNIQUE,
-  nome TEXT NOT NULL DEFAULT 'Atleta EGYM',
+  nome TEXT NOT NULL DEFAULT 'Atleta EJYM',
   email TEXT NOT NULL DEFAULT '',
   whatsapp TEXT NOT NULL DEFAULT '',
   photo_url TEXT NOT NULL DEFAULT '',
@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS public.avaliacoes_bioimpedancia (
   id SERIAL PRIMARY KEY,
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   client_key TEXT NOT NULL DEFAULT 'egym-aluno-local',
-  aluno_nome TEXT NOT NULL DEFAULT 'Atleta EGYM',
+  aluno_nome TEXT NOT NULL DEFAULT 'Atleta EJYM',
   data_iso TEXT NOT NULL,
   peso_kg DOUBLE PRECISION NOT NULL,
   percentual_gordura DOUBLE PRECISION NOT NULL,
@@ -306,7 +306,7 @@ BEGIN
     NULLIF(TRIM(NEW.raw_user_meta_data ->> 'full_name'), ''),
     NULLIF(TRIM(NEW.raw_user_meta_data ->> 'name'), ''),
     NULLIF(SPLIT_PART(COALESCE(NEW.email, ''), '@', 1), ''),
-    'Atleta EGYM'
+    'Atleta EJYM'
   );
   v_phone := REGEXP_REPLACE(
     COALESCE(NEW.raw_user_meta_data ->> 'whatsapp', NEW.phone, ''),
@@ -732,7 +732,7 @@ CREATE POLICY "bioimpedancia_delete_own_or_trainer"
 -- ============================================================================
 
 
--- ===================== EGYM V6: EVOLUÇÃO VISUAL POR FOTOS =====================
+-- ===================== EJYM V6: EVOLUÇÃO VISUAL POR FOTOS =====================
 CREATE TABLE IF NOT EXISTS public.fotos_evolucao (
   id SERIAL PRIMARY KEY,
   aluno_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -802,7 +802,7 @@ CREATE POLICY "evolucao_fotos_user_delete" ON storage.objects
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
 
--- ===================== EGYM V6: AUTO-UPDATE (DOWNLOADS + APP_CONFIG) =====================
+-- ===================== EJYM V6: AUTO-UPDATE (DOWNLOADS + APP_CONFIG) =====================
 INSERT INTO storage.buckets (id, name, public)
 VALUES ('downloads', 'downloads', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
@@ -817,7 +817,7 @@ CREATE TABLE IF NOT EXISTS public.app_config (
   version TEXT NOT NULL,
   build INTEGER NOT NULL DEFAULT 0,
   apk_url TEXT NOT NULL,
-  notas TEXT NOT NULL DEFAULT 'Nova versão do EGYM disponível com melhorias e novidades.',
+  notas TEXT NOT NULL DEFAULT 'Nova versão do EJYM disponível com melhorias e novidades.',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

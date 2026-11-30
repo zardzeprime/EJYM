@@ -12,7 +12,9 @@ import { App as CapacitorApp } from '@capacitor/app';
 import {
   cleanOAuthUrlParams,
   completeOAuthPopupCallback,
+  getOAuthRedirectUrl,
   getSupabaseClient,
+  getWebOriginFallback,
   handleNativeOAuthCallbackUrl,
   isNativeMobilePlatform,
   isOAuthPopupWindow,
@@ -226,8 +228,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let nativeListenerHandle: { remove: () => Promise<void> } | null = null;
     if (isNativeMobilePlatform()) {
       const processNativeCallback = async (url?: string) => {
-        if (!active || !url || !url.startsWith('egym://login-callback')) return;
+        if (!active || !url || !url.startsWith('ejym://login-callback')) return;
         const res = await handleNativeOAuthCallbackUrl(url);
+        if (res.ok && res.session && active) {
+          applySession(res.session);
+          return;
+        }
         if (res.error && active) {
           setAuthError(`Erro ao concluir login Google: ${res.error}`);
         }
@@ -310,7 +316,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
-      const emailRedirectTo = `${window.location.origin}/auth-callback`;
+      const emailRedirectTo = getOAuthRedirectUrl();
       const payload =
         params.method === 'phone'
           ? {
@@ -355,7 +361,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           needsEmailConfirmation: true,
           message:
             params.method === 'email'
-              ? 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para liberar o acesso ao EGYM.'
+              ? 'Conta criada! Enviamos um link de confirmação para o seu e-mail. Confirme para liberar o acesso ao EJYM.'
               : 'Conta criada! Confirme o código enviado ao seu telefone para concluir o acesso.',
         };
       }
@@ -393,7 +399,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: false, error: 'Informe um e-mail válido para recuperar sua senha.' };
     }
     const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${getWebOriginFallback()}/reset-password`,
     });
     if (error) {
       return { ok: false, error: translateSupabaseAuthError(error.message) };
