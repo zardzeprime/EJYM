@@ -314,7 +314,7 @@ export function WorkoutManagerModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[65] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[65] flex items-end justify-center bg-black/80 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -323,12 +323,12 @@ export function WorkoutManagerModal({
             exit={{ y: '100%' }}
             transition={SPRING_SHEET}
             onClick={(e) => e.stopPropagation()}
-            className="native-scroll relative max-h-[91dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] sm:rounded-3xl"
-            style={{ paddingBottom: 'calc(max(var(--sab), 1.25rem) + 0.5rem)' }}
+            className="native-scroll relative max-h-[92dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417]"
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
           >
             {/* Header sticky */}
-            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#111115]/95 px-5 pt-2.5 pb-3.5 backdrop-blur-md">
-              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15" />
+            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#141417]/95 px-5 pt-2.5 pb-3.5 backdrop-blur-md">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
               <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {mode !== 'menu' && (
@@ -338,7 +338,8 @@ export function WorkoutManagerModal({
                       setMode('menu');
                       setReqSubmitted(false);
                     }}
-                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.08] bg-[#18181E] text-[#FAFAFA] active:scale-95"
+                    aria-label="Voltar"
+                    className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#1C1C21] text-[#FAFAFA] active:scale-95"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -362,7 +363,8 @@ export function WorkoutManagerModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white active:scale-95"
+                aria-label="Fechar gestão de treinos"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] active:scale-95 active:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

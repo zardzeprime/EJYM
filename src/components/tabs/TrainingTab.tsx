@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   Clock,
-  Download,
   Dumbbell,
   History,
   Minus,
@@ -15,7 +14,6 @@ import {
   PlayCircle,
   Plus,
   RotateCcw,
-  Smartphone,
   Timer,
   TrendingUp,
   Volume2,
@@ -29,11 +27,7 @@ import {
   findLibraryExercise,
   getDefaultGifForMuscleGroup,
 } from '../../data/exerciseLibrary.ts';
-import {
-  EJYM_APK_DOWNLOAD_URL,
-  EJYM_APK_FILENAME,
-  type ConsultationCategoryId,
-} from '../../config/contact.ts';
+import type { ConsultationCategoryId } from '../../config/contact.ts';
 import { triggerHaptic } from '../../lib/integrations.ts';
 import {
   ACCORDION_TRANSITION,
@@ -257,7 +251,7 @@ export function TrainingTab({
       <div className="space-y-3.5 pt-1">
         <h1 className="text-xl font-semibold text-[#FAFAFA]">Treinos</h1>
 
-        <div className="relative grid grid-cols-3 rounded-2xl border border-white/[0.06] bg-[#111115]/90 p-1">
+        <div className="relative grid grid-cols-3 rounded-2xl border border-white/[0.07] bg-[#141417]/95 p-1">
           {(['workout', 'history', 'evolution'] as const).map((tab) => {
             const active = viewMode === tab;
             return (
@@ -268,7 +262,7 @@ export function TrainingTab({
                   triggerHaptic(8);
                   setViewMode(tab);
                 }}
-                className="relative flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium"
+                className="relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98]"
               >
                 {active && (
                   <motion.span
@@ -312,10 +306,10 @@ export function TrainingTab({
             animate={PAGE_TRANSITION.animate}
             exit={PAGE_TRANSITION.exit}
             transition={PAGE_TRANSITION.transition}
-            className="space-y-6"
+            className="space-y-5"
           >
-            {/* Barra Compacta Fixa Mobile (< 768px): Cronômetro da Sessão + Botão "+ Treino" */}
-            <div className="glass-surface sticky top-[3.9rem] z-30 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.68)] md:hidden">
+            {/* Barra Compacta Mobile: Cronômetro da Sessão + Botão "+ Treino" */}
+            <div className="glass-surface sticky top-[calc(max(env(safe-area-inset-top,0px),0.5rem)+3.85rem)] z-30 flex items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.68)]">
               <div className="flex min-w-0 items-center gap-2">
                 <span
                   className={`h-2 w-2 shrink-0 rounded-full ${isSessionTimerRunning
@@ -329,23 +323,23 @@ export function TrainingTab({
 
                 <motion.button
                   type="button"
-                  whileTap={{ scale: 0.92 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => {
                     triggerHaptic(10);
                     onToggleSessionTimer();
                   }}
                   aria-label={isSessionTimerRunning ? 'Pausar treino' : 'Iniciar treino'}
-                  className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/25 px-2.5 text-[11px] font-medium text-white"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/25 px-3 text-xs font-medium text-white transition-all duration-200 ease-out active:scale-[0.96]"
                 >
                   {isSessionTimerRunning ? (
                     <>
-                      <Pause className="h-3 w-3" />
-                      <span className="hidden min-[400px]:inline">Pausar</span>
+                      <Pause className="h-3.5 w-3.5" />
+                      <span className="hidden min-[390px]:inline">Pausar</span>
                     </>
                   ) : (
                     <>
-                      <Play className="h-3 w-3" />
-                      <span className="hidden min-[400px]:inline">
+                      <Play className="h-3.5 w-3.5" />
+                      <span className="hidden min-[390px]:inline">
                         {sessionElapsedSeconds > 0 ? 'Retomar' : 'Iniciar'}
                       </span>
                     </>
@@ -358,9 +352,9 @@ export function TrainingTab({
                     whileTap={{ scale: 0.92 }}
                     onClick={onResetSessionTimer}
                     aria-label="Zerar contador de treino"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] transition-all duration-200 ease-out active:scale-[0.95] active:text-white"
                   >
-                    <RotateCcw className="h-3 w-3" />
+                    <RotateCcw className="h-3.5 w-3.5" />
                   </motion.button>
                 )}
               </div>
@@ -378,12 +372,12 @@ export function TrainingTab({
                       ? 'Silenciar alerta de descanso'
                       : 'Ativar som de descanso'
                   }
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/80 text-[#FAFAFA]"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-[#09090B]/85 text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.95]"
                 >
                   {profile.timerSoundEnabled ? (
-                    <Volume2 className="h-3.5 w-3.5 text-[#DC2626]" />
+                    <Volume2 className="h-4 w-4 text-[#DC2626]" />
                   ) : (
-                    <VolumeX className="h-3.5 w-3.5 text-[#A1A1AA]" />
+                    <VolumeX className="h-4 w-4 text-[#A1A1AA]" />
                   )}
                 </motion.button>
 
@@ -394,52 +388,10 @@ export function TrainingTab({
                     triggerHaptic(10);
                     onOpenWorkoutManager('menu');
                   }}
-                  className="inline-flex h-8 items-center gap-1 rounded-xl border border-white/[0.08] bg-[#18181E] px-3 text-xs font-medium text-[#FAFAFA] hover:border-[#DC2626]/50"
+                  className="inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-white/[0.08] bg-[#1C1C21] px-3 text-xs font-semibold text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.96] active:border-[#DC2626]/55"
                 >
                   <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
                   Treino
-                </motion.button>
-              </div>
-            </div>
-
-            {/* Banner Desktop (>= 768px): Trava Inteligente de Execução + Gestão de Fichas */}
-            <div className="glass-surface hidden items-center justify-between gap-4 rounded-2xl border-[#DC2626]/28 px-5 py-4 md:flex">
-              <div className="flex min-w-0 items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#DC2626]/40 bg-[#991B1B]/20 text-[#DC2626]">
-                  <Smartphone className="h-5 w-5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[#FAFAFA]">
-                    Execução em tempo real disponível no App Mobile
-                  </p>
-                  <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                    Abra o EJYM no seu celular para cronometrar suas séries na academia.
-                    No computador, visualize fichas, abra os GIFs biomecânicos e edite seus treinos.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-2">
-                <a
-                  href={EJYM_APK_DOWNLOAD_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-crimson-accent inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-semibold"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  Baixar {EJYM_APK_FILENAME}
-                </a>
-                <motion.button
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => {
-                    triggerHaptic(10);
-                    onOpenWorkoutManager('menu');
-                  }}
-                  className="btn-metallic-secondary inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium"
-                >
-                  <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
-                  + Treino
                 </motion.button>
               </div>
             </div>
@@ -527,7 +479,7 @@ export function TrainingTab({
                   </h2>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5 md:hidden">
+                <div className="flex shrink-0 items-center gap-1.5">
                   <motion.button
                     type="button"
                     whileTap={{ scale: 0.94 }}
@@ -535,7 +487,7 @@ export function TrainingTab({
                       triggerHaptic(10);
                       onStartRestTimer(90, 'Descanso livre');
                     }}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3 text-xs font-medium text-[#FAFAFA]"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#09090B]/90 px-3 text-xs font-medium text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.96]"
                   >
                     <Timer className="h-3.5 w-3.5 text-[#DC2626]" />
                     Descanso
@@ -548,18 +500,14 @@ export function TrainingTab({
                       onResetDivisionSets(activeDivision.id);
                     }}
                     aria-label="Limpar séries marcadas"
-                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#A1A1AA] hover:text-white"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-[#09090B]/90 text-[#A1A1AA] transition-all duration-200 ease-out active:scale-[0.95] active:text-white"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </motion.button>
                 </div>
-                <span className="hidden shrink-0 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/80 px-3 py-1.5 text-xs font-medium text-[#A1A1AA] md:inline-flex">
-                  <PlayCircle className="h-3.5 w-3.5 text-[#DC2626]" />
-                  Clique no exercício para ver GIF e biomecânica
-                </span>
               </div>
 
-              <div className="mt-4 md:hidden">
+              <div className="mt-4">
                 <div className="font-numeric flex items-center justify-between text-xs">
                   <span className="font-medium text-[#FAFAFA]">
                     {sessionStats.completedSets}/{sessionStats.totalSets} séries
@@ -577,29 +525,15 @@ export function TrainingTab({
                   />
                 </div>
               </div>
-
-              <div className="font-numeric mt-4 hidden items-center gap-4 border-t border-white/[0.06] pt-3.5 text-xs text-[#A1A1AA] md:flex">
-                <span>
-                  <strong className="text-[#FAFAFA]">{activeDivision.exercises.length}</strong> exercícios
-                </span>
-                <span className="opacity-40">·</span>
-                <span>
-                  <strong className="text-[#FAFAFA]">{sessionStats.totalSets}</strong> séries prescritas
-                </span>
-                <span className="opacity-40">·</span>
-                <span>
-                  Duração estimada: <strong className="text-[#FAFAFA]">~{activeDivision.estimatedMinutes} min</strong>
-                </span>
-              </div>
             </SpotlightCard>
 
-            {/* Lista Escalonada de Exercícios (1 col Mobile | 2 cols Desktop + Título Clicável -> GIF + Biomecânica) */}
+            {/* Lista Vertical Fluida de Exercícios (100% Mobile-Native) */}
             <motion.div
               key={activeDivision.id}
               variants={STAGGER_CONTAINER}
               initial="hidden"
               animate="show"
-              className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:items-start"
+              className="space-y-4"
             >
               {activeDivision.exercises.map((exercise, exIndex) => {
                 const isOpen = effectiveExpandedId === exercise.id;
@@ -674,19 +608,16 @@ export function TrainingTab({
                             prev === exercise.id ? '' : exercise.id
                           )
                         }
-                        className="flex shrink-0 items-center gap-2 rounded-xl px-1.5 py-1 text-[#A1A1AA] hover:text-white"
+                        className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl px-2 py-1.5 text-[#A1A1AA] active:text-white"
                         aria-label={isOpen ? 'Recolher séries' : 'Expandir séries'}
                       >
                         <span
-                          className={`font-numeric rounded-lg px-2 py-0.5 text-[11px] font-medium md:hidden ${allDone
+                          className={`font-numeric rounded-lg px-2 py-1 text-[11px] font-medium ${allDone
                             ? 'bg-[#991B1B]/25 text-white'
-                            : 'bg-white/[0.04] text-[#FAFAFA]'
+                            : 'bg-white/[0.05] text-[#FAFAFA]'
                             }`}
                         >
                           {doneCount}/{exercise.sets.length}
-                        </span>
-                        <span className="font-numeric hidden rounded-lg bg-white/[0.04] px-2 py-0.5 text-[11px] font-medium text-[#FAFAFA] md:inline-block">
-                          {exercise.sets.length} séries
                         </span>
                         {isOpen ? (
                           <ChevronUp className="h-4 w-4" />
@@ -710,7 +641,7 @@ export function TrainingTab({
                             <button
                               type="button"
                               onClick={() => handleOpenExerciseGuide(exercise)}
-                              className="flex w-full items-center justify-between gap-3 rounded-xl bg-[#09090B]/70 px-3.5 py-2.5 text-left transition-colors hover:bg-[#09090B]"
+                              className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl bg-[#09090B]/75 px-3.5 py-3 text-left transition-all duration-200 ease-out active:scale-[0.98]"
                             >
                               <p className="prose-reading text-xs text-[#A1A1AA]">
                                 <span className="font-semibold text-[#FAFAFA]">
@@ -718,17 +649,17 @@ export function TrainingTab({
                                 </span>
                                 {exercise.biomechanicsCue}
                               </p>
-                              <PlayCircle className="h-4 w-4 shrink-0 text-[#DC2626]" />
+                              <PlayCircle className="h-5 w-5 shrink-0 text-[#DC2626]" />
                             </button>
 
-                            <div className="font-numeric grid grid-cols-[24px_1fr_104px_38px] md:grid-cols-[24px_1fr_116px] items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
+                            <div className="font-numeric grid grid-cols-[20px_minmax(0,1fr)_120px_44px] items-center gap-1.5 px-1 text-[10px] font-medium uppercase tracking-wider text-[#A1A1AA]">
                               <span>#</span>
                               <span>Alvo</span>
                               <span className="text-center">Carga (kg)</span>
-                              <span className="text-center md:hidden">OK</span>
+                              <span className="text-center">OK</span>
                             </div>
 
-                            <div className="space-y-2">
+                            <div className="space-y-2.5">
                               {exercise.sets.map((setItem) => {
                                 const setKey = `${exercise.id}-${setItem.setNumber}`;
                                 const isPulsing = pulsedSetKey === setKey;
@@ -736,9 +667,9 @@ export function TrainingTab({
                                 return (
                                   <div
                                     key={setItem.setNumber}
-                                    className={`grid grid-cols-[24px_1fr_104px_38px] md:grid-cols-[24px_1fr_116px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${setItem.completed
-                                      ? 'border-[#DC2626]/40 bg-[#991B1B]/14'
-                                      : 'border-white/[0.05] bg-[#09090B]/65'
+                                    className={`grid grid-cols-[20px_minmax(0,1fr)_120px_44px] items-center gap-1.5 rounded-xl border px-2 py-2 transition-colors duration-200 ${setItem.completed
+                                      ? 'border-[#DC2626]/45 bg-[#991B1B]/16'
+                                      : 'border-white/[0.06] bg-[#09090B]/70'
                                       }`}
                                   >
                                     <span className="font-numeric text-center text-xs font-medium text-[#A1A1AA]">
@@ -752,7 +683,7 @@ export function TrainingTab({
                                       </span>
                                     </span>
 
-                                    <div className="flex items-center justify-between rounded-xl border border-white/[0.06] bg-[#18181E]/90 p-0.5">
+                                    <div className="flex h-11 items-center justify-between rounded-xl border border-white/[0.07] bg-[#1C1C21]/95 p-0.5">
                                       <motion.button
                                         type="button"
                                         whileTap={{ scale: 0.88 }}
@@ -769,9 +700,9 @@ export function TrainingTab({
                                             )
                                           );
                                         }}
-                                        className="flex h-7 w-6 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-white"
+                                        className="flex h-10 w-8 items-center justify-center rounded-lg text-[#A1A1AA] active:bg-white/[0.08] active:text-white"
                                       >
-                                        <Minus className="h-3 w-3" />
+                                        <Minus className="h-3.5 w-3.5" />
                                       </motion.button>
 
                                       <input
@@ -790,7 +721,7 @@ export function TrainingTab({
                                             Number.isFinite(val) && val >= 0 ? val : 0
                                           );
                                         }}
-                                        className="font-numeric w-11 bg-transparent text-center text-xs font-semibold text-[#FAFAFA] focus:outline-none"
+                                        className="font-numeric h-10 w-12 bg-transparent text-center text-sm font-semibold text-[#FAFAFA] focus:outline-none"
                                       />
 
                                       <motion.button
@@ -806,15 +737,15 @@ export function TrainingTab({
                                             Number((setItem.loadKg + 2.5).toFixed(1))
                                           );
                                         }}
-                                        className="flex h-7 w-6 items-center justify-center rounded-lg text-[#A1A1AA] hover:text-white"
+                                        className="flex h-10 w-8 items-center justify-center rounded-lg text-[#A1A1AA] active:bg-white/[0.08] active:text-white"
                                       >
-                                        <Plus className="h-3 w-3" />
+                                        <Plus className="h-3.5 w-3.5" />
                                       </motion.button>
                                     </div>
 
                                     <motion.button
                                       type="button"
-                                      whileTap={{ scale: 0.84 }}
+                                      whileTap={{ scale: 0.86 }}
                                       aria-pressed={setItem.completed}
                                       aria-label={`Confirmar série ${setItem.setNumber}`}
                                       onClick={() => {
@@ -834,10 +765,10 @@ export function TrainingTab({
                                           setItem.setNumber
                                         );
                                       }}
-                                      className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-all duration-200 md:hidden ${setItem.completed
+                                      className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all duration-200 ease-out active:scale-[0.94] ${setItem.completed
                                         ? `border-[#DC2626] bg-[#DC2626] text-white shadow-[0_0_14px_rgba(220,38,38,0.48)] ${isPulsing ? 'animate-check-pulse' : ''
                                         }`
-                                        : 'border-white/[0.08] bg-[#18181E] text-[#A1A1AA] hover:border-white/25'
+                                        : 'border-white/[0.1] bg-[#1C1C21] text-[#A1A1AA]'
                                         }`}
                                     >
                                       <Check className="h-4 w-4" strokeWidth={2.7} />
@@ -855,9 +786,9 @@ export function TrainingTab({
                                   triggerHaptic(8);
                                   onAddSet(activeDivision.id, exercise.id);
                                 }}
-                                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FAFAFA] hover:text-white"
+                                className="inline-flex min-h-[44px] items-center gap-1.5 px-1 text-xs font-semibold text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.97]"
                               >
-                                <Plus className="h-3.5 w-3.5 text-[#DC2626]" />
+                                <Plus className="h-4 w-4 text-[#DC2626]" />
                                 Adicionar série
                               </motion.button>
 
@@ -868,15 +799,11 @@ export function TrainingTab({
                                   triggerHaptic(10);
                                   onStartRestTimer(exercise.restSeconds, exercise.name);
                                 }}
-                                className="font-numeric inline-flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3 py-1.5 text-[11px] font-medium text-[#FAFAFA] md:hidden"
+                                className="font-numeric inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#09090B]/90 px-3.5 py-2 text-xs font-medium text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.96]"
                               >
                                 <Timer className="h-3.5 w-3.5 text-[#DC2626]" />
                                 {exercise.restSeconds}s
                               </motion.button>
-                              <span className="font-numeric hidden items-center gap-1.5 text-[11px] text-[#A1A1AA] md:inline-flex">
-                                <Clock className="h-3.5 w-3.5 text-[#DC2626]" />
-                                Descanso sugerido: {exercise.restSeconds}s
-                              </span>
                             </div>
                           </div>
                         </motion.div>
@@ -887,8 +814,8 @@ export function TrainingTab({
               })}
             </motion.div>
 
-            {/* Nota + Botão "Finalizar Treino" (Exclusivo Mobile / App Android) */}
-            <SpotlightCard accent="crimson" className="p-5 md:hidden">
+            {/* Nota + Botão "Finalizar Treino" */}
+            <SpotlightCard accent="crimson" className="p-5">
               <label
                 htmlFor="session-notes"
                 className="block text-xs font-medium text-[#A1A1AA]"
@@ -902,18 +829,18 @@ export function TrainingTab({
                 onChange={(e) => setSessionNotes(e.target.value)}
                 placeholder="Ex.: Subi +2 kg no supino inclinado, execução firme"
                 maxLength={240}
-                className="mt-2.5 w-full rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-3.5 py-2.5 text-sm text-white placeholder:text-[#A1A1AA]/50 focus:border-[#DC2626]/65 focus:outline-none"
+                className="mt-2.5 min-h-[46px] w-full rounded-xl border border-white/[0.07] bg-[#09090B]/90 px-3.5 py-3 text-sm text-white placeholder:text-[#A1A1AA]/50 focus:border-[#DC2626]/65 focus:outline-none"
               />
 
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.975 }}
+                whileTap={{ scale: 0.98 }}
                 disabled={sessionStats.completedSets === 0}
                 onClick={() => {
                   triggerHaptic(14);
                   setConfirmFinishOpen(true);
                 }}
-                className="btn-crimson-accent mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold disabled:opacity-45"
+                className="btn-crimson-accent mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-semibold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-45"
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {sessionStats.completedSets === 0
@@ -963,7 +890,7 @@ export function TrainingTab({
         )}
       </AnimatePresence>
 
-      {/* Modal de Confirmação antes de Finalizar Treino */}
+      {/* Bottom Sheet de Confirmação antes de Finalizar Treino */}
       <AnimatePresence>
         {confirmFinishOpen && activeDivision && (
           <motion.div
@@ -971,17 +898,19 @@ export function TrainingTab({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 p-4 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm"
             onClick={() => setConfirmFinishOpen(false)}
           >
             <motion.div
-              initial={{ y: 36, opacity: 0, scale: 0.96 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 24, opacity: 0, scale: 0.96 }}
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
               transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
-              className="glass-surface w-full max-w-sm space-y-5 rounded-3xl border-[#DC2626]/35 p-5"
+              className="glass-surface w-full max-w-[460px] space-y-5 rounded-t-3xl border-t border-[#DC2626]/40 bg-[#141417] p-5"
+              style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.5rem)' }}
             >
+              <div className="mx-auto h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
               <div>
                 <p className="text-xs font-medium text-[#DC2626]">
                   Confirmar finalização
@@ -1006,12 +935,12 @@ export function TrainingTab({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-2 gap-3">
                 <motion.button
                   type="button"
                   whileTap={{ scale: 0.97 }}
                   onClick={() => setConfirmFinishOpen(false)}
-                  className="btn-metallic-secondary rounded-xl py-2.5 text-xs font-medium"
+                  className="btn-metallic-secondary min-h-[48px] rounded-xl py-3 text-xs font-semibold"
                 >
                   Continuar
                 </motion.button>
@@ -1020,7 +949,7 @@ export function TrainingTab({
                   whileTap={{ scale: 0.97 }}
                   disabled={savingSession}
                   onClick={() => void handleConfirmFinish()}
-                  className="btn-crimson-accent rounded-xl py-2.5 text-xs font-semibold disabled:opacity-50"
+                  className="btn-crimson-accent min-h-[48px] rounded-xl py-3 text-xs font-semibold disabled:opacity-50"
                 >
                   {savingSession ? 'Salvando...' : 'Confirmar'}
                 </motion.button>

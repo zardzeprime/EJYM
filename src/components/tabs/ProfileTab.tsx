@@ -159,7 +159,7 @@ function SubScreenHeader({
             triggerHaptic(8);
             onBack();
           }}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/[0.06] bg-[#111115]/90 px-3 text-xs font-medium text-[#FAFAFA] transition-colors hover:border-white/20"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/[0.07] bg-[#141417]/95 px-3.5 text-xs font-medium text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.96]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           Voltar
@@ -419,10 +419,10 @@ export function ProfileTab({
               </SpotlightCard>
             </motion.div>
 
-            {/* Lista Minimalista e Bem Espaçada das Seções Isoladas (1 col Mobile | 2 cols Desktop) */}
+            {/* Lista Minimalista e Bem Espaçada em Coluna Única */}
             <nav
               aria-label="Seções do Perfil"
-              className="grid grid-cols-1 gap-3 md:grid-cols-2"
+              className="space-y-3"
             >
               {[
                 {
@@ -476,9 +476,9 @@ export function ProfileTab({
                       triggerHaptic(8);
                       onChangeSubView(item.id);
                     }}
-                    className={`glass-surface group flex w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition-colors ${item.accent
-                      ? 'border-[#DC2626]/28 hover:border-[#DC2626]/55'
-                      : 'hover:border-white/[0.14]'
+                    className={`glass-surface group flex min-h-[68px] w-full items-center justify-between gap-3.5 rounded-2xl p-4 text-left transition-all duration-200 ease-out active:scale-[0.98] ${item.accent
+                      ? 'border-[#DC2626]/32'
+                      : 'border-white/[0.07]'
                       }`}
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
@@ -551,7 +551,7 @@ export function ProfileTab({
                   triggerHaptic(12);
                   onSignOut();
                 }}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.06] bg-[#111115]/90 py-3.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-[#DC2626]/45 hover:text-white"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-[#141417]/95 py-3.5 text-xs font-medium text-[#A1A1AA] transition-all duration-200 ease-out active:scale-[0.98] active:border-[#DC2626]/45 active:text-white"
               >
                 <LogOut className="h-4 w-4 text-[#DC2626]" />
                 Sair da Conta
@@ -906,7 +906,7 @@ export function ProfileTab({
               <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
                 Frentes de Atuação · Escolha um canal
               </p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="space-y-3">
               {CONSULTATION_CHANNELS.map((channel) => (
                 <a
                   key={channel.id}
@@ -983,7 +983,7 @@ export function ProfileTab({
                   </p>
                 </SpotlightCard>
 
-                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                <div className="space-y-2.5">
                   {[
                     {
                       num: '01',
@@ -1174,14 +1174,14 @@ export function ProfileTab({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <div className="space-y-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     triggerHaptic(10);
                     onOpenAddExercise();
                   }}
-                  className="btn-metallic-primary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
+                  className="btn-metallic-primary flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold"
                 >
                   <Plus className="h-4 w-4" />
                   Novo Exercício na Biblioteca
@@ -1193,7 +1193,7 @@ export function ProfileTab({
                     triggerHaptic(10);
                     setTrainerBioOpen((v) => !v);
                   }}
-                  className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold"
+                  className="btn-crimson-accent flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-bold"
                 >
                   <Activity className="h-4 w-4" />
                   {trainerBioOpen

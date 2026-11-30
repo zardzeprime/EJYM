@@ -59,17 +59,19 @@ export function WorkoutCompleteModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/82 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/82 backdrop-blur-md"
           onClick={onClose}
         >
           <motion.div
-            initial={{ scale: 0.92, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.94, opacity: 0, y: 12 }}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
             transition={SPRING_SHEET}
             onClick={(e) => e.stopPropagation()}
-            className="glass-surface relative w-full max-w-sm overflow-hidden rounded-3xl border-[#DC2626]/40 p-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.9),0_0_40px_rgba(220,38,38,0.18)]"
+            className="native-scroll glass-surface relative max-h-[92dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl border-t border-[#DC2626]/45 bg-[#141417] p-6 text-center shadow-[0_-24px_70px_rgba(0,0,0,0.9),0_0_40px_rgba(220,38,38,0.18)]"
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
           >
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-px crimson-hairline"
@@ -142,23 +144,23 @@ export function WorkoutCompleteModal({
               <span>Histórico salvo e treinador EJ notificado.</span>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-2.5">
+            <div className="mt-5 grid grid-cols-1 gap-2.5">
               <motion.a
-                whileTap={{ scale: 0.975 }}
+                whileTap={{ scale: 0.98 }}
                 href={buildWhatsAppUrl(shareText)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-metallic-secondary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-medium"
+                className="btn-metallic-secondary flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl py-3 text-xs font-semibold"
               >
-                <Share2 className="h-3.5 w-3.5 text-[#DC2626]" />
+                <Share2 className="h-4 w-4 text-[#DC2626]" />
                 Enviar Resumo no WhatsApp
               </motion.a>
 
               <motion.button
                 type="button"
-                whileTap={{ scale: 0.975 }}
+                whileTap={{ scale: 0.98 }}
                 onClick={onClose}
-                className="btn-crimson-accent w-full rounded-xl py-3 text-xs font-semibold"
+                className="btn-crimson-accent min-h-[48px] w-full rounded-xl py-3.5 text-sm font-semibold"
               >
                 Fechar e Continuar
               </motion.button>

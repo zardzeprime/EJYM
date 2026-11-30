@@ -53,15 +53,15 @@ export function ConsultancyCtaCard({
           : EJ_MANIFESTO}
       </p>
 
-      <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-2.5">
         <motion.button
           type="button"
-          whileTap={{ scale: 0.975 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => {
             triggerHaptic(12);
             onRequestPersonalizedWorkout();
           }}
-          className="btn-metallic-primary flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+          className="btn-metallic-primary flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-semibold transition-all duration-200 ease-out active:scale-[0.98]"
         >
           <Dumbbell className="h-3.5 w-3.5" />
           Solicitar Treino
@@ -71,7 +71,7 @@ export function ConsultancyCtaCard({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          whileTap={{ scale: 0.975 }}
+          whileTap={{ scale: 0.98 }}
           onClick={() => {
             triggerHaptic(12);
             onTrackWhatsAppClick(
@@ -79,7 +79,7 @@ export function ConsultancyCtaCard({
               `CTA Direto WhatsApp · Objetivo: ${studentGoal}`
             );
           }}
-          className="btn-metallic-secondary flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-medium"
+          className="btn-metallic-secondary flex min-h-[46px] items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98]"
         >
           <MessageCircle className="h-3.5 w-3.5 text-[#DC2626]" />
           Falar no WhatsApp

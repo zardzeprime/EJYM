@@ -150,7 +150,7 @@ export function AddExerciseModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[78] flex items-end justify-center bg-black/82 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[78] flex items-end justify-center bg-black/82 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.form
@@ -168,8 +168,8 @@ export function AddExerciseModal({
             }}
             onClick={(e) => e.stopPropagation()}
             onSubmit={handleSubmit}
-            className="native-scroll max-h-[92dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
-            style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
+            className="native-scroll max-h-[92dvh] w-full max-w-[460px] space-y-4 overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417] p-5"
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
           >
             <div
               onPointerDown={(e) => dragControls.start(e)}
@@ -192,7 +192,7 @@ export function AddExerciseModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Fechar cadastro de exercício"
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] active:scale-95 active:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -213,7 +213,7 @@ export function AddExerciseModal({
             </div>
 
             {/* Categoria existente ou Nova Categoria Ilimitada */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div>
                 <label className="block text-xs font-medium text-[#A1A1AA]">
                   Categoria / Grupo Muscular

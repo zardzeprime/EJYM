@@ -273,15 +273,17 @@ export function UpdateModal() {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[95] flex items-center justify-center bg-black/82 p-5 backdrop-blur-md"
+          className="fixed inset-0 z-[95] flex items-end justify-center bg-black/82 backdrop-blur-md"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 14 }}
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
             transition={SPRING_NATIVE}
-            className="glass-surface relative w-full max-w-sm overflow-hidden rounded-3xl border-[#DC2626]/45 bg-[#111115] p-6 shadow-[0_28px_72px_rgba(0,0,0,0.92)]"
+            className="native-scroll glass-surface relative max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl border-t border-[#DC2626]/45 bg-[#141417] p-6 shadow-[0_-28px_72px_rgba(0,0,0,0.92)]"
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
           >
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-x-0 top-0 h-px crimson-hairline"
@@ -295,7 +297,7 @@ export function UpdateModal() {
                   setDismissedKey(updateInfo.releaseKey);
                 }}
                 aria-label="Fechar janela de atualização"
-                className="absolute top-4 right-4 flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white"
+                className="absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] active:scale-95 active:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -411,7 +413,7 @@ export function UpdateModal() {
                 whileTap={{ scale: 0.975 }}
                 disabled={phase === 'downloading'}
                 onClick={() => void handlePrimaryAction()}
-                className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold disabled:opacity-50"
+                className="btn-crimson-accent flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
               >
                 {phase === 'downloading' ? (
                   <>

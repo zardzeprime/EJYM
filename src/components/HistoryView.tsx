@@ -205,9 +205,9 @@ export function HistoryView({ history }: HistoryViewProps) {
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="space-y-5">
       {/* Calendário Interativo Mensal */}
-      <motion.div variants={STAGGER_ITEM} className="lg:col-span-5">
+      <motion.div variants={STAGGER_ITEM}>
         <SpotlightCard className="p-5">
           <div className="flex items-center justify-between gap-2">
             <motion.button
@@ -215,7 +215,7 @@ export function HistoryView({ history }: HistoryViewProps) {
               whileTap={{ scale: 0.92 }}
               onClick={() => shiftMonth(-1)}
               aria-label="Mês anterior"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA] hover:border-white/20"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#09090B]/90 text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.95]"
             >
               <ChevronLeft className="h-4 w-4" />
             </motion.button>
@@ -230,7 +230,7 @@ export function HistoryView({ history }: HistoryViewProps) {
               disabled={isCurrentMonth}
               onClick={() => shiftMonth(1)}
               aria-label="Próximo mês"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#FAFAFA] hover:border-white/20 disabled:opacity-30"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#09090B]/90 text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.95] disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" />
             </motion.button>
@@ -245,7 +245,7 @@ export function HistoryView({ history }: HistoryViewProps) {
           <div className="mt-2 grid grid-cols-7 gap-1.5">
             {monthCalendar.cells.map((cell, idx) => {
               if (cell.empty || !cell.iso) {
-                return <div key={`empty-${idx}`} className="h-10" />;
+                return <div key={`empty-${idx}`} className="h-11" />;
               }
               const trained = (cell.sessionsCount ?? 0) > 0;
               const isSelected = cell.iso === selectedDateIso;
@@ -259,14 +259,14 @@ export function HistoryView({ history }: HistoryViewProps) {
                     triggerHaptic(8);
                     setSelectedDateIso(cell.iso!);
                   }}
-                  className={`font-numeric relative flex h-10 flex-col items-center justify-center rounded-xl border text-xs font-medium transition-all ${
+                  className={`font-numeric relative flex h-11 flex-col items-center justify-center rounded-xl border text-xs font-medium transition-all duration-200 ease-out active:scale-[0.94] ${
                     isSelected
                       ? 'border-[#DC2626] bg-[#DC2626] font-semibold text-white shadow-[0_0_14px_rgba(220,38,38,0.48)]'
                       : trained
                         ? 'border-[#DC2626]/45 bg-[#991B1B]/22 text-white'
                         : cell.isToday
-                          ? 'border-white/30 bg-[#18181E] text-white'
-                          : 'border-transparent bg-transparent text-[#A1A1AA] hover:bg-white/[0.04]'
+                          ? 'border-white/30 bg-[#1C1C21] text-white'
+                          : 'border-transparent bg-transparent text-[#A1A1AA]'
                   }`}
                 >
                   <span>{cell.dayNum}</span>
@@ -285,7 +285,7 @@ export function HistoryView({ history }: HistoryViewProps) {
       </motion.div>
 
       {/* Detalhe da Data Selecionada */}
-      <div className="space-y-6 lg:col-span-7">
+      <div className="space-y-5">
       <AnimatePresence mode="wait">
         <motion.div
           key={selectedDateIso}

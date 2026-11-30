@@ -6,7 +6,7 @@ interface AppSplashProps {
   onComplete?: () => void;
 }
 
-const SPLASH_SESSION_KEY = 'egym_v4_splash_shown';
+const SPLASH_SESSION_KEY = 'ejym_v6_splash_shown';
 
 export function AppSplash({ onComplete }: AppSplashProps) {
   const [visible, setVisible] = useState<boolean>(() => {
@@ -124,7 +124,7 @@ export function AppSplash({ onComplete }: AppSplashProps) {
               setVisible(false);
               onComplete?.();
             }}
-            className="absolute right-5 bottom-8 font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] uppercase text-[#9CA3AF]/75 hover:text-white"
+            className="absolute right-5 bottom-8 min-h-[44px] px-3 font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] uppercase text-[#9CA3AF]/75 active:text-white"
             style={{ bottom: 'calc(var(--sab) + 1.5rem)' }}
           >
             Pular

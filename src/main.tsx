@@ -25,6 +25,27 @@ if (
   }
 }
 
+// Garante que campos focados no Android rolem suavemente para fora do teclado virtual
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  document.addEventListener('focusin', (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const tag = target.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return;
+    if (
+      target instanceof HTMLInputElement &&
+      ['checkbox', 'radio', 'range', 'file', 'button', 'submit'].includes(target.type)
+    ) {
+      return;
+    }
+    window.setTimeout(() => {
+      if (document.activeElement === target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 280);
+  });
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <RouterProvider>

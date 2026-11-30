@@ -32,22 +32,22 @@ export function AppHeader({
 
   return (
     <header
-      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.06] md:hidden"
-      style={{ paddingTop: 'max(var(--sat), 0.5rem)' }}
+      className="glass-bar sticky top-0 z-40 w-full border-b border-white/[0.06]"
+      style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 0.5rem)' }}
     >
-      <div className="mx-auto flex h-14 w-full max-w-[480px] items-center justify-between gap-2 px-5">
+      <div className="mx-auto flex h-14 w-full max-w-[460px] items-center justify-between gap-2 px-4">
         <LogoEJ variant="header" animated />
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onSyncClick}
-            title={
+            aria-label={
               isSupabaseLive
-                ? 'Supabase PostgreSQL conectado'
-                : 'Cache local ativo — dados sincronizados automaticamente ao reconectar'
+                ? 'Supabase conectado — tocar para sincronizar'
+                : 'Modo offline — tocar para tentar reconectar'
             }
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#09090B]/90 px-2.5 font-[family-name:var(--font-mono)] text-[10px] tracking-wider text-[#FAFAFA] transition-transform active:scale-[0.96]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-white/[0.08] bg-[#09090B]/90 px-3 font-[family-name:var(--font-mono)] text-[10px] tracking-wider text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.96]"
           >
             {isSyncing ? (
               <RefreshCw className="h-3 w-3 animate-spin text-[#DC2626]" />
@@ -60,7 +60,7 @@ export function AppHeader({
               {pendingSyncCount > 0
                 ? `${pendingSyncCount} pend.`
                 : isSupabaseLive
-                  ? 'Supabase'
+                  ? 'Online'
                   : 'Offline'}
             </span>
             <span
@@ -76,7 +76,7 @@ export function AppHeader({
             type="button"
             onClick={onProfileClick}
             aria-label="Abrir perfil e consultoria"
-            className="relative flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-[#18181E] text-xs font-bold tracking-wider text-[#FAFAFA] transition-all hover:border-[#DC2626]/70 active:scale-[0.95]"
+            className="relative flex h-11 w-11 items-center justify-center overflow-hidden rounded-full border border-white/[0.1] bg-[#1C1C21] text-xs font-bold tracking-wider text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.95] active:border-[#DC2626]/70"
           >
             {profile.photoUrl ? (
               <img

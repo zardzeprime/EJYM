@@ -58,9 +58,9 @@ export function RestTimerPill({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.96 }}
           transition={SPRING_SHEET}
-          className="fixed inset-x-0 z-40 mx-auto w-full max-w-[480px] px-4 md:hidden"
+          className="fixed inset-x-0 z-40 mx-auto w-full max-w-[460px] px-4"
           style={{
-            bottom: 'calc(max(var(--sab), 0.45rem) + 4.75rem)',
+            bottom: 'calc(max(env(safe-area-inset-bottom, 0px), 0.5rem) + 4.5rem)',
           }}
         >
           <div
@@ -134,7 +134,7 @@ export function RestTimerPill({
                     triggerHaptic(10);
                     onAdjust(15);
                   }}
-                  className="font-numeric flex h-8 items-center gap-0.5 rounded-xl border border-white/[0.06] bg-[#09090B]/90 px-2.5 text-[11px] font-medium text-[#FAFAFA] hover:border-white/15"
+                  className="font-numeric flex h-10 items-center gap-0.5 rounded-xl border border-white/[0.07] bg-[#09090B]/90 px-3 text-xs font-medium text-[#FAFAFA] transition-all duration-200 ease-out active:scale-[0.95]"
                   aria-label="Adicionar 15 segundos"
                 >
                   <Plus className="h-3 w-3" />
@@ -149,12 +149,12 @@ export function RestTimerPill({
                     onToggleRun();
                   }}
                   aria-label={timer.isRunning ? 'Pausar descanso' : 'Retomar descanso'}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#DC2626]/55 bg-[#991B1B]/30 text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#DC2626]/55 bg-[#991B1B]/30 text-white transition-all duration-200 ease-out active:scale-[0.95]"
                 >
                   {timer.isRunning ? (
-                    <Pause className="h-3.5 w-3.5" />
+                    <Pause className="h-4 w-4" />
                   ) : (
-                    <Play className="h-3.5 w-3.5 translate-x-[0.5px]" />
+                    <Play className="h-4 w-4 translate-x-[0.5px]" />
                   )}
                 </motion.button>
 
@@ -166,9 +166,9 @@ export function RestTimerPill({
                     onClose();
                   }}
                   aria-label="Fechar cronômetro"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#09090B]/90 text-[#A1A1AA] hover:text-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-[#09090B]/90 text-[#A1A1AA] transition-all duration-200 ease-out active:scale-[0.95] active:text-white"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </motion.button>
               </div>
             </div>

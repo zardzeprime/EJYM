@@ -233,10 +233,10 @@ export function DiagnosticOnboardingScreen({
 
   return (
     <div
-      className="relative flex min-h-dvh w-full flex-col bg-[#09090B] text-[#FAFAFA]"
+      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] text-[#FAFAFA]"
       style={{
-        paddingTop: 'calc(max(var(--sat), 1rem) + 0.5rem)',
-        paddingBottom: 'calc(max(var(--sab), 1rem) + 0.5rem)',
+        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1rem) + 0.5rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2rem) + 1.5rem)',
       }}
     >
       <div

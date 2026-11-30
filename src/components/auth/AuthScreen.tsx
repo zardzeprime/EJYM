@@ -166,10 +166,10 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
 
   return (
     <div
-      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] px-5 pt-8 pb-12 text-[#FAFAFA]"
+      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] px-4 text-[#FAFAFA]"
       style={{
         paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.5rem)',
-        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2.5rem) + 1rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 3rem) + 2rem)',
       }}
     >
       <div
@@ -216,7 +216,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
             type="button"
             disabled={!isConfigured || loading || googleLoading}
             onClick={() => void handleGoogleSignIn()}
-            className="btn-metallic-primary flex w-full items-center justify-center gap-2.5 rounded-xl py-3 text-xs font-bold disabled:opacity-50"
+            className="btn-metallic-primary flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl py-3 text-xs font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
           >
             {googleLoading ? (
               <>
@@ -429,7 +429,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
             <button
               type="submit"
               disabled={!isConfigured || loading || googleLoading}
-              className="btn-crimson-accent mt-1 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-50"
+              className="btn-crimson-accent mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
             >
               <span>
                 {loading

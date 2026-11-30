@@ -349,7 +349,7 @@ export function EvolutionPhotoGallery({
           )}
 
           {/* Fotos lado a lado */}
-          <div className="grid grid-cols-2 gap-3 md:gap-5">
+          <div className="grid grid-cols-2 gap-3">
             {[
               { tag: 'Antes', photo: leftPhoto },
               { tag: 'Depois', photo: rightPhoto },
@@ -357,13 +357,13 @@ export function EvolutionPhotoGallery({
               <div
                 key={`${tag}-${photo.id}`}
                 onClick={() => setLightboxPhoto(photo)}
-                className="group relative cursor-pointer overflow-hidden rounded-2xl border border-white/[0.08] bg-[#09090B]"
+                className="relative cursor-pointer overflow-hidden rounded-2xl border border-white/[0.08] bg-[#09090B] transition-all duration-200 ease-out active:scale-[0.98]"
               >
                 <div className="aspect-[3/4] w-full overflow-hidden">
                   <img
                     src={photo.fotoUrl}
                     alt={`${tag} — ${photo.angulo} (${formatDateBr(photo.dataRegistro)})`}
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover"
                   />
                 </div>
                 <span className="absolute top-2.5 left-2.5 rounded-lg border border-white/15 bg-black/70 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-md">
@@ -408,22 +408,22 @@ export function EvolutionPhotoGallery({
             Registros salvos ({sortedPhotos.length})
           </p>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             {sortedPhotos.map((photo) => (
               <div
                 key={photo.id}
-                className="glass-surface group overflow-hidden rounded-2xl border border-white/[0.06]"
+                className="glass-surface overflow-hidden rounded-2xl border border-white/[0.07]"
               >
                 <button
                   type="button"
                   onClick={() => setLightboxPhoto(photo)}
-                  className="relative block aspect-[3/4] w-full overflow-hidden bg-[#09090B]"
+                  className="relative block aspect-[3/4] w-full overflow-hidden bg-[#09090B] active:opacity-90"
                 >
                   <img
                     src={photo.fotoUrl}
                     alt={`Evolução ${photo.angulo} ${formatDateBr(photo.dataRegistro)}`}
                     loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="h-full w-full object-cover"
                   />
                   <span className="absolute top-2 left-2 rounded-md bg-black/70 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-sm">
                     {photo.angulo}
@@ -500,7 +500,7 @@ export function EvolutionPhotoGallery({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[78] flex items-end justify-center bg-black/82 backdrop-blur-sm sm:items-center sm:p-4"
+            className="fixed inset-0 z-[78] flex items-end justify-center bg-black/82 backdrop-blur-sm"
             onClick={() => setUploadOpen(false)}
           >
             <motion.form
@@ -518,8 +518,8 @@ export function EvolutionPhotoGallery({
               }}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handleUploadSubmit}
-              className="native-scroll max-h-[92dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
-              style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
+              className="native-scroll max-h-[92dvh] w-full max-w-[460px] space-y-4 overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417] p-5"
+              style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
             >
               <div
                 onPointerDown={(e) => sheetDragControls.start(e)}

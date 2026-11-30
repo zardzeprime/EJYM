@@ -349,11 +349,11 @@ export function ExploreTab({
       <div className="space-y-3.5 pt-1">
         <h1 className="text-xl font-semibold text-[#FAFAFA]">Explorar</h1>
 
-        <div className="relative flex rounded-2xl border border-white/[0.06] bg-[#111115]/90 p-1">
+        <div className="relative flex rounded-2xl border border-white/[0.07] bg-[#141417]/95 p-1">
           {[
             { id: 'curiosities' as const, label: 'Dicas & Ciência', grow: 'flex-[1.15]' },
             { id: 'calculators' as const, label: 'Calculadoras', grow: 'flex-1' },
-            { id: 'library' as const, label: 'Exercícios', grow: 'flex-1' },
+            { id: 'library' as const, label: 'Biblioteca', grow: 'flex-1' },
           ].map((item) => {
             const active = subTab === item.id;
             return (
@@ -364,7 +364,7 @@ export function ExploreTab({
                   triggerHaptic(8);
                   onChangeSubTab(item.id);
                 }}
-                className={`relative ${item.grow} whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[11px] min-[390px]:text-xs font-medium`}
+                className={`relative ${item.grow} min-h-[44px] whitespace-nowrap rounded-xl px-1.5 py-2.5 text-[11px] min-[390px]:text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98]`}
               >
                 {active && (
                   <motion.span
@@ -460,9 +460,9 @@ export function ExploreTab({
               })}
             </div>
 
-            {/* Cards Editoriais Limpos */}
+            {/* Cards Editoriais Limpos (Coluna única fluida) */}
             {loadingCuriosities || generatingCuriosities ? (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-4">
                 <SkeletonCard lines={2} />
                 <SkeletonCard lines={2} />
                 <SkeletonCard lines={2} />
@@ -473,7 +473,7 @@ export function ExploreTab({
                 variants={STAGGER_CONTAINER}
                 initial="hidden"
                 animate="show"
-                className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+                className="space-y-4"
               >
                 {filteredCuriosities.map((item) => (
                   <motion.button
@@ -485,7 +485,7 @@ export function ExploreTab({
                       triggerHaptic(8);
                       setSelectedArticle(item);
                     }}
-                    className="glass-surface block w-full rounded-2xl p-5 text-left transition-colors hover:border-white/[0.14]"
+                    className="glass-surface block w-full rounded-2xl p-5 text-left transition-all duration-200 ease-out active:scale-[0.98] active:border-white/[0.16]"
                   >
                     <div className="flex items-center justify-between gap-2 text-[11px]">
                       <span className="font-medium text-[#DC2626]">
@@ -648,8 +648,8 @@ export function ExploreTab({
               </SpotlightCard>
             </motion.div>
 
-            {/* Grid Responsivo dos 4 Acordeões de Calculadoras (1 col Mobile | 2 cols Desktop) */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+            {/* 4 Acordeões de Calculadoras em Coluna Única Fluida */}
+            <div className="space-y-4">
             {/* ACORDEÃO 1: PROTEÍNA DIÁRIA & WHEY */}
             <motion.div variants={STAGGER_ITEM}>
               <SpotlightCard
@@ -1139,7 +1139,7 @@ export function ExploreTab({
               {filteredLibrary.length} exercício(s) · toque para abrir GIF e biomecânica
             </p>
 
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+            <div className="space-y-3">
               {filteredLibrary.map((ex) => (
                 <motion.button
                   key={ex.id}
@@ -1149,7 +1149,7 @@ export function ExploreTab({
                     triggerHaptic(10);
                     onInspectExercise(ex);
                   }}
-                  className="glass-surface flex w-full items-center gap-3.5 rounded-2xl p-3 text-left transition-colors hover:border-white/[0.14]"
+                  className="glass-surface flex min-h-[76px] w-full items-center gap-3.5 rounded-2xl p-3.5 text-left transition-all duration-200 ease-out active:scale-[0.98] active:border-white/[0.16]"
                 >
                   <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-white p-1">
                     <img
@@ -1186,7 +1186,7 @@ export function ExploreTab({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
+            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm"
             onClick={() => setSelectedArticle(null)}
           >
             <motion.div
@@ -1205,8 +1205,8 @@ export function ExploreTab({
                 }
               }}
               onClick={(e) => e.stopPropagation()}
-              className="native-scroll max-h-[86dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] p-5 sm:rounded-3xl"
-              style={{ paddingBottom: 'calc(max(var(--sab), 1.4rem) + 0.5rem)' }}
+              className="native-scroll max-h-[88dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417] p-5"
+              style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
             >
               <div
                 onPointerDown={(e) => articleDragControls.start(e)}
@@ -1223,7 +1223,8 @@ export function ExploreTab({
                 <button
                   type="button"
                   onClick={() => setSelectedArticle(null)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA]"
+                  aria-label="Fechar artigo"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] active:scale-95 active:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1252,25 +1253,27 @@ export function ExploreTab({
         )}
       </AnimatePresence>
 
-      {/* Modal Admin: Publicar Dica Manual */}
+      {/* Bottom Sheet Admin: Publicar Dica Manual */}
       <AnimatePresence>
         {showManualModal && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 p-4 backdrop-blur-sm sm:items-center"
+            className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm"
             onClick={() => setShowManualModal(false)}
           >
             <motion.form
-              initial={{ y: 36, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 36, opacity: 0 }}
+              initial={{ y: '100%' }}
+              animate={{ y: 0 }}
+              exit={{ y: '100%' }}
               transition={SPRING_SHEET}
               onClick={(e) => e.stopPropagation()}
               onSubmit={handlePublishManual}
-              className="glass-surface w-full max-w-[480px] space-y-3.5 rounded-3xl p-5"
+              className="native-scroll max-h-[90dvh] w-full max-w-[460px] space-y-3.5 overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417] p-5"
+              style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
             >
+              <div className="mx-auto h-1 w-10 rounded-full bg-white/20" aria-hidden="true" />
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold text-white">
                   Publicar Dica Manual
@@ -1278,7 +1281,8 @@ export function ExploreTab({
                 <button
                   type="button"
                   onClick={() => setShowManualModal(false)}
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] text-[#A1A1AA]"
+                  aria-label="Fechar formulário de dica"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] active:scale-95 active:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>

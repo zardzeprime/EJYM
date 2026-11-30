@@ -5,7 +5,6 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { AppHeader } from './components/AppHeader.tsx';
 import { AppSplash } from './components/AppSplash.tsx';
 import { BottomTabBar } from './components/BottomTabBar.tsx';
-import { DesktopSidebar } from './components/DesktopSidebar.tsx';
 import { EvolutionView } from './components/EvolutionView.tsx';
 import { RestTimerPill } from './components/RestTimerPill.tsx';
 import {
@@ -1511,33 +1510,19 @@ export function App() {
       allowedRoles={isTrainerRoute ? ['PROFISSIONAL'] : undefined}
       fallbackPath="/profile"
     >
-      <div className="relative min-h-dvh w-full bg-[#09090B] text-[#FAFAFA]">
+      <div className="relative min-h-[100dvh] w-full bg-[#09090B] text-[#FAFAFA]">
         <div
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-0"
           style={{
             background:
-              'radial-gradient(62% 36% at 50% 0%, rgba(153, 27, 27, 0.13) 0%, rgba(17, 17, 21, 0.32) 46%, #09090B 100%)',
+              'radial-gradient(62% 36% at 50% 0%, rgba(153, 27, 27, 0.14) 0%, rgba(20, 20, 23, 0.34) 46%, #09090B 100%)',
           }}
         />
 
         <AppSplash />
 
-        {/* Sidebar Lateral Fixa Exclusiva para Navegador Desktop (viewport >= 768px) */}
-        <DesktopSidebar
-          activeTab={activeTab}
-          profile={{ ...profile, role: effectiveRole }}
-          health={health}
-          pendingSyncCount={pendingSyncCount}
-          isSyncing={isSyncing}
-          unreadNotificationsCount={unreadNotificationsCount}
-          photosCount={evolutionPhotos.length}
-          onSelectTab={navigateToTab}
-          onSyncClick={() => void refreshHealthAndSync(true)}
-          onSignOut={() => void handleSignOut()}
-        />
-
-        <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-[480px] flex-col border-x border-white/[0.05] bg-[#09090B]/40 shadow-[0_0_60px_rgba(0,0,0,0.92)] md:mx-0 md:max-w-none md:border-x-0 md:bg-transparent md:pl-[264px] md:shadow-none">
+        <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-col bg-[#09090B]/30">
           <AppHeader
             profile={profile}
             health={health}
@@ -1555,9 +1540,9 @@ export function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -14 }}
                 transition={SPRING_NATIVE}
-                className="fixed inset-x-0 top-[calc(max(var(--sat),0.5rem)+4.1rem)] z-50 mx-auto w-full max-w-[480px] px-5 md:top-5 md:left-[264px] md:right-0 md:max-w-[520px]"
+                className="fixed inset-x-0 top-[calc(max(env(safe-area-inset-top,0px),0.5rem)+4.1rem)] z-50 mx-auto w-full max-w-[460px] px-4"
               >
-                <div className="glass-surface flex items-center justify-between gap-2 rounded-xl border-[#DC2626]/45 px-4 py-2.5 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
+                <div className="glass-surface flex items-center justify-between gap-2 rounded-2xl border-[#DC2626]/45 px-4 py-3 text-xs font-medium text-white shadow-[0_12px_34px_rgba(0,0,0,0.75)]">
                   <span className="flex items-center gap-2">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
                     {toast}
@@ -1565,7 +1550,7 @@ export function App() {
                   <button
                     type="button"
                     onClick={() => setToast(null)}
-                    className="font-numeric text-[11px] font-medium text-[#A1A1AA] hover:text-white"
+                    className="font-numeric min-h-[36px] px-2 text-[11px] font-semibold text-[#A1A1AA] active:text-white"
                   >
                     OK
                   </button>
@@ -1574,15 +1559,15 @@ export function App() {
             )}
           </AnimatePresence>
 
-          {/* Conteúdo Principal Adaptativo (Mobile 1 col + Desktop Dashboard amplo) */}
+          {/* Conteúdo Principal 100% Mobile-Native (Scroll Nativo no Documento + Safe Area Bottom) */}
           <main
-            className={`native-scroll flex-1 px-5 pt-4 md:px-8 md:pt-8 md:pb-12 ${
+            className={`flex-1 px-4 pt-4 ${
               restTimer.isOpen
-                ? 'pb-[calc(max(var(--sab),0.75rem)+11.2rem)]'
-                : 'pb-[calc(max(var(--sab),0.75rem)+7rem)]'
+                ? 'pb-[calc(max(env(safe-area-inset-bottom,0px),0.75rem)+11.5rem)]'
+                : 'pb-[calc(max(env(safe-area-inset-bottom,0px),0.75rem)+6.5rem)]'
             }`}
           >
-            <div className="mx-auto w-full md:max-w-[1140px]">
+            <div className="w-full">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={pathname}
@@ -1668,9 +1653,9 @@ export function App() {
                 )}
 
                 {activeTab === 'evolution' && (
-                  <div className="space-y-6">
+                  <div className="space-y-5">
                     <div className="pt-1">
-                      <h1 className="text-xl font-semibold text-[#FAFAFA] md:text-2xl">
+                      <h1 className="text-xl font-semibold text-[#FAFAFA]">
                         Evolução &amp; Fotos
                       </h1>
                     </div>
@@ -1805,10 +1790,13 @@ export function App() {
             }
           />
 
-          {/* Barra Inferior Nativa (4 Abas: Início, Treinos, Explorar, Perfil) */}
+          {/* Barra Inferior Nativa Android (5 Abas Ergonômicas: Início, Treinos, Evolução, Explorar, Perfil) */}
           <BottomTabBar
             activeTab={activeTab}
-            onSelectTab={navigateToTab}
+            onSelectTab={(tab) => {
+              navigateToTab(tab);
+              window.scrollTo({ top: 0, behavior: 'auto' });
+            }}
             completedSetsToday={completedSetsToday}
             unreadNotificationsCount={unreadNotificationsCount}
           />

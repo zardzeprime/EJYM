@@ -60,7 +60,7 @@ export function ExerciseDetailSheet({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/80 backdrop-blur-sm"
           onClick={onClose}
         >
           <motion.div
@@ -79,11 +79,11 @@ export function ExerciseDetailSheet({
               }
             }}
             onClick={(e) => e.stopPropagation()}
-            className="native-scroll relative max-h-[91dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl border border-white/[0.08] bg-[#111115] shadow-[0_-20px_60px_rgba(0,0,0,0.88)] sm:rounded-3xl"
-            style={{ paddingBottom: 'calc(max(var(--sab), 1.5rem) + 0.5rem)' }}
+            className="native-scroll relative max-h-[91dvh] w-full max-w-[460px] overflow-y-auto rounded-t-3xl border-t border-white/[0.08] bg-[#141417] shadow-[0_-20px_60px_rgba(0,0,0,0.88)]"
+            style={{ paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.5rem) + 0.75rem)' }}
           >
             {/* Alça gestual isolada (não bloqueia scroll do corpo) */}
-            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#111115]/95 px-5 pt-2 pb-4 backdrop-blur-md">
+            <div className="sticky top-0 z-20 border-b border-white/[0.06] bg-[#141417]/95 px-5 pt-2 pb-4 backdrop-blur-md">
               <div
                 onPointerDown={(e) => dragControls.start(e)}
                 className="flex cursor-grab touch-none justify-center py-2 active:cursor-grabbing"
@@ -107,7 +107,7 @@ export function ExerciseDetailSheet({
                   whileTap={{ scale: 0.92 }}
                   onClick={onClose}
                   aria-label="Fechar detalhes do exercício"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#18181E] text-[#A1A1AA] hover:text-white"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1C1C21] text-[#A1A1AA] transition-all duration-200 ease-out active:scale-[0.94] active:text-white"
                 >
                   <X className="h-4 w-4" />
                 </motion.button>
