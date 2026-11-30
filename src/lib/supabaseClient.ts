@@ -12,7 +12,7 @@ const OAUTH_POPUP_NAME = 'ejym_supabase_google_oauth';
 const OAUTH_CHANNEL_NAME = 'ejym-supabase-oauth-channel';
 const OAUTH_RESULT_STORAGE_KEY = 'ejym_supabase_oauth_result_v1';
 export const ANDROID_OAUTH_REDIRECT_URL = 'ejym://login-callback';
-export const OFFICIAL_WEB_URL = 'https://ejconsultorias.vercel.app';
+export const OFFICIAL_WEB_URL = 'https://ejconsultoria.vercel.app';
 
 // Fallback público do projeto Supabase (URL + Publishable Key pública para builds APK/Web)
 const DEFAULT_PUBLIC_SUPABASE_URL = 'https://tgmuzjcgrjduhcvujcoh.supabase.co';

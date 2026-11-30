@@ -223,7 +223,7 @@ jobs:
             - Assinatura fixa: `${{ env.USE_RELEASE_SIGNING }}`
             - Commit: `${{ github.sha }}`
             - Download público direto (Supabase Storage): https://tgmuzjcgrjduhcvujcoh.supabase.co/storage/v1/object/public/app-releases/EJYM.apk
-            - Web oficial: https://ejconsultorias.vercel.app
+            - Web oficial: https://ejconsultoria.vercel.app
           files: EJYM.apk
 
       - name: Upload EJYM.apk artifact (backup)

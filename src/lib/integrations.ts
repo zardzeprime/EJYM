@@ -102,7 +102,7 @@ export function downloadCalendarReminder(params: {
   start.setHours(9, 0, 0, 0);
 
   const end = new Date(start.getTime() + (params.durationMinutes ?? 45) * 60_000);
-  const uid = `ejym-ej-${Date.now()}@ejconsultorias.vercel.app`;
+  const uid = `ejym-ej-${Date.now()}@ejconsultoria.vercel.app`;
 
   const lines = [
     'BEGIN:VCALENDAR',

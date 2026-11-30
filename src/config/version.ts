@@ -23,7 +23,7 @@ export const APP_VERSION: string = (rawAppVersion || '1.0.1').trim();
 export const APP_BUILD_NUMBER: number =
   Number.parseInt(String(rawAppBuild || '0'), 10) || 0;
 
-export const OFFICIAL_WEB_URL = 'https://ejconsultorias.vercel.app';
+export const OFFICIAL_WEB_URL = 'https://ejconsultoria.vercel.app';
 
 export const GITHUB_REPO_OWNER = 'zardzeprime';
 export const GITHUB_REPO_NAME = 'GYMZ';

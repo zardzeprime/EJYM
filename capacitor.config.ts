@@ -19,7 +19,7 @@ if (useLiveProdUrl) {
 
 const allowNavigation = Array.from(
   new Set([
-    'ejconsultorias.vercel.app',
+    'ejconsultoria.vercel.app',
     '*.vercel.app',
     '*.supabase.co',
     'tgmuzjcgrjduhcvujcoh.supabase.co',

@@ -34,7 +34,7 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
 2. Clique em **+ Criar credenciais → ID do cliente OAuth** (ou edite o cliente Web já existente).
 3. Selecione **Tipo de aplicativo:** `Aplicativo da Web` e dê o nome `EJYM Web & Android (Supabase)`.
 4. Em **Origens JavaScript autorizadas**, adicione:
-   - `https://ejconsultorias.vercel.app` (desenvolvimento local)
+   - `https://ejconsultoria.vercel.app` (produção web)
    - `https://tgmuzjcgrjduhcvujcoh.supabase.co`
    - Sua URL HTTPS de produção (quando publicada)
 5. Em **URIs de redirecionamento autorizados**, adicione **exatamente**:
@@ -57,7 +57,7 @@ Siga este passo a passo rápido (leva cerca de 3 minutos):
    `https://supabase.com/dashboard/project/tgmuzjcgrjduhcvujcoh/auth/url-configuration`
 5. Em **Redirect URLs**, adicione **todas** as URLs abaixo para suportar Web + Android nativo (APK/AAB):
    ```text
-   https://ejconsultorias.vercel.app/auth-callback
+   https://ejconsultoria.vercel.app/auth-callback
    ejym://login-callback
    ```
    *(Adicione também `https://SEU-DOMINIO.com.br/auth-callback` quando publicar a versão web).*

@@ -189,7 +189,8 @@ function isOriginAllowed(origin: string | undefined): boolean {
     .filter(Boolean);
   if (configured.includes(origin)) return true;
 
-  // Permite localhost (Web dev + Capacitor Android/iOS)
+  // Permite domínio oficial de produção + localhost (Web dev + Capacitor Android/iOS)
+  if (origin === 'https://ejconsultoria.vercel.app') return true;
   return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$|^capacitor:\/\/localhost$/i.test(
     origin
   );
