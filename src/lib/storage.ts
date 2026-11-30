@@ -49,8 +49,18 @@ function readJson<T>(key: string, fallback: T): T {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return fallback;
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as T;
+    if (parsed === null || parsed === undefined) {
+      return fallback;
+    }
+    return parsed;
   } catch {
+    // Limpa automaticamente chaves corrompidas para evitar loop de carregamento
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Ignore storage errors
+    }
     return fallback;
   }
 }
@@ -178,6 +188,47 @@ export const localStore = {
       } catch {
         // Ignore storage errors
       }
+    }
+  },
+
+  /**
+   * Limpeza completa e segura do estado local (chaves EJYM/EGYM, cache de sessão Supabase e sessionStorage).
+   * Usado para destravar sessões incompletas/corrompidas e reiniciar o fluxo de cadastro do zero.
+   */
+  resetAllLocalState: (): void => {
+    if (typeof window === 'undefined') return;
+    try {
+      const localKeys: string[] = [];
+      for (let i = 0; i < window.localStorage.length; i += 1) {
+        const k = window.localStorage.key(i);
+        if (k) localKeys.push(k);
+      }
+      for (const k of localKeys) {
+        if (
+          k.startsWith('egym_') ||
+          k.startsWith('ejym_') ||
+          k.startsWith('sb-') ||
+          k.includes('supabase')
+        ) {
+          window.localStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // Ignore localStorage access errors
+    }
+    try {
+      const sessionKeys: string[] = [];
+      for (let i = 0; i < window.sessionStorage.length; i += 1) {
+        const k = window.sessionStorage.key(i);
+        if (k) sessionKeys.push(k);
+      }
+      for (const k of sessionKeys) {
+        if (k.startsWith('egym_') || k.startsWith('ejym_') || k.startsWith('sb-')) {
+          window.sessionStorage.removeItem(k);
+        }
+      }
+    } catch {
+      // Ignore sessionStorage access errors
     }
   },
 };

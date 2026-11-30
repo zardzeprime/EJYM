@@ -43,6 +43,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
     signInWithPassword,
     signUpWithPassword,
     signInWithGoogle,
+    resetLocalSession,
   } = useAuth();
   const { navigate } = useRouter();
 
@@ -137,6 +138,12 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
       if (result.mappedUser) {
         onAuthenticated(result.mappedUser.session, result.mappedUser.extra);
       }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Erro de conexão ao autenticar. Verifique sua internet e tente novamente.'
+      );
     } finally {
       setLoading(false);
     }
@@ -159,22 +166,39 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
       if (result.errorMessage) {
         setError(result.errorMessage);
       }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível abrir o login com Google agora.'
+      );
     } finally {
       setGoogleLoading(false);
     }
   };
 
+  const handleResetLocal = async () => {
+    triggerHaptic(10);
+    await resetLocalSession();
+    setName('');
+    setPhoneFormatted('');
+    setEmail('');
+    setPassword('');
+    setError(null);
+    setNotice('Sessão e cache local limpos. Você pode iniciar um novo cadastro agora.');
+  };
+
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] px-4 text-[#FAFAFA]"
+      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] px-4 text-[#FAFAFA]"
       style={{
-        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.5rem)',
-        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 3rem) + 2rem)',
+        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.25rem) + 0.5rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2.5rem) + 3rem)',
       }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
+        className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(62% 38% at 50% 0%, rgba(153, 27, 27, 0.16) 0%, rgba(17, 17, 21, 0.4) 48%, #09090B 100%)',
@@ -185,7 +209,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SPRING_NATIVE}
-        className="relative z-10 mx-auto my-auto w-full max-w-sm space-y-5"
+        className="relative z-10 mx-auto w-full max-w-sm space-y-5 py-4"
       >
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
@@ -319,7 +343,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-3.5 space-y-3">
+          <form noValidate onSubmit={handleSubmit} className="mt-3.5 space-y-3">
             <AnimatePresence initial={false}>
               {flow === 'signup' && (
                 <motion.div
@@ -429,7 +453,7 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
             <button
               type="submit"
               disabled={!isConfigured || loading || googleLoading}
-              className="btn-crimson-accent mt-1 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
+              className="btn-crimson-accent relative z-20 mt-1 flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
             >
               <span>
                 {loading
@@ -446,6 +470,14 @@ export function AuthScreen({ initialFlow = 'login', onAuthenticated }: AuthScree
             <ShieldCheck className="h-3.5 w-3.5 text-[#DC2626]" />
             <span>Login seguro</span>
           </p>
+
+          <button
+            type="button"
+            onClick={() => void handleResetLocal()}
+            className="mt-2 flex min-h-[36px] w-full items-center justify-center text-[11px] font-medium text-[#A1A1AA]/70 transition-colors active:text-white"
+          >
+            Limpar sessão local e reiniciar cadastro
+          </button>
         </div>
       </motion.div>
     </div>

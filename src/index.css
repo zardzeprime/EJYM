@@ -27,11 +27,11 @@
     background-color: #09090B;
     color: #FAFAFA;
     font-family: var(--font-sans);
+    height: 100%;
     min-height: 100dvh;
     width: 100%;
     overflow-x: clip;
     overflow-y: auto;
-    scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     -webkit-tap-highlight-color: transparent;
     -webkit-font-smoothing: antialiased;
@@ -43,9 +43,12 @@
     background-color: #09090B;
     color: #FAFAFA;
     margin: 0;
+    min-height: 100%;
     min-height: 100dvh;
     width: 100%;
     overflow-x: clip;
+    overflow-y: visible;
+    touch-action: pan-y;
   }
 
   #root {

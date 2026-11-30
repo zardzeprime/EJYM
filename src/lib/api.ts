@@ -129,10 +129,17 @@ export async function fetchMyProfileFromServer(): Promise<{
   unauthorized?: boolean;
 } | null> {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+  if (!isApiAvailableInCurrentRuntime()) return null;
   try {
     const headers = await buildAuthHeaders(false);
     if (!headers.Authorization) return null;
-    const res = await fetch(buildUrl('/api/alunos/me'), { headers });
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(buildUrl('/api/alunos/me'), {
+      headers,
+      signal: controller.signal,
+    });
+    window.clearTimeout(timer);
     if (res.status === 401 || res.status === 403) {
       return { aluno: null, unauthorized: true };
     }
@@ -154,7 +161,10 @@ export async function syncOrQueue(
   endpoint: SyncQueueItem['endpoint'],
   payload: Record<string, unknown>
 ): Promise<{ synced: boolean; pendingCount: number; unauthorized?: boolean }> {
-  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+  if (
+    (typeof navigator !== 'undefined' && !navigator.onLine) ||
+    !isApiAvailableInCurrentRuntime()
+  ) {
     const queue = localStore.enqueueSync(endpoint, payload);
     return { synced: false, pendingCount: queue.length };
   }

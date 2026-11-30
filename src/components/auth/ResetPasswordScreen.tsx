@@ -87,15 +87,15 @@ export function ResetPasswordScreen() {
 
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] px-4 text-[#FAFAFA]"
+      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] px-4 text-[#FAFAFA]"
       style={{
-        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.5rem)',
-        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 3rem) + 2rem)',
+        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.25rem) + 0.5rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2.5rem) + 3rem)',
       }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
+        className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(60% 36% at 50% 0%, rgba(153, 27, 27, 0.16) 0%, #09090B 75%)',
@@ -106,7 +106,7 @@ export function ResetPasswordScreen() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SPRING_NATIVE}
-        className="relative z-10 mx-auto my-auto w-full max-w-sm space-y-5"
+        className="relative z-10 mx-auto w-full max-w-sm space-y-5 py-4"
       >
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
@@ -125,6 +125,7 @@ export function ResetPasswordScreen() {
         </div>
 
         <form
+          noValidate
           onSubmit={canSetNewPassword ? handleUpdatePassword : handleRequestEmail}
           className="glass-surface relative space-y-3.5 rounded-3xl p-5"
         >
@@ -209,7 +210,7 @@ export function ResetPasswordScreen() {
           <button
             type="submit"
             disabled={loading}
-            className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-50"
+            className="btn-crimson-accent relative z-20 flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
           >
             <span>
               {loading

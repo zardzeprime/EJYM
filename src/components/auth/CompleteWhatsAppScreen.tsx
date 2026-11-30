@@ -46,6 +46,12 @@ export function CompleteWhatsAppScreen({
         displayName: name.trim() || displayName || 'Atleta EJYM',
         whatsapp: digits,
       });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível salvar seu WhatsApp. Tente novamente.'
+      );
     } finally {
       setSaving(false);
     }
@@ -53,15 +59,15 @@ export function CompleteWhatsAppScreen({
 
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] px-4 text-[#FAFAFA]"
+      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] px-4 text-[#FAFAFA]"
       style={{
-        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.5rem) + 0.5rem)',
-        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 3rem) + 2rem)',
+        paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1.25rem) + 0.5rem)',
+        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2.5rem) + 3rem)',
       }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
+        className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(60% 36% at 50% 0%, rgba(153, 27, 27, 0.16) 0%, #09090B 75%)',
@@ -72,7 +78,7 @@ export function CompleteWhatsAppScreen({
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={SPRING_NATIVE}
-        className="relative z-10 mx-auto my-auto w-full max-w-sm space-y-5"
+        className="relative z-10 mx-auto w-full max-w-sm space-y-5 py-4"
       >
         <div className="flex flex-col items-center text-center">
           <LogoEJ variant="emblem" animated />
@@ -90,6 +96,7 @@ export function CompleteWhatsAppScreen({
         </div>
 
         <form
+          noValidate
           onSubmit={handleSubmit}
           className="glass-surface relative space-y-3.5 rounded-3xl p-5"
         >
@@ -139,7 +146,7 @@ export function CompleteWhatsAppScreen({
           <button
             type="submit"
             disabled={saving}
-            className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold disabled:opacity-50"
+            className="btn-crimson-accent relative z-20 flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50"
           >
             <span>{saving ? 'Salvando...' : 'Continuar'}</span>
             <ArrowRight className="h-4 w-4" />
@@ -149,10 +156,10 @@ export function CompleteWhatsAppScreen({
             <button
               type="button"
               onClick={onSignOut}
-              className="flex w-full items-center justify-center gap-1.5 pt-1 text-xs font-medium text-[#A1A1AA] hover:text-white"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 pt-1 text-xs font-medium text-[#A1A1AA] active:text-white"
             >
               <LogOut className="h-3.5 w-3.5" />
-              Entrar com outra conta
+              Sair e reiniciar cadastro
             </button>
           )}
         </form>

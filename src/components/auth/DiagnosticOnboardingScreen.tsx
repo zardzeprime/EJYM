@@ -22,6 +22,7 @@ interface DiagnosticOnboardingScreenProps {
   initialValues?: DiagnosticOnboarding | null;
   isRedo?: boolean;
   onCancel?: () => void;
+  onResetSession?: () => void;
   onComplete: (diagnostic: DiagnosticOnboarding) => Promise<void>;
 }
 
@@ -144,11 +145,13 @@ export function DiagnosticOnboardingScreen({
   initialValues,
   isRedo = false,
   onCancel,
+  onResetSession,
   onComplete,
 }: DiagnosticOnboardingScreenProps) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [saving, setSaving] = useState(false);
+  const [validationHint, setValidationHint] = useState<string | null>(null);
 
   const [frequenciaSemanal, setFrequenciaSemanal] = useState<number>(
     initialValues?.frequenciaSemanal ?? 4
@@ -194,11 +197,18 @@ export function DiagnosticOnboardingScreen({
   })();
 
   const handleNext = async () => {
-    if (!canContinue || saving) return;
+    if (saving) return;
+    if (!canContinue) {
+      triggerHaptic(8);
+      setValidationHint('Selecione uma opção acima para avançar.');
+      return;
+    }
+    setValidationHint(null);
     triggerHaptic(12);
     if (step < TOTAL_STEPS) {
       setDirection(1);
       setStep((prev) => prev + 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
@@ -214,6 +224,12 @@ export function DiagnosticOnboardingScreen({
         compromissoMudanca,
         completedAt: new Date().toISOString(),
       });
+    } catch (err) {
+      setValidationHint(
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível concluir o diagnóstico agora. Tente novamente.'
+      );
     } finally {
       setSaving(false);
     }
@@ -221,9 +237,11 @@ export function DiagnosticOnboardingScreen({
 
   const handleBack = () => {
     triggerHaptic(8);
+    setValidationHint(null);
     if (step > 1) {
       setDirection(-1);
       setStep((prev) => prev - 1);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (onCancel) {
       onCancel();
     }
@@ -233,30 +251,29 @@ export function DiagnosticOnboardingScreen({
 
   return (
     <div
-      className="relative flex min-h-[100dvh] w-full flex-col bg-[#09090B] text-[#FAFAFA]"
+      className="native-scroll relative flex min-h-[100dvh] w-full flex-col overflow-y-auto bg-[#09090B] text-[#FAFAFA]"
       style={{
         paddingTop: 'calc(max(env(safe-area-inset-top, 0px), 1rem) + 0.5rem)',
-        paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 2rem) + 1.5rem)',
       }}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
+        className="pointer-events-none fixed inset-0 z-0"
         style={{
           background:
             'radial-gradient(64% 38% at 50% 0%, rgba(153, 27, 27, 0.16) 0%, #09090B 72%)',
         }}
       />
 
-      <div className="relative z-10 mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-md flex-col px-5">
+      <div className="relative z-10 mx-auto flex min-h-[100dvh] w-full max-w-[460px] flex-1 flex-col px-4">
         {/* Topo com Voltar + Barra de Progresso */}
         <header className="space-y-3 pt-1">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             {step > 1 || onCancel ? (
               <button
                 type="button"
                 onClick={handleBack}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#111115] px-3 py-1.5 text-xs font-medium text-[#FAFAFA] active:scale-95"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#141417] px-3 py-1.5 text-xs font-medium text-[#FAFAFA] active:scale-95"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Voltar
@@ -265,12 +282,23 @@ export function DiagnosticOnboardingScreen({
               <LogoEJ variant="header" />
             )}
 
-            <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[#A1A1AA]">
-              Pergunta <strong className="text-white">{step}</strong> de {TOTAL_STEPS}
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="font-[family-name:var(--font-mono)] text-[11px] font-semibold tracking-wider text-[#A1A1AA]">
+                <strong className="text-white">{step}</strong>/{TOTAL_STEPS}
+              </span>
+              {!isRedo && onResetSession && (
+                <button
+                  type="button"
+                  onClick={onResetSession}
+                  className="min-h-[36px] rounded-lg border border-white/[0.07] bg-[#141417] px-2.5 text-[10px] font-medium text-[#A1A1AA] active:text-white"
+                >
+                  Sair
+                </button>
+              )}
+            </div>
           </div>
 
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#18181E]">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#1C1C21]">
             <motion.div
               initial={false}
               animate={{ width: `${progressPct}%` }}
@@ -280,8 +308,8 @@ export function DiagnosticOnboardingScreen({
           </div>
         </header>
 
-        {/* Conteúdo da Pergunta Atual (1 por tela) */}
-        <div className="flex flex-1 flex-col justify-center py-6">
+        {/* Conteúdo da Pergunta Atual (rolagem livre de cima a baixo) */}
+        <div className="flex-1 py-5">
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={step}
@@ -651,13 +679,25 @@ export function DiagnosticOnboardingScreen({
           </AnimatePresence>
         </div>
 
-        {/* Rodapé fixo com CTA */}
-        <footer className="pb-2 pt-3">
+        {/* Rodapé sticky sempre visível e clicável acima da barra do Android */}
+        <footer
+          className="sticky bottom-0 z-30 -mx-4 mt-auto bg-gradient-to-t from-[#09090B] via-[#09090B]/95 to-transparent px-4 pt-4"
+          style={{
+            paddingBottom: 'calc(max(env(safe-area-inset-bottom, 0px), 1.25rem) + 0.75rem)',
+          }}
+        >
+          {validationHint && (
+            <p className="mb-2.5 rounded-xl border border-[#DC2626]/45 bg-[#991B1B]/25 px-3 py-2 text-center text-xs font-medium text-white">
+              {validationHint}
+            </p>
+          )}
           <button
             type="button"
-            disabled={!canContinue || saving}
+            disabled={saving}
             onClick={() => void handleNext()}
-            className="btn-crimson-accent flex w-full items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold disabled:opacity-40"
+            className={`btn-crimson-accent relative z-30 flex min-h-[50px] w-full touch-manipulation items-center justify-center gap-2 rounded-2xl py-3.5 text-sm font-bold transition-all duration-200 ease-out active:scale-[0.98] disabled:opacity-50 ${
+              !canContinue ? 'opacity-60' : ''
+            }`}
           >
             {step === TOTAL_STEPS ? (
               <>

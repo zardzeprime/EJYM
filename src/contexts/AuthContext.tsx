@@ -26,6 +26,7 @@ import {
   type GoogleSupabasePopupResult,
   type SupabaseMappedUser,
 } from '../lib/supabaseClient.ts';
+import { localStore } from '../lib/storage.ts';
 import type { AuthSession, UserRole } from '../types/app.ts';
 
 export type AuthStatus =
@@ -71,6 +72,7 @@ interface AuthContextValue {
   requestPasswordReset: (email: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string) => Promise<AuthActionResult>;
   signOut: () => Promise<void>;
+  resetLocalSession: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -152,6 +154,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let active = true;
+    const safetyTimer = window.setTimeout(() => {
+      if (active) {
+        setStatus((prev) => (prev === 'loading' ? 'unauthenticated' : prev));
+      }
+    }, 6000);
 
     const hydrate = async () => {
       try {
@@ -193,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (claimsErr || !claimsData?.claims?.sub) {
           // Sessão corrompida/inválida: força limpeza
           await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+          localStore.clearUserScopedData();
           if (active) applySession(null);
           return;
         }
@@ -200,6 +208,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         applySession(sessionData.session);
       } catch {
         if (active) applySession(null);
+      } finally {
+        window.clearTimeout(safetyTimer);
       }
     };
 
@@ -256,6 +266,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       active = false;
+      window.clearTimeout(safetyTimer);
       listener.subscription.unsubscribe();
       void nativeListenerHandle?.remove();
     };
@@ -441,6 +452,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     applySession(null);
   }, [applySession]);
 
+  const resetLocalSession = useCallback(async () => {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
+    localStore.resetAllLocalState();
+    setAuthError(null);
+    setIsPasswordRecovery(false);
+    applySession(null);
+  }, [applySession]);
+
   const updateSessionRole = useCallback((role: UserRole) => {
     setSession((prev) => (prev ? { ...prev, role } : prev));
   }, []);
@@ -471,6 +493,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestPasswordReset,
       updatePassword,
       signOut,
+      resetLocalSession,
     }),
     [
       status,
@@ -488,6 +511,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestPasswordReset,
       updatePassword,
       signOut,
+      resetLocalSession,
     ]
   );
 

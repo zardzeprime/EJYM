@@ -116,7 +116,7 @@ export function App() {
     clearAuthError,
     updateSessionRole,
     updateSessionContact,
-    signOut,
+    resetLocalSession,
   } = useAuth();
   const { pathname, redirectTarget, navigate } = useRouter();
 
@@ -1351,9 +1351,9 @@ export function App() {
         role: effectiveRole,
         updatedAt: new Date().toISOString(),
       };
+      // Persiste imediatamente no dispositivo antes de navegar (nunca bloqueia o botão no mobile)
+      localStore.saveProfile(updated);
       setProfile(updated);
-      const res = await syncOrQueue('/api/alunos', { ...updated });
-      setPendingSyncCount(res.pendingCount);
       setRedoingDiagnostic(false);
       showToast(
         redoingDiagnostic
@@ -1366,13 +1366,15 @@ export function App() {
       } else {
         navigate(redirectTarget, { replace: true });
       }
+      void syncOrQueue('/api/alunos', { ...updated }).then((res) => {
+        setPendingSyncCount(res.pendingCount);
+      });
     },
     [effectiveRole, navigate, profile, redirectTarget, redoingDiagnostic, showToast]
   );
 
   const handleSignOut = useCallback(async () => {
-    await signOut();
-    localStore.clearUserScopedData();
+    await resetLocalSession();
     lastHydratedUserIdRef.current = null;
     setProfile(DEFAULT_USER_PROFILE);
     setDivisions(DEFAULT_WORKOUT_DIVISIONS);
@@ -1390,7 +1392,7 @@ export function App() {
     setSessionElapsedSeconds(0);
     setRestTimer((prev) => ({ ...prev, isOpen: false, isRunning: false }));
     navigate('/login', { replace: true });
-  }, [signOut, navigate]);
+  }, [resetLocalSession, navigate]);
 
   // ===================== CALLBACK POP-UP OAUTH SUPABASE =====================
   if (isOAuthPopup) {
@@ -1450,9 +1452,9 @@ export function App() {
               role: effectiveRole,
               updatedAt: new Date().toISOString(),
             };
+            localStore.saveProfile(updated);
             setProfile(updated);
             updateSessionContact({ displayName, whatsapp });
-            await syncOrQueue('/api/alunos', { ...updated });
             if (updated.onboardingCompleted) {
               showToast('WhatsApp vinculado! Bem-vindo ao EJYM.');
               navigate(redirectTarget, { replace: true });
@@ -1463,6 +1465,9 @@ export function App() {
                   : '';
               navigate(`/onboarding${query}`, { replace: true });
             }
+            void syncOrQueue('/api/alunos', { ...updated }).then((res) => {
+              setPendingSyncCount(res.pendingCount);
+            });
           }}
         />
       </ProtectedRoute>
@@ -1482,6 +1487,7 @@ export function App() {
           studentName={profile.displayName}
           initialValues={profile.diagnostic}
           isRedo={redoingDiagnostic}
+          onResetSession={() => void handleSignOut()}
           onCancel={
             redoingDiagnostic
               ? () => {
