@@ -76,7 +76,7 @@ jobs:
         env:
           VITE_APP_VERSION: ${{ env.VERSION_NAME }}
           VITE_APP_BUILD: ${{ env.BUILD_NUM }}
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || 'https://tgmuzjcgrjduhcvujcoh.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY || vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_API_URL: ${{ secrets.VITE_API_URL || vars.VITE_API_URL }}
@@ -88,29 +88,125 @@ jobs:
           VITE_APP_PROD_URL: ${{ secrets.VITE_APP_PROD_URL || vars.VITE_APP_PROD_URL }}
         run: npx cap sync android
 
-      - name: Build Debug APK with Gradle
+      - name: Decode fixed Android release keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASS" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASS" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > android/app/ejym-release.keystore
+            echo "ANDROID_KEYSTORE_PATH=$(pwd)/android/app/ejym-release.keystore" >> "$GITHUB_ENV"
+            echo "USE_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+            echo "Keystore fixa decodificada com sucesso em android/app/ejym-release.keystore."
+          else
+            echo "USE_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+            echo "::warning::Secrets da keystore fixa (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASS, ANDROID_KEY_ALIAS, ANDROID_KEY_PASS) ainda não configurados. Compilando fallback debug temporário."
+          fi
+
+      - name: Build Signed APK with Gradle
         working-directory: android
         env:
           GRADLE_OPTS: "-Xmx3g -Dorg.gradle.daemon=false"
+          ANDROID_KEYSTORE_PATH: ${{ env.ANDROID_KEYSTORE_PATH }}
+          ANDROID_KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: |
           sed -i 's/\r$//' gradlew
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          if [ "${USE_RELEASE_SIGNING}" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          else
+            ./gradlew assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Prepare EJYM.apk at runner root
         run: |
-          APK_SOURCE=""
-          if [ -f "android/app/build/outputs/apk/debug/EJYM.apk" ]; then
-            APK_SOURCE="android/app/build/outputs/apk/debug/EJYM.apk"
+          rm -f android/app/ejym-release.keystore
+          if [ "${USE_RELEASE_SIGNING}" = "true" ]; then
+            APK_DIR="android/app/build/outputs/apk/release"
           else
-            APK_SOURCE="$(find android/app/build/outputs/apk/debug -maxdepth 2 -name '*.apk' | head -n 1)"
+            APK_DIR="android/app/build/outputs/apk/debug"
+          fi
+          APK_SOURCE=""
+          if [ -f "${APK_DIR}/EJYM.apk" ]; then
+            APK_SOURCE="${APK_DIR}/EJYM.apk"
+          else
+            APK_SOURCE="$(find "${APK_DIR}" -maxdepth 2 -name '*.apk' | head -n 1)"
           fi
           if [ -z "$APK_SOURCE" ] || [ ! -f "$APK_SOURCE" ]; then
-            echo "Erro: nenhum APK gerado em android/app/build/outputs/apk/debug"
+            echo "Erro: nenhum APK gerado em ${APK_DIR}"
             exit 1
           fi
           cp "$APK_SOURCE" "./EJYM.apk"
           ls -lh "./EJYM.apk"
+
+      - name: Publish EJYM.apk & version.json to Supabase Storage (app-releases)
+        shell: bash
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || 'https://tgmuzjcgrjduhcvujcoh.supabase.co' }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::SUPABASE_SERVICE_ROLE_KEY não configurado nos Secrets do GitHub. Pulando publicação pública em app-releases."
+            exit 0
+          fi
+
+          SUPABASE_URL="${SUPABASE_URL%/}"
+          PUBLIC_APK_URL="${SUPABASE_URL}/storage/v1/object/public/app-releases/EJYM.apk?v=${BUILD_NUM}"
+          NOW_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+          # 1. Garante que o bucket público `app-releases` exista e esteja público
+          curl -sS -X POST "${SUPABASE_URL}/storage/v1/bucket" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{"id":"app-releases","name":"app-releases","public":true}' >/dev/null || true
+
+          curl -sS -X PUT "${SUPABASE_URL}/storage/v1/bucket/app-releases" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -d '{"public":true}' >/dev/null || true
+
+          # 2. Faz upload do EJYM.apk compilado para `app-releases/EJYM.apk`
+          curl -fsS --show-error -X POST "${SUPABASE_URL}/storage/v1/object/app-releases/EJYM.apk" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/vnd.android.package-archive" \
+            -H "cache-control: max-age=0" \
+            -H "x-upsert: true" \
+            --data-binary "@./EJYM.apk"
+          echo ""
+
+          # 3. Gera e faz upload do manifesto `app-releases/version.json`
+          export PUBLIC_APK_URL NOW_ISO
+          node -e 'const fs=require("fs"); fs.writeFileSync("version.json", JSON.stringify({ version: process.env.VERSION_NAME, build: Number(process.env.BUILD_NUM), apk_url: process.env.PUBLIC_APK_URL, notas: "Nova atualização do EJYM disponível.", updated_at: process.env.NOW_ISO }, null, 2));'
+          cat version.json
+
+          curl -fsS --show-error -X POST "${SUPABASE_URL}/storage/v1/object/app-releases/version.json" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Cache-Control: no-cache" \
+            -H "x-upsert: true" \
+            --data-binary "@./version.json"
+          echo ""
+
+          # 4. Atualiza tabela `public.app_config` (fallback secundário apontando para URL pública do Supabase)
+          curl -sS -X POST "${SUPABASE_URL}/rest/v1/app_config?on_conflict=key" \
+            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
+            -H "Content-Type: application/json" \
+            -H "Prefer: resolution=merge-duplicates" \
+            -d "{\"key\":\"android_apk\",\"version\":\"${VERSION_NAME}\",\"build\":${BUILD_NUM},\"apk_url\":\"${PUBLIC_APK_URL}\",\"notas\":\"Nova atualização do EJYM disponível.\",\"updated_at\":\"${NOW_ISO}\"}" >/dev/null || true
+
+          echo "Publicado no Supabase Storage público:"
+          echo "  APK:      ${SUPABASE_URL}/storage/v1/object/public/app-releases/EJYM.apk"
+          echo "  Manifest: ${SUPABASE_URL}/storage/v1/object/public/app-releases/version.json"
 
       - name: Publish EJYM.apk to GitHub Releases
         uses: softprops/action-gh-release@v3
@@ -124,63 +220,11 @@ jobs:
             Versão oficial **EJYM v${{ env.VERSION_NAME }}** (*by EJ Consultoria*) para Android.
 
             - Build: `#${{ env.BUILD_NUM }}`
+            - Assinatura fixa: `${{ env.USE_RELEASE_SIGNING }}`
             - Commit: `${{ github.sha }}`
-            - Download direto sempre atualizado: `EJYM.apk`
+            - Download público direto (Supabase Storage): https://tgmuzjcgrjduhcvujcoh.supabase.co/storage/v1/object/public/app-releases/EJYM.apk
             - Web oficial: https://ejconsultorias.vercel.app
           files: EJYM.apk
-
-      - name: Publish version.json & backup APK to Supabase Storage
-        shell: bash
-        env:
-          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL || 'https://tgmuzjcgrjduhcvujcoh.supabase.co' }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-        run: |
-          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            echo "Aviso: SUPABASE_SERVICE_ROLE_KEY não configurado nos Secrets do GitHub. Pulando publicação de downloads/version.json no Supabase."
-            exit 0
-          fi
-
-          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG_NAME}/EJYM.apk"
-          FALLBACK_URL="${SUPABASE_URL}/storage/v1/object/public/downloads/EJYM.apk"
-          NOW_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
-
-          # 1. Garante que o bucket público `downloads` exista
-          curl -sS -X POST "${SUPABASE_URL}/storage/v1/bucket" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/json" \
-            -d '{"id":"downloads","name":"downloads","public":true}' >/dev/null || true
-
-          # 2. Publica cópia pública do EJYM.apk no bucket `downloads`
-          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/EJYM.apk" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/vnd.android.package-archive" \
-            -H "x-upsert: true" \
-            --data-binary "@./EJYM.apk" >/dev/null || true
-
-          # 3. Gera e publica `downloads/version.json`
-          export APK_URL FALLBACK_URL NOW_ISO
-          node -e 'const fs=require("fs"); fs.writeFileSync("version.json", JSON.stringify({ version: process.env.VERSION_NAME, build: Number(process.env.BUILD_NUM), apk_url: process.env.APK_URL, fallback_apk_url: process.env.FALLBACK_URL, notas: "Nova versão do EJYM disponível com melhorias e novidades.", updated_at: process.env.NOW_ISO }, null, 2));'
-          cat version.json
-
-          curl -fsS -X POST "${SUPABASE_URL}/storage/v1/object/downloads/version.json" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/json" \
-            -H "cache-control: max-age=0" \
-            -H "x-upsert: true" \
-            --data-binary "@./version.json" >/dev/null
-
-          # 4. Atualiza tabela `public.app_config`
-          curl -sS -X POST "${SUPABASE_URL}/rest/v1/app_config?on_conflict=key" \
-            -H "Authorization: Bearer ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "apikey: ${SUPABASE_SERVICE_ROLE_KEY}" \
-            -H "Content-Type: application/json" \
-            -H "Prefer: resolution=merge-duplicates" \
-            -d "{\"key\":\"android_apk\",\"version\":\"${VERSION_NAME}\",\"build\":${BUILD_NUM},\"apk_url\":\"${APK_URL}\",\"notas\":\"Nova versão do EJYM disponível com melhorias e novidades.\",\"updated_at\":\"${NOW_ISO}\"}" >/dev/null || true
-
-          echo "Manifesto downloads/version.json publicado com sucesso no Supabase para EJYM v${VERSION_NAME} (build ${BUILD_NUM})."
 
       - name: Upload EJYM.apk artifact (backup)
         uses: actions/upload-artifact@v7

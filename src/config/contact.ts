@@ -12,7 +12,7 @@ export const EJYM_APK_DOWNLOAD_URL =
   (typeof import.meta !== 'undefined' &&
     (import.meta as unknown as { env?: Record<string, string | undefined> }).env
       ?.VITE_APK_DOWNLOAD_URL?.trim()) ||
-  'https://github.com/zardzeprime/GYMZ/releases/latest/download/EJYM.apk';
+  'https://tgmuzjcgrjduhcvujcoh.supabase.co/storage/v1/object/public/app-releases/EJYM.apk';
 
 export const EJ_MANIFESTO =
   'Não transformamos só o seu corpo, transformamos a sua visão sobre ele.';

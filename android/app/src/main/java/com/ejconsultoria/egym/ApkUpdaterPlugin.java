@@ -22,8 +22,8 @@ import java.util.concurrent.Executors;
 
 /**
  * Plugin nativo Android de Auto-Update estilo Snaptube para o EJYM:
- * - Baixa o EJYM.apk em segundo plano emitindo progresso real (0% -> 100%)
- * - Segue redirecionamentos do GitHub Releases -> objects.githubusercontent.com
+ * - Baixa o EJYM.apk do Supabase Storage público (`app-releases/EJYM.apk`) emitindo progresso real (0% -> 100%)
+ * - Segue redirecionamentos HTTPS e valida o cabeçalho binário APK/ZIP
  * - Abre o instalador nativo do Android via FileProvider (application/vnd.android.package-archive)
  */
 @CapacitorPlugin(name = "ApkUpdater")
@@ -52,6 +52,14 @@ public class ApkUpdaterPlugin extends Plugin {
         return true;
     }
 
+    private void startIntentSafely(Intent intent) {
+        if (getActivity() != null) {
+            getActivity().runOnUiThread(() -> getActivity().startActivity(intent));
+        } else {
+            getContext().startActivity(intent);
+        }
+    }
+
     private void openUnknownSourcesSettings() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Intent settingsIntent = new Intent(
@@ -59,7 +67,7 @@ public class ApkUpdaterPlugin extends Plugin {
                 Uri.parse("package:" + getContext().getPackageName())
             );
             settingsIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            getContext().startActivity(settingsIntent);
+            startIntentSafely(settingsIntent);
         }
     }
 
@@ -73,7 +81,8 @@ public class ApkUpdaterPlugin extends Plugin {
         installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
         installIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        getContext().startActivity(installIntent);
+        installIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startIntentSafely(installIntent);
     }
 
     private void emitProgress(int progress, long downloadedBytes, long totalBytes, String status) {
@@ -95,6 +104,8 @@ public class ApkUpdaterPlugin extends Plugin {
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setRequestProperty("User-Agent", "EJYM-Android-Updater");
             conn.setRequestProperty("Accept", "application/vnd.android.package-archive,application/octet-stream,*/*");
+            conn.setRequestProperty("Cache-Control", "no-cache");
+            conn.setRequestProperty("Pragma", "no-cache");
             conn.connect();
 
             int code = conn.getResponseCode();
@@ -136,6 +147,7 @@ public class ApkUpdaterPlugin extends Plugin {
 
             long downloadedBytes = 0;
             int lastReportedPct = -1;
+            boolean checkedZipHeader = false;
             emitProgress(0, 0, totalBytes, "downloading");
 
             try (
@@ -145,6 +157,12 @@ public class ApkUpdaterPlugin extends Plugin {
                 byte[] buffer = new byte[16384];
                 int read;
                 while ((read = input.read(buffer)) != -1) {
+                    if (!checkedZipHeader && read >= 2) {
+                        checkedZipHeader = true;
+                        if (buffer[0] != 0x50 || buffer[1] != 0x4B) {
+                            throw new IOException("O arquivo retornado pelo servidor não é um APK válido.");
+                        }
+                    }
                     output.write(buffer, 0, read);
                     downloadedBytes += read;
                     if (totalBytes > 0) {

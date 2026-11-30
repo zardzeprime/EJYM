@@ -20,6 +20,9 @@ local.properties
 .env.local
 _ref-site/
 debug.keystore
+*.keystore
+*.jks
+.keystore-secrets-LOCAL.txt
 *-debug.log
 android/app/build
 android/.gradle

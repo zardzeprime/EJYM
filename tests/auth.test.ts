@@ -7,7 +7,14 @@ import {
   verifySupabaseAccessToken,
 } from '../src/middleware/auth.ts';
 import { normalizeAppPath, sanitizeRedirectPath } from '../src/lib/router.tsx';
-import { compareSemver } from '../src/lib/updateChecker.ts';
+import {
+  compareSemver,
+  isRemoteBuildNewer,
+} from '../src/lib/updateChecker.ts';
+import {
+  SUPABASE_APK_PUBLIC_URL,
+  SUPABASE_VERSION_JSON_URL,
+} from '../src/config/version.ts';
 
 const TEST_SUPABASE_URL = 'https://egym-test-project.supabase.co';
 const TEST_KID = 'test-es256-kid-01';
@@ -81,6 +88,16 @@ async function runTests() {
     assert.equal(compareSemver('v1.0.1', '1.0.1'), 0);
     assert.equal(compareSemver('v1.0.0', '1.0.1'), -1);
     assert.equal(compareSemver('v2.0.0', '1.9.9'), 1);
+    assert.equal(isRemoteBuildNewer(12, 11), true);
+    assert.equal(isRemoteBuildNewer(12, 12), false);
+    assert.equal(isRemoteBuildNewer(12, 0), true);
+    assert.equal(isRemoteBuildNewer(0, 0), false);
+    assert.ok(
+      SUPABASE_VERSION_JSON_URL.endsWith('/storage/v1/object/public/app-releases/version.json')
+    );
+    assert.ok(
+      SUPABASE_APK_PUBLIC_URL.endsWith('/storage/v1/object/public/app-releases/EJYM.apk')
+    );
   });
 
   // 2. Testes diretos de verificação criptográfica JWT ES256

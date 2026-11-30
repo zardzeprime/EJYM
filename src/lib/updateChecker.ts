@@ -2,9 +2,8 @@ import {
   APP_BUILD_NUMBER,
   APP_BUILD_TIMESTAMP,
   APP_VERSION,
-  GITHUB_APK_DIRECT_URL,
   GITHUB_RELEASES_API_URL,
-  SUPABASE_APK_FALLBACK_URL,
+  SUPABASE_APK_PUBLIC_URL,
   SUPABASE_VERSION_JSON_URL,
 } from '../config/version.ts';
 import {
@@ -111,14 +110,23 @@ export function markReleaseKeyApplied(releaseKey: string): void {
   }
 }
 
+export function isRemoteBuildNewer(
+  remoteBuild: number,
+  localBuild: number = APP_BUILD_NUMBER
+): boolean {
+  const r = Number(remoteBuild || 0);
+  const l = Number(localBuild || 0);
+  return Number.isFinite(r) && r > 0 && r > l;
+}
+
 function isRemoteNewer(remote: {
   version: string;
   build: number;
   publishedAt?: string;
 }): boolean {
-  // 1. Comparação direta por número de build (ex.: CI github.run_number)
-  if (APP_BUILD_NUMBER > 0 && remote.build > 0) {
-    return remote.build > APP_BUILD_NUMBER;
+  // 1. Comparação direta por número de build: Number(remote.build) > Number(VITE_APP_BUILD || 0)
+  if (Number(remote.build || 0) > 0) {
+    return isRemoteBuildNewer(remote.build, APP_BUILD_NUMBER);
   }
 
   // 2. Comparação semântica (ex.: "1.0.8" > "1.0.1")
@@ -147,15 +155,21 @@ async function fetchFromSupabaseVersionJson(): Promise<AppUpdateInfo | null> {
     if (!res.ok) return null;
     const data = (await res.json()) as RemoteVersionManifest;
     const version = (data.version || '').trim().replace(/^v/i, '');
-    const build = Number.parseInt(String(data.build ?? '0'), 10) || 0;
+    const build = Number(data.build || 0);
     const apkUrl = (data.apk_url || '').trim();
-    if (!version || (!apkUrl && !build)) return null;
+    if (!version || (!apkUrl && build <= 0)) return null;
 
     const publishedAt = data.updated_at || '';
     const releaseKey = `supa-storage::${version}::${build}`;
-    if (getLastAppliedReleaseKey() === releaseKey) return null;
+    if (!isNativeMobilePlatform() && getLastAppliedReleaseKey() === releaseKey) {
+      return null;
+    }
 
     if (!isRemoteNewer({ version, build, publishedAt })) return null;
+
+    const publicApkWithVersion = build > 0
+      ? `${SUPABASE_APK_PUBLIC_URL}?v=${build}`
+      : SUPABASE_APK_PUBLIC_URL;
 
     return {
       latestVersion: version,
@@ -163,10 +177,10 @@ async function fetchFromSupabaseVersionJson(): Promise<AppUpdateInfo | null> {
       releaseName: `EJYM v${version}`,
       notes:
         data.notas?.trim() ||
-        'Nova versão do EJYM disponível com melhorias e novidades.',
+        'Nova atualização do EJYM disponível.',
       publishedAt,
-      apkDownloadUrl: apkUrl || GITHUB_APK_DIRECT_URL,
-      fallbackApkUrl: data.fallback_apk_url?.trim() || SUPABASE_APK_FALLBACK_URL,
+      apkDownloadUrl: apkUrl || publicApkWithVersion,
+      fallbackApkUrl: data.fallback_apk_url?.trim() || publicApkWithVersion,
       hasApkAsset: true,
       releaseKey,
       source: 'supabase_storage',
@@ -200,12 +214,18 @@ async function fetchFromSupabaseAppConfigTable(): Promise<AppUpdateInfo | null> 
     if (!row || !row.version) return null;
 
     const version = row.version.trim().replace(/^v/i, '');
-    const build = Number.parseInt(String(row.build ?? '0'), 10) || 0;
+    const build = Number(row.build || 0);
     const publishedAt = row.updated_at || '';
     const releaseKey = `supa-table::${version}::${build}`;
-    if (getLastAppliedReleaseKey() === releaseKey) return null;
+    if (!isNativeMobilePlatform() && getLastAppliedReleaseKey() === releaseKey) {
+      return null;
+    }
 
     if (!isRemoteNewer({ version, build, publishedAt })) return null;
+
+    const publicApkWithVersion = build > 0
+      ? `${SUPABASE_APK_PUBLIC_URL}?v=${build}`
+      : SUPABASE_APK_PUBLIC_URL;
 
     return {
       latestVersion: version,
@@ -213,10 +233,10 @@ async function fetchFromSupabaseAppConfigTable(): Promise<AppUpdateInfo | null> 
       releaseName: `EJYM v${version}`,
       notes:
         row.notas?.trim() ||
-        'Nova versão do EJYM disponível com melhorias e novidades.',
+        'Nova atualização do EJYM disponível.',
       publishedAt,
-      apkDownloadUrl: row.apk_url?.trim() || GITHUB_APK_DIRECT_URL,
-      fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
+      apkDownloadUrl: row.apk_url?.trim() || publicApkWithVersion,
+      fallbackApkUrl: publicApkWithVersion,
       hasApkAsset: true,
       releaseKey,
       source: 'supabase_table',
@@ -250,7 +270,9 @@ async function fetchFromGitHubReleases(): Promise<AppUpdateInfo | null> {
 
     const publishedAt = apkAsset?.updated_at || data.published_at || '';
     const releaseKey = `gh::${tagName}::${publishedAt}`;
-    if (getLastAppliedReleaseKey() === releaseKey) return null;
+    if (!isNativeMobilePlatform() && getLastAppliedReleaseKey() === releaseKey) {
+      return null;
+    }
 
     if (!isRemoteNewer({ version, build, publishedAt })) return null;
 
@@ -258,10 +280,10 @@ async function fetchFromGitHubReleases(): Promise<AppUpdateInfo | null> {
       latestVersion: version,
       buildNumber: build,
       releaseName: data.name?.trim() || `EJYM v${version}`,
-      notes: 'Nova versão do EJYM disponível com melhorias e novidades.',
+      notes: 'Nova atualização do EJYM disponível.',
       publishedAt,
-      apkDownloadUrl: apkAsset?.browser_download_url || GITHUB_APK_DIRECT_URL,
-      fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
+      apkDownloadUrl: apkAsset?.browser_download_url || SUPABASE_APK_PUBLIC_URL,
+      fallbackApkUrl: SUPABASE_APK_PUBLIC_URL,
       hasApkAsset: Boolean(apkAsset),
       releaseKey,
       source: 'github_releases',
@@ -273,13 +295,18 @@ async function fetchFromGitHubReleases(): Promise<AppUpdateInfo | null> {
 
 /**
  * Verifica atualizações em cascata silenciosa:
- * 1) `downloads/version.json` no Supabase Storage (funciona com repo privado ou público)
+ * 1) `app-releases/version.json` no Supabase Storage público (funciona com repo privado)
  * 2) Tabela pública `app_config` no Supabase
- * 3) API pública do GitHub Releases
+ * 3) API pública do GitHub Releases (fallback caso o repo seja público)
  */
 export async function checkForAppUpdate(): Promise<AppUpdateInfo | null> {
   if (typeof window === 'undefined') return null;
   if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
+
+  // Em navegador web sem VITE_APP_BUILD, atualizações vêm via Service Worker/Vercel
+  if (!isNativeMobilePlatform() && APP_BUILD_NUMBER <= 0) {
+    return null;
+  }
 
   const fromStorage = await fetchFromSupabaseVersionJson();
   if (fromStorage) return fromStorage;
@@ -331,7 +358,7 @@ export async function applyWebOrFallbackUpdate(options: {
   }
 
   if (options.openApkInBrowser) {
-    const targetUrl = options.apkDownloadUrl || GITHUB_APK_DIRECT_URL;
+    const targetUrl = options.apkDownloadUrl || SUPABASE_APK_PUBLIC_URL;
     const opened = window.open(targetUrl, '_blank', 'noopener,noreferrer');
     if (!opened) {
       window.location.href = targetUrl;

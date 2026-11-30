@@ -38,11 +38,14 @@ export const DEFAULT_SUPABASE_PUBLIC_URL = (
   .trim()
   .replace(/\/+$/, '');
 
-/** Manifesto público no Supabase Storage (funciona com repositório GitHub privado ou público). */
-export const SUPABASE_VERSION_JSON_URL = `${DEFAULT_SUPABASE_PUBLIC_URL}/storage/v1/object/public/downloads/version.json`;
+/** Manifesto público no Supabase Storage (bucket `app-releases`, funciona com repo GitHub privado). */
+export const SUPABASE_VERSION_JSON_URL = `${DEFAULT_SUPABASE_PUBLIC_URL}/storage/v1/object/public/app-releases/version.json`;
 
-/** Fallback público do binário EJYM.apk no Supabase Storage (caso o repositório GitHub seja privado). */
-export const SUPABASE_APK_FALLBACK_URL = `${DEFAULT_SUPABASE_PUBLIC_URL}/storage/v1/object/public/downloads/EJYM.apk`;
+/** Link público direto do binário EJYM.apk no Supabase Storage (bucket `app-releases`). */
+export const SUPABASE_APK_PUBLIC_URL = `${DEFAULT_SUPABASE_PUBLIC_URL}/storage/v1/object/public/app-releases/EJYM.apk`;
+
+/** Alias mantido por compatibilidade. */
+export const SUPABASE_APK_FALLBACK_URL = SUPABASE_APK_PUBLIC_URL;
 
 export const APP_BUILD_TIMESTAMP: string =
   typeof __EGYM_BUILD_TIMESTAMP__ !== 'undefined'

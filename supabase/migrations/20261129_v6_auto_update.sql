@@ -1,15 +1,15 @@
--- EJYM V6 — Infraestrutura de Auto-Update estilo Snaptube (`downloads/version.json` + tabela pública `app_config`)
+-- EJYM V6 — Infraestrutura de Auto-Update In-App (`app-releases/version.json` + `app-releases/EJYM.apk` + tabela pública `app_config`)
 -- Execute no SQL Editor do Supabase (idempotente)
 
--- 1. Bucket público `downloads` no Supabase Storage (para `version.json` e backup `EJYM.apk`)
+-- 1. Bucket público `app-releases` no Supabase Storage (hospeda `EJYM.apk` e `version.json` sem depender de repo GitHub público)
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('downloads', 'downloads', true)
+VALUES ('app-releases', 'app-releases', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
-DROP POLICY IF EXISTS "downloads_public_read" ON storage.objects;
-CREATE POLICY "downloads_public_read" ON storage.objects
+DROP POLICY IF EXISTS "app_releases_public_read" ON storage.objects;
+CREATE POLICY "app_releases_public_read" ON storage.objects
   FOR SELECT TO public
-  USING (bucket_id = 'downloads');
+  USING (bucket_id = 'app-releases');
 
 -- 2. Tabela pública `app_config` (fallback estruturado de metadados da última release)
 CREATE TABLE IF NOT EXISTS public.app_config (

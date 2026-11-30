@@ -16,10 +16,35 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    def keystorePath = System.getenv("ANDROID_KEYSTORE_PATH") ?: ""
+    def keystorePass = System.getenv("ANDROID_KEYSTORE_PASS") ?: ""
+    def keyAliasEnv = System.getenv("ANDROID_KEY_ALIAS") ?: ""
+    def keyPassEnv = System.getenv("ANDROID_KEY_PASS") ?: ""
+    def hasReleaseKeystore = !keystorePath.isEmpty() && file(keystorePath).exists() && !keystorePass.isEmpty() && !keyAliasEnv.isEmpty() && !keyPassEnv.isEmpty()
+
+    signingConfigs {
+        if (hasReleaseKeystore) {
+            release {
+                storeFile file(keystorePath)
+                storePassword keystorePass
+                keyAlias keyAliasEnv
+                keyPassword keyPassEnv
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
     }
     applicationVariants.all { variant ->

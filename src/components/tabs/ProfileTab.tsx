@@ -46,7 +46,7 @@ import {
   normalizeBrazilianPhoneDigits,
   type ConsultationCategoryId,
 } from '../../config/contact.ts';
-import { APP_VERSION } from '../../config/version.ts';
+import { APP_BUILD_NUMBER, APP_VERSION } from '../../config/version.ts';
 import type { HealthStatus } from '../../lib/api.ts';
 import {
   downloadCalendarReminder,
@@ -556,8 +556,9 @@ export function ProfileTab({
                 <LogOut className="h-4 w-4 text-[#DC2626]" />
                 Sair da Conta
               </motion.button>
-              <p className="font-numeric mt-4 text-center text-[11px] font-medium text-[#A1A1AA]/55">
-                EJYM v{APP_VERSION} · by EJ Consultoria
+              <p className="font-numeric mt-4 text-center text-[11px] font-medium text-[#A1A1AA]/60">
+                EJYM v{APP_VERSION}
+                {APP_BUILD_NUMBER > 0 ? ` · build #${APP_BUILD_NUMBER}` : ''} · by EJ Consultoria
               </p>
             </motion.div>
           </motion.div>

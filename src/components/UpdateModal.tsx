@@ -14,9 +14,9 @@ import {
 } from 'lucide-react';
 import { LogoEJ } from './LogoEJ.tsx';
 import {
+  APP_BUILD_NUMBER,
   APP_VERSION,
-  GITHUB_APK_DIRECT_URL,
-  SUPABASE_APK_FALLBACK_URL,
+  SUPABASE_APK_PUBLIC_URL,
   UPDATE_CHECK_INTERVAL_MS,
 } from '../config/version.ts';
 import { ApkUpdater, type ApkDownloadProgressEvent } from '../lib/apkUpdater.ts';
@@ -27,12 +27,10 @@ import {
   applyWebOrFallbackUpdate,
   checkForAppUpdate,
   clearLocalAppCaches,
-  isEmbeddedAndroidApk,
-  markReleaseKeyApplied,
   type AppUpdateInfo,
 } from '../lib/updateChecker.ts';
 
-const RESUME_THROTTLE_MS = 3 * 60 * 1000;
+const RESUME_THROTTLE_MS = 5 * 1000;
 
 function formatMb(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0,0 MB';
@@ -41,10 +39,10 @@ function formatMb(bytes: number): string {
 
 /**
  * Modal de Auto-Update estilo Snaptube para EJYM (Android Nativo + Web/PWA):
- * - Detecta nova versão via `downloads/version.json` (Supabase) ou GitHub Releases ao abrir e ao retomar o app.
+ * - Detecta nova versão via `app-releases/version.json` no Supabase Storage público ao abrir e em `appStateChange`.
  * - No Android APK: baixa o novo `EJYM.apk` com barra de progresso real (0% -> 100%) e dispara
- *   diretamente o instalador nativo (`ACTION_VIEW` / `application/vnd.android.package-archive`).
- * - Na Web / Modo Live: limpa caches do Service Worker e recarrega na hora.
+ *   diretamente o instalador nativo (`ACTION_VIEW` + `FileProvider` + `application/vnd.android.package-archive`).
+ * - Na Web / PWA: limpa caches do Service Worker e recarrega na hora.
  */
 export function UpdateModal() {
   const [updateInfo, setUpdateInfo] = useState<AppUpdateInfo | null>(null);
@@ -115,7 +113,7 @@ export function UpdateModal() {
             .catch(() => {});
           return;
         }
-        void runCheck(false);
+        void runCheck(true);
       }).then((handle) => {
         appStateHandle = handle;
       });
@@ -155,8 +153,8 @@ export function UpdateModal() {
                 releaseName: 'Nova versão EJYM',
                 notes: 'Melhorias de desempenho e atualizações prontas para carregar.',
                 publishedAt: new Date().toISOString(),
-                apkDownloadUrl: GITHUB_APK_DIRECT_URL,
-                fallbackApkUrl: SUPABASE_APK_FALLBACK_URL,
+                apkDownloadUrl: SUPABASE_APK_PUBLIC_URL,
+                fallbackApkUrl: SUPABASE_APK_PUBLIC_URL,
                 hasApkAsset: false,
                 releaseKey: `sw-${Date.now()}`,
                 source: 'service_worker',
@@ -189,7 +187,6 @@ export function UpdateModal() {
 
   const isVisible = Boolean(updateInfo && updateInfo.releaseKey !== dismissedKey);
   const isNative = isNativeMobilePlatform();
-  const isEmbeddedApk = isEmbeddedAndroidApk();
   const useNativeApkInstaller = isNative && Boolean(updateInfo?.hasApkAsset);
 
   const handleStartNativeApkUpdate = async () => {
@@ -211,7 +208,6 @@ export function UpdateModal() {
         setPhase('needs_permission');
       } else {
         setPhase('installing');
-        markReleaseKeyApplied(updateInfo.releaseKey);
       }
     } catch (err) {
       setPhase('error');
@@ -233,7 +229,6 @@ export function UpdateModal() {
         setPhase('needs_permission');
       } else {
         setPhase('installing');
-        markReleaseKeyApplied(updateInfo.releaseKey);
       }
     } catch (err) {
       setPhase('error');
@@ -251,12 +246,12 @@ export function UpdateModal() {
       return;
     }
 
-    if (useNativeApkInstaller && isEmbeddedApk) {
+    if (useNativeApkInstaller) {
       await handleStartNativeApkUpdate();
       return;
     }
 
-    // Modo Live (Vercel) ou Web/PWA: limpa caches e recarrega imediatamente
+    // Web/PWA: limpa caches do Service Worker e recarrega imediatamente
     setPhase('downloading');
     setProgress(85);
     triggerHaptic(14);
@@ -324,7 +319,9 @@ export function UpdateModal() {
               </h2>
 
               <p className="font-numeric mt-1 text-[11px] text-[#A1A1AA]">
-                Versão instalada: v{APP_VERSION} → Nova: v{updateInfo.latestVersion}
+                Versão instalada: v{APP_VERSION}
+                {APP_BUILD_NUMBER > 0 ? ` (#${APP_BUILD_NUMBER})` : ''} → Nova: v
+                {updateInfo.latestVersion}
               </p>
             </div>
 
@@ -426,7 +423,7 @@ export function UpdateModal() {
                     <Download className="h-4 w-4" />
                     Instalar Agora (100% baixado)
                   </>
-                ) : useNativeApkInstaller && isEmbeddedApk ? (
+                ) : useNativeApkInstaller ? (
                   <>
                     <Download className="h-4 w-4" />
                     Atualizar Agora
@@ -438,17 +435,6 @@ export function UpdateModal() {
                   </>
                 )}
               </motion.button>
-
-              {useNativeApkInstaller && !isEmbeddedApk && phase === 'idle' && (
-                <button
-                  type="button"
-                  onClick={() => void handleStartNativeApkUpdate()}
-                  className="btn-metallic-secondary flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-semibold"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#DC2626]" />
-                  Instalar novo EJYM.apk
-                </button>
-              )}
 
               {phase !== 'downloading' && (
                 <button

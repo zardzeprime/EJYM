@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { LogoEJ } from './LogoEJ.tsx';
 import { EJYM_APK_DOWNLOAD_URL, EJYM_APK_FILENAME } from '../config/contact.ts';
+import { APP_BUILD_NUMBER, APP_VERSION } from '../config/version.ts';
 import type { HealthStatus } from '../lib/api.ts';
 import { triggerHaptic } from '../lib/integrations.ts';
 import { SPRING_PILL } from '../lib/motion.ts';
@@ -251,6 +252,11 @@ export function DesktopSidebar({
             <LogOut className="h-3.5 w-3.5" />
           </button>
         </div>
+
+        <p className="font-numeric text-center text-[10px] font-medium text-[#A1A1AA]/50">
+          EJYM v{APP_VERSION}
+          {APP_BUILD_NUMBER > 0 ? ` · build #${APP_BUILD_NUMBER}` : ''}
+        </p>
       </div>
     </aside>
   );

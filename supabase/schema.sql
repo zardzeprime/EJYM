@@ -802,15 +802,15 @@ CREATE POLICY "evolucao_fotos_user_delete" ON storage.objects
     AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
   );
 
--- ===================== EJYM V6: AUTO-UPDATE (DOWNLOADS + APP_CONFIG) =====================
+-- ===================== EJYM V6: AUTO-UPDATE (APP-RELEASES + APP_CONFIG) =====================
 INSERT INTO storage.buckets (id, name, public)
-VALUES ('downloads', 'downloads', true)
+VALUES ('app-releases', 'app-releases', true)
 ON CONFLICT (id) DO UPDATE SET public = true;
 
-DROP POLICY IF EXISTS "downloads_public_read" ON storage.objects;
-CREATE POLICY "downloads_public_read" ON storage.objects
+DROP POLICY IF EXISTS "app_releases_public_read" ON storage.objects;
+CREATE POLICY "app_releases_public_read" ON storage.objects
   FOR SELECT TO public
-  USING (bucket_id = 'downloads');
+  USING (bucket_id = 'app-releases');
 
 CREATE TABLE IF NOT EXISTS public.app_config (
   key TEXT PRIMARY KEY,
